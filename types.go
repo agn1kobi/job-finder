@@ -1,0 +1,38 @@
+package main
+
+import "time"
+
+// Sponsor is one company on the IND register.
+// KvK is text because the number can start with a 0.
+type Sponsor struct {
+	Name string
+	KvK  string
+}
+
+// Job is one open role at a company.
+type Job struct {
+	Company  string
+	KvK      string
+	Role     string
+	URL      string
+	PostedOn time.Time
+}
+
+// LogEntry is one row of the application log.
+type LogEntry struct {
+	Company string
+	Role    string
+	Status  string
+}
+
+// RoleType is a kind of role to look for. A lower number is a better match.
+type RoleType int
+
+const (
+	Software RoleType = iota + 1
+	FrontendDevOps
+	Data
+	Embedded
+	PLCScada
+	Other
+)
