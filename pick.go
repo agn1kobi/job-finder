@@ -1,11 +1,27 @@
 package main
 
-import "math/rand/v2"
+import (
+	"cmp"
+	"math/rand/v2"
+	"slices"
+)
 
-// PickJobs is step 4. It returns at most limit jobs that are not in the log
-// and whose level fits. Newest first. On the same day, the better RoleType comes first.
+// PickJobs returns at most limit jobs that are not in the log and whose level
+// fits. Newest first. On the same day, the better RoleType comes first.
 func PickJobs(jobs []Job, log []LogEntry, limit int) []Job {
-	return nil // not solved yet
+	var picked []Job
+	for _, job := range jobs {
+		if LevelFits(job.Role, TypeOf(job.Role)) && !IsSeen(job, log) {
+			picked = append(picked, job)
+		}
+	}
+	slices.SortStableFunc(picked, func(a, b Job) int {
+		return cmp.Or(
+			b.PostedOn.Compare(a.PostedOn), // b first: newest on top
+			cmp.Compare(TypeOf(a.Role), TypeOf(b.Role)),
+		)
+	})
+	return picked[:min(limit, len(picked))]
 }
 
 // CompanyJobs is a company and how many open jobs it has.
@@ -14,9 +30,25 @@ type CompanyJobs struct {
 	OpenJobs int
 }
 
-// PickCompany is step 5. It picks one company at random.
-// A company with 30 open jobs is picked 3 times as often as one with 10.
-// A company with 0 open jobs is never picked.
+// PickCompany picks one company at random. A company with 30 open jobs is
+// picked 3 times as often as one with 10, and one with 0 is never picked.
+//
+// Think of every open job as one lottery ticket: draw a ticket, then walk
+// along the companies until you reach the one that holds it.
 func PickCompany(companies []CompanyJobs, random *rand.Rand) Sponsor {
-	return Sponsor{} // not solved yet
+	total := 0
+	for _, company := range companies {
+		total += company.OpenJobs
+	}
+	if total == 0 {
+		return Sponsor{}
+	}
+	ticket := random.IntN(total)
+	for _, company := range companies {
+		if ticket < company.OpenJobs {
+			return company.Sponsor
+		}
+		ticket -= company.OpenJobs
+	}
+	return Sponsor{} // never reached: the ticket is always below the total
 }
