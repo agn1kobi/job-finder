@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>My applications</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#ddd, #444); --soft: light-dark(#f4f4f2, #2a2a2a); --accent: light-dark(#175cd3, #84b6ff); --late: light-dark(#b42318, #ff9c8f); }
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 1.5rem auto; max-width: 1200px; padding: 0 1rem; }
+  header { display: flex; justify-content: space-between; align-items: center; }
+  h1 { font-size: 1.4rem; }
+  a { color: var(--accent); }
+  nav { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+  nav a { padding: .3rem .7rem; border: 1px solid var(--line); border-radius: 1rem; text-decoration: none; color: inherit; }
+  nav a[aria-current] { background: var(--accent); color: Canvas; }
+  .message { background: var(--soft); border-left: 4px solid var(--accent); padding: .6rem 1rem; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: .5rem; border-bottom: 1px solid var(--line); }
+  th a { color: inherit; text-transform: capitalize; }
+  td.date { white-space: nowrap; }
+  .late { color: var(--late); font-weight: 600; }
+  small { display: block; opacity: .7; overflow-wrap: anywhere; }
+  form { display: inline; }
+  button { font: inherit; font-size: .85rem; padding: .2rem .5rem; margin: 0 .2rem .2rem 0; cursor: pointer; }
+  details { font-size: .85rem; }
+  summary { cursor: pointer; }
+  textarea { display: block; font: inherit; width: 15rem; height: 4rem; margin: .3rem 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>My applications</h1>
+  <form method="post" action="/find" onsubmit="this.querySelector('button').textContent = 'Searching…'">
+    <input type="hidden" name="back" value="/?show=to+apply">
+    <button>Find new jobs</button>
+  </form>
+</header>
+{{with .Message}}<p class="message" role="status">{{.}}</p>{{end}}
+<nav>
+  {{range .Tabs}}<a href="{{.Link}}"{{if .Current}} aria-current="page"{{end}}>{{.Name}} ({{.Count}})</a>
+  {{end}}
+</nav>
+<div class="scroll">
+<table>
+  <thead><tr>{{range .Columns}}<th><a href="{{.Link}}">{{.Name}}</a> {{.Arrow}}</th>{{end}}<th>Change</th></tr></thead>
+  <tbody>
+  {{range .Items}}
+  <tr>
+    <td class="company">{{.Row.company}}</td>
+    <td>{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noopener noreferrer">{{.Row.role}}</a>{{else}}{{.Row.role}}{{with .Row.note}}<small>{{.}}</small>{{end}}{{end}}</td>
+    <td>{{.Group}}{{with .Row.result}}<small>{{.}}</small>{{end}}</td>
+    <td class="date">{{.Row.date_applied}}</td>
+    <td{{if .Long}} class="late" title="No answer in {{$.LongWait}} days or more"{{end}}>{{if ge .Days 0}}{{.Days}}{{end}}</td>
+    <td>
+      {{if .Actions}}<form method="post" action="/mark">
+        {{template "row" .}}<input type="hidden" name="back" value="{{$.Back}}">
+        {{range .Actions}}<button name="action" value="{{.}}">{{.}}</button>{{end}}
+      </form>{{end}}
+      <details><summary>This is wrong</summary>
+        <form method="post" action="/flag">
+          {{template "row" .}}<input type="hidden" name="back" value="{{$.Back}}">
+          <textarea name="note" required aria-label="What is wrong?" placeholder="What is wrong? Claude can fix it later."></textarea>
+          <button>Save note</button>
+        </form>
+      </details>
+    </td>
+  </tr>
+  {{else}}<tr><td colspan="6">Nothing here.</td></tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+</body>
+</html>
+{{define "row"}}<input type="hidden" name="index" value="{{.Index}}"><input type="hidden" name="company" value="{{.Row.company}}"><input type="hidden" name="role" value="{{.Row.role}}">{{end}}
