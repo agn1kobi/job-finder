@@ -61,6 +61,28 @@ func TestReadUpdates(t *testing.T) {
 	}
 }
 
+func TestReadResultIgnoresWhatMayHappenLater(t *testing.T) {
+	tests := []struct {
+		text string
+		want Result
+	}{
+		{"Thank you for applying. If we decide not to move forward, we will let you know.", Waiting},
+		{"Thank you for applying. We will tell you whether or not we are not moving forward.", Waiting},
+		{"Thank you for applying. If you do not hear from us in 4 weeks, we are not moving forward.", Waiting},
+		{"Bedankt voor je sollicitatie. Mochten we niet verder gaan, dan hoor je dat.", Waiting},
+		{"Thank you for applying. If you have questions, call us. We are not moving forward.", Rejected},
+		{"We looked at whether you fit and are not moving forward.", Rejected},
+		{"Thank you for applying. If your background fits, we will contact you to schedule an interview.", Waiting},
+		{"If you are still interested, we would like to invite you for an interview.", Interview},
+		{"If you applied twice, note that we are not moving forward.", Rejected},
+	}
+	for _, tt := range tests {
+		if got := ReadResult(tt.text); got != tt.want {
+			t.Errorf("ReadResult(%q) = %q, want %q", tt.text, got, tt.want)
+		}
+	}
+}
+
 func TestApply(t *testing.T) {
 	on := func(day int, company, role string, result Result) Update {
 		return Update{company, role, result, Email{Date: time.Date(2026, 12, day, 12, 0, 0, 0, time.UTC)}}

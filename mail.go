@@ -51,15 +51,28 @@ var (
 		`leuk dat je .{0,20}(gesolliciteerd|solliciteert)`,
 		`sollicitatie .{0,40}(goed )?ontvangen`,
 	}, "|"))
+
+	// Text about what may happen later. "If we decide not to move forward, we
+	// will let you know" is no rejection, so this goes before we look for one.
+	// It stops at the next comma or "and", because the real news can follow it.
+	maybe = regexp.MustCompile(`(?i)` + strings.Join([]string{
+		`[^.!?]*(not|n['’]t) (hear|heard) [^.!?]*`,
+		`[^.!?]*niets (van ons )?(hoort|hoor|gehoord|horen)[^.!?]*`,
+		`\b(if|whether|in case|should|mocht|mochten|indien|als) (or not )?(we|you|your|wij|je|jij|u|jouw|uw)\b.*?([.,;!?]| and | but | en | maar |$)`,
+	}, "|"))
+
+	// "If your profile fits, we will schedule an interview" is no invitation.
+	// Here the "if" decides about the rest of the sentence, so all of it goes.
+	maybeInterview = regexp.MustCompile(`(?i)\b(if|when|once|should) (we|you|your|there) [^.!?]*(\bwill|['’]ll|\bmay)\b[^.!?]*`)
 )
 
 // ReadResult says what an email means for the application. A rejection also
 // thanks you for applying, so it must be checked before the confirmation.
 func ReadResult(text string) Result {
 	switch {
-	case rejection.MatchString(text):
+	case rejection.MatchString(maybe.ReplaceAllString(text, " ")):
 		return Rejected
-	case interview.MatchString(text):
+	case interview.MatchString(maybeInterview.ReplaceAllString(text, " ")):
 		return Interview
 	case confirmation.MatchString(text):
 		return Waiting

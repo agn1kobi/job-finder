@@ -15,6 +15,7 @@ const usage = `Usage: job-finder <command>
   jobs [-n 15] [-save]   show new jobs, newest first; -save adds them to the log
   mail [-since 2026-12-01] [-save]
                          read results from Gmail; -save writes them to the log
+  web [-port 8080]       open your applications as a page in the browser
   register               download the sponsor register to data/register.csv
 `
 
@@ -22,6 +23,7 @@ const (
 	logPath      = "data/application-log.csv"
 	registerPath = "data/register.csv"
 	boardsPath   = "boards.csv"
+	flagsPath    = "data/flags.csv"
 )
 
 func main() {
@@ -54,6 +56,10 @@ func run(args []string) error {
 			return fmt.Errorf("-since: %w", err)
 		}
 		return trackMail(first, *save)
+	case "web":
+		port := flags.Int("port", 8080, "port on this computer")
+		flags.Parse(rest)
+		return serveWeb(client, *port)
 	case "register":
 		flags.Parse(rest)
 		return downloadRegister(client)
