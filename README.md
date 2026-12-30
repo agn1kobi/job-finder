@@ -15,8 +15,9 @@ Each step has functions to write and tests that are ready. Run one with `go test
 3. `roles.go`: tell the kind and level of a role from its title
 4. `pick.go`, `PickJobs`: choose the 15 to show
 5. `pick.go`, `PickCompany`: look at companies with more jobs more often
+6. `boards.go`: read the jobs from Greenhouse and Recruitee boards
 
-Later: read real job boards (Greenhouse, Recruitee, Lever, Ashby) at the same time,
+Later: fetch many boards at the same time, add Lever and Ashby, keep only jobs in the Netherlands,
 write shown jobs to the log, then add a small web page.
 
 Your own log goes in `data/`, which git ignores.
