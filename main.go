@@ -17,12 +17,14 @@ const usage = `Usage: job-finder <command>
                          read results from Gmail; -save writes them to the log
   web [-port 8080]       open your applications as a page in the browser
   register               download the sponsor register to data/register.csv
+  search [-n 500]        look for the jobs pages of the next companies on the register
 `
 
 const (
 	logPath      = "data/application-log.csv"
 	registerPath = "data/register.csv"
 	boardsPath   = "boards.csv"
+	foundPath    = "data/companies.csv"
 	flagsPath    = "data/flags.csv"
 )
 
@@ -60,6 +62,14 @@ func run(args []string) error {
 		port := flags.Int("port", 8080, "port on this computer")
 		flags.Parse(rest)
 		return serveWeb(client, *port)
+	case "search":
+		limit := flags.Int("n", 500, "how many companies to check")
+		flags.Parse(rest)
+		if *limit < 1 {
+			return fmt.Errorf("-n must be at least 1")
+		}
+		client.Timeout = 10 * time.Second // most guessed addresses do not exist
+		return searchSponsors(client, *limit)
 	case "register":
 		flags.Parse(rest)
 		return downloadRegister(client)

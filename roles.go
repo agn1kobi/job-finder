@@ -20,7 +20,7 @@ var (
 	medior = regexp.MustCompile(`(?i)\b(medior|mid|mid.?level)\b`)
 
 	// Titles above or outside the search, whatever the kind of role.
-	tooFar = regexp.MustCompile(`(?i)\b(staff|principal|lead|head|director|manager|vp|architect|intern|internship|stage|working student|recruiter|sales|account)\b`)
+	tooFar = regexp.MustCompile(`(?i)\b(staff|principal|lead|head|director|manager|vp|architect|intern|internship|stage|working student|recruiter|sales|account|cnc)\b`)
 
 	// The only titles without a kind that are still worth showing.
 	technical = regexp.MustCompile(`(?i)technical (support|specialist|consultant)|(support|solutions|application|implementation) engineer|system administrator|\bit (engineer|specialist|support)`)

@@ -188,3 +188,23 @@ func TestFindAddsNewJobsOnce(t *testing.T) {
 		t.Errorf("new row = %v", row)
 	}
 }
+
+func TestPageWarnsWhenTheWebsiteIsAGuess(t *testing.T) {
+	web := testWeb(t)
+	web.foundPath = filepath.Join(t.TempDir(), "companies.csv")
+	log := "company,role,kvk,status\nAlpha,Developer,11111111,to apply\nBeta,Developer,22222222,to apply\n"
+	if err := os.WriteFile(web.logPath, []byte(log), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	err := saveFound(web.foundPath, []Found{
+		{Board{Sponsor{"Alpha", "11111111"}, "page", "x"}, "https://alpha.example", "name", ""},
+		{Board{Sponsor{"Beta", "22222222"}, "page", "x"}, "https://beta.example", "kvk", ""},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := send(web, "/", nil).Body.String()
+	if !strings.Contains(page, "https://alpha.example") || strings.Contains(page, "https://beta.example") {
+		t.Error("only Alpha needs a check: Beta shows its KvK number")
+	}
+}

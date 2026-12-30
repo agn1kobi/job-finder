@@ -47,7 +47,7 @@
   <tbody>
   {{range .Items}}
   <tr>
-    <td class="company">{{.Row.company}}</td>
+    <td class="company">{{.Row.company}}{{if and .Guessed (eq .Group "to apply")}}<small>Found by name: check that <a href="{{.Guessed}}" target="_blank" rel="noopener noreferrer">this website</a> is the company on the register</small>{{end}}</td>
     <td>{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noopener noreferrer">{{.Row.role}}</a>{{else}}{{.Row.role}}{{with .Row.note}}<small>{{.}}</small>{{end}}{{end}}</td>
     <td>{{.Group}}{{with .Row.result}}<small>{{.}}</small>{{end}}</td>
     <td class="date">{{.Row.date_applied}}</td>

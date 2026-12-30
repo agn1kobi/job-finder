@@ -31,6 +31,10 @@ var boardKinds = map[string]boardKind{
 	"recruitee":  {"https://%s.recruitee.com/api/offers/", ParseRecruitee},
 	"ashby":      {"https://api.ashbyhq.com/posting-api/job-board/%s", ParseAshby},
 	"lever":      {"https://api.lever.co/v0/postings/%s?mode=json", ParseLever},
+
+	"smartrecruiters": {"https://api.smartrecruiters.com/v1/companies/%s/postings?country=nl&limit=100", ParseSmartRecruiters},
+	"personio":        {"https://%s.jobs.personio.de/xml", ParsePersonio},
+	"teamtailor":      {"https://%s/jobs.rss", ParseTeamtailor}, // the slug is the whole host name
 }
 
 var netherlands = regexp.MustCompile(`(?i)netherlands|nederland|amsterdam|rotterdam|utrecht|eindhoven|delft|the hague|den haag|veldhoven|enschede|leiden|nijmegen|maastricht|groningen|hilversum|breda|tilburg|den bosch|arnhem|haarlem`)
@@ -170,6 +174,9 @@ func get(client *http.Client, url string) (io.ReadCloser, error) {
 }
 
 func fetchBoard(client *http.Client, board Board) ([]Job, error) {
+	if board.Kind == "page" {
+		return fetchPageJobs(client, board)
+	}
 	kind := boardKinds[board.Kind]
 	body, err := get(client, fmt.Sprintf(kind.url, board.Slug))
 	if err != nil {
@@ -179,17 +186,22 @@ func fetchBoard(client *http.Client, board Board) ([]Job, error) {
 	return kind.parse(body, board.Sponsor)
 }
 
-// FetchBoards reads all boards at the same time. One broken board does not
+const boardsAtOnce = 50
+
+// FetchBoards reads many boards at the same time. One broken board does not
 // stop the others: its error is returned next to the jobs that did load.
 func FetchBoards(client *http.Client, boards []Board) ([]Job, []error) {
 	var (
-		wait sync.WaitGroup
-		lock sync.Mutex // guards jobs and errs: many goroutines add to them
-		jobs []Job
-		errs []error
+		wait  sync.WaitGroup
+		slots = make(chan struct{}, boardsAtOnce)
+		lock  sync.Mutex // guards jobs and errs: many goroutines add to them
+		jobs  []Job
+		errs  []error
 	)
 	for _, board := range boards {
 		wait.Go(func() {
+			slots <- struct{}{}
+			defer func() { <-slots }()
 			found, err := fetchBoard(client, board)
 			lock.Lock()
 			defer lock.Unlock()

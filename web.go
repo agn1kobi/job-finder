@@ -35,6 +35,7 @@ type Web struct {
 	client    *http.Client
 	logPath   string
 	flagsPath string
+	foundPath string
 	boards    []Board
 	now       func() time.Time
 
@@ -48,7 +49,7 @@ func serveWeb(client *http.Client, port int) error {
 	if err != nil {
 		return err
 	}
-	web := &Web{client: client, logPath: logPath, flagsPath: flagsPath, boards: boards, now: time.Now}
+	web := &Web{client: client, logPath: logPath, flagsPath: flagsPath, foundPath: foundPath, boards: boards, now: time.Now}
 	// 127.0.0.1 means that only this computer can open the page.
 	listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
@@ -89,6 +90,7 @@ type item struct {
 	Days    int // -1 when unknown
 	Long    bool
 	Link    string
+	Guessed string // the website, when only its name says it is this company
 	Actions []Action
 }
 
@@ -110,7 +112,12 @@ func (web *Web) show(w http.ResponseWriter, r *http.Request) {
 	}
 	group := cmp.Or(r.FormValue("show"), "all")
 	order := cmp.Or(r.FormValue("sort"), "-applied")
-	items := itemsOf(log, web.now())
+	found, err := ReadFound(web.foundPath)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	items := itemsOf(log, found, web.now())
 	shown := filterItems(items, group)
 	sortItems(shown, order)
 
@@ -127,11 +134,17 @@ func (web *Web) show(w http.ResponseWriter, r *http.Request) {
 
 var link = regexp.MustCompile(`https?://\S+`)
 
-func itemsOf(log *LogFile, today time.Time) []item {
+func itemsOf(log *LogFile, found []Found, today time.Time) []item {
+	guessed := map[string]string{} // by KvK number
+	for _, f := range found {
+		if f.Proof == "name" && f.Sponsor.KvK != "" {
+			guessed[f.Sponsor.KvK] = f.Website
+		}
+	}
 	var items []item
 	for i, row := range log.Rows {
 		days := DaysWaiting(row, today)
-		items = append(items, item{i, row, GroupOf(row), days, days >= longWait, link.FindString(row["note"]), ActionsFor(row)})
+		items = append(items, item{i, row, GroupOf(row), days, days >= longWait, link.FindString(row["note"]), guessed[row["kvk"]], ActionsFor(row)})
 	}
 	return items
 }
@@ -285,7 +298,12 @@ func (web *Web) saveFlag(r *http.Request) error {
 
 func (web *Web) find(w http.ResponseWriter, r *http.Request) {
 	// Reading the boards takes seconds, so do it before taking the lock.
-	all, errs := FetchBoards(web.client, web.boards)
+	boards, err := allBoards(web.boards, web.foundPath)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	all, errs := FetchBoards(web.client, boards)
 	for _, err := range errs {
 		fmt.Fprintln(os.Stderr, "skipped", err)
 	}
@@ -294,7 +312,7 @@ func (web *Web) find(w http.ResponseWriter, r *http.Request) {
 	added, err := web.addJobs(Fitting(all))
 	message := fmt.Sprintf("%d new jobs added under \"to apply\".", added)
 	if len(errs) > 0 {
-		message += fmt.Sprintf(" %d of %d boards could not be read: see the terminal.", len(errs), len(web.boards))
+		message += fmt.Sprintf(" %d of %d boards could not be read: see the terminal.", len(errs), len(boards))
 	}
 	web.finish(w, r, message, err)
 }
@@ -304,7 +322,7 @@ func (web *Web) addJobs(jobs []Job) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	picked := PickJobs(jobs, log.Entries(), newJobs)
+	picked := PickMixed(jobs, log.Entries(), newJobs)
 	if len(picked) == 0 {
 		return 0, nil
 	}

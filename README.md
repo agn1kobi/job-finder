@@ -8,8 +8,8 @@ to the final answer.
 
 | Step | What it should do | Today |
 | --- | --- | --- |
-| 1. Sponsors | Go through the companies on the IND register of recognised sponsors | Partly: `register` downloads the list, but `jobs` reads only the companies in `boards.csv` |
-| 2. Roles | Pick the companies that have a role I want | Works for the companies in `boards.csv` |
+| 1. Sponsors | Go through the companies on the IND register of recognised sponsors | Works for part of the list: `search` finds the jobs pages it can. In a trial, about 1 in 4 companies had one |
+| 2. Roles | Pick the companies that have a role I want | Works for `boards.csv` and the companies that `search` found |
 | 3. Apply | Give me links to jobs I have not applied to, and mark them so I never apply twice | Works with links: the page links to each job, I apply on the company's site and click Applied |
 | 4. Follow up | Read my email to keep the status of each application up to date | Works: `mail`. Read what it found before you add `-save` |
 | 5. Overview | An interface to see and sort my applications, and act on them, such as marking one as rejected when no answer comes | Works: `web`. Asking an AI for a fix from the page itself is not built yet |
@@ -26,6 +26,7 @@ go run . web              # open your applications as a page in the browser
 go run . jobs             # show 15 new jobs
 go run . jobs -n 5 -save  # show 5 and add them to the log, so they never come back
 go run . register         # save the sponsor register to data/register.csv
+go run . search -n 500    # look for the jobs pages of the next 500 sponsors
 go run . mail             # show what your email says about your applications
 go run . mail -save       # write that to the log
 go test .                 # run all tests
@@ -45,6 +46,27 @@ does the same as `jobs -save`. Every button saves to the log straight away.
 `status.go` holds the rules (which group a row is in, what each button changes), `web.go`
 answers the browser, and `web.html` is the page. The page also reads the log again on each
 click, but do not run `mail -save` or `jobs -save` at the same moment as you click a button.
+
+## Search the whole register
+
+`register` saves the list of sponsors, and `search` looks for their jobs pages. Each search goes
+on where the last one stopped, technical company names first. The results are in
+`data/companies.csv`, and `jobs` and the page use them straight away.
+
+For each company, `search.go` guesses the web address from the name, follows links such as
+"Vacatures" and "Careers", and looks for a job site it can read (`boards.go` and `feeds.go`).
+Otherwise `page.go` reads the links on the company's own page.
+
+Know the limits:
+
+- The register has no web addresses. A company whose address does not look like its name is missed.
+- A guess can be another company with the same name. The page warns you, unless the website shows
+  the KvK number from the register.
+- Pages that need JavaScript to show their jobs look empty.
+- Jobs from a company's own page have no date, so they get a third of the list at most when
+  there are enough others.
+
+To check a company again, remove its line from `data/companies.csv`.
 
 ## How a job gets on the list
 
