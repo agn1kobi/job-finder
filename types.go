@@ -15,7 +15,8 @@ type Job struct {
 	KvK      string
 	Role     string
 	URL      string
-	PostedOn time.Time
+	Location string
+	PostedOn time.Time // the day only: midnight UTC
 }
 
 // LogEntry is one row of the application log.
