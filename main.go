@@ -13,6 +13,8 @@ import (
 const usage = `Usage: job-finder <command>
 
   jobs [-n 15] [-save]   show new jobs, newest first; -save adds them to the log
+  mail [-since 2026-12-01] [-save]
+                         read results from Gmail; -save writes them to the log
   register               download the sponsor register to data/register.csv
 `
 
@@ -43,6 +45,15 @@ func run(args []string) error {
 		save := flags.Bool("save", false, "add the jobs to the log")
 		flags.Parse(rest)
 		return showJobs(client, *limit, *save)
+	case "mail":
+		since := flags.String("since", time.Now().AddDate(0, -1, 0).Format(time.DateOnly), "first day to read")
+		save := flags.Bool("save", false, "write the results to the log")
+		flags.Parse(rest)
+		first, err := time.Parse(time.DateOnly, *since)
+		if err != nil {
+			return fmt.Errorf("-since: %w", err)
+		}
+		return trackMail(first, *save)
 	case "register":
 		flags.Parse(rest)
 		return downloadRegister(client)
