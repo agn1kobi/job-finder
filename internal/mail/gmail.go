@@ -24,6 +24,7 @@ const GmailURL = "https://gmail.googleapis.com/gmail/v1/users/me"
 
 // Email is one message, with only the parts we need.
 type Email struct {
+	ID          string // from Gmail
 	FromName    string
 	FromAddress string
 	Subject     string
@@ -38,7 +39,6 @@ const emailsPerMinute = 90
 // Message is an email as Gmail has it. Raw is Google's whole answer, so that
 // we can read it better later without asking Google again.
 type Message struct {
-	ID       string
 	ThreadID string
 	Email    Email
 	Raw      json.RawMessage
@@ -235,6 +235,7 @@ func fetchMessage(client *http.Client, address, id string) (Message, error) {
 		return Message{}, fmt.Errorf("date of email %s: %w", id, err)
 	}
 	email := Email{
+		ID:      id,
 		Subject: content.Payload.header("Subject"),
 		Date:    time.UnixMilli(millis),
 		Body:    readBody(content.Payload),
@@ -242,7 +243,7 @@ func fetchMessage(client *http.Client, address, id string) (Message, error) {
 	if from, err := mail.ParseAddress(content.Payload.header("From")); err == nil {
 		email.FromName, email.FromAddress = from.Name, from.Address
 	}
-	return Message{ID: id, ThreadID: content.ThreadID, Email: email, Raw: raw}, nil
+	return Message{ThreadID: content.ThreadID, Email: email, Raw: raw}, nil
 }
 
 // readBody prefers the HTML version: some senders put only "open this in a

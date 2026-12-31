@@ -39,6 +39,17 @@ with only a few jobs may just have filled them. When the jobs page moved, search
   {{end}}
 </table>
 
+<h2>Which emails could not be matched? ({{len .Unmatched}})</h2>
+<p>These say something about an application, but not clearly which one. Read them, and change the
+application yourself when needed. Many of these mean that the rules for reading email need work.</p>
+{{if .Unmatched}}<details><summary>Show them</summary>
+<table>
+  <tr><th>Date</th><th>Company</th><th>Subject</th><th>Seems to say</th></tr>
+  {{range .Unmatched}}<tr><td class="number">{{.Email.Date.Format "2 Jan"}}</td><td class="long">{{.Company}}</td><td class="long"><a href="https://mail.google.com/mail/#all/{{.Email.ID}}" target="_blank" rel="noopener noreferrer">{{or .Email.Subject "(no subject)"}}</a></td><td>{{.Result}}</td></tr>
+  {{end}}
+</table>
+</details>{{end}}
+
 <h2>Do the tests notice mistakes?</h2>
 <p>Coverage is how much of the code the tests run. The other lines are mutation tests of one package:
 they make small mistakes on purpose, and count how many the tests catch. Trust those more, because a

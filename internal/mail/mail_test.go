@@ -134,7 +134,7 @@ func TestFetchReadsEveryPage(t *testing.T) {
 	if len(emails) != 3 {
 		t.Fatalf("got %d emails, want 3", len(emails))
 	}
-	want := Email{"Example Jobs", "jobs@example.com", "/messages/c", "Hello Thanks", time.UnixMilli(1796725434000)}
+	want := Email{ID: "c", FromName: "Example Jobs", FromAddress: "jobs@example.com", Subject: "/messages/c", Body: "Hello Thanks", Date: time.UnixMilli(1796725434000)}
 	if emails[2] != want {
 		t.Errorf("\n got %+v\nwant %+v", emails[2], want)
 	}

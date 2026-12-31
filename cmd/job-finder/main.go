@@ -17,6 +17,7 @@ import (
 	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/database"
 	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/inbox"
 	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/web"
@@ -144,7 +145,7 @@ func repeat(every time.Duration, command func() error) error {
 
 // openPage is the web command.
 func openPage(pool *pgxpool.Pool, port int) error {
-	return web.New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool)).Serve(port)
+	return web.New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), inbox.NewStore(pool), health.NewStore(pool)).Serve(port)
 }
 
 // searchSponsors is the search command.

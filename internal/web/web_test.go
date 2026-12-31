@@ -13,6 +13,7 @@ import (
 	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/inbox"
 	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/mail"
 	"github.com/agn1kobi/job-finder/internal/search"
@@ -23,7 +24,7 @@ import (
 func testWeb(t *testing.T) *Server {
 	t.Helper()
 	pool := testdb.New(t)
-	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
+	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), inbox.NewStore(pool), health.NewStore(pool))
 	web.now = func() time.Time { return time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC) }
 	add(t, web,
 		&applog.Application{Company: "Alpha", Role: "Developer", KvK: "11111111", Status: "to apply", Note: "https://example.com/1"},
@@ -192,7 +193,7 @@ func TestOtherWebsitesAreRefused(t *testing.T) {
 func TestFlag(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
-	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
+	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), inbox.NewStore(pool), health.NewStore(pool))
 	add(t, web, &applog.Application{Company: "Delta", Status: "applied", Result: "rejected"})
 
 	send(web, "/flag", idForm("1", "note", " this was a confirmation "))
@@ -229,7 +230,7 @@ func TestFindAddsNewJobsOnce(t *testing.T) {
 
 func TestPageWarnsWhenTheWebsiteIsAGuess(t *testing.T) {
 	pool := testdb.New(t)
-	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
+	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), inbox.NewStore(pool), health.NewStore(pool))
 	add(t, web,
 		&applog.Application{Company: "Alpha", KvK: "11111111", Status: "to apply"},
 		&applog.Application{Company: "Beta", KvK: "22222222", Status: "to apply"})

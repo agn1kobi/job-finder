@@ -79,7 +79,7 @@ Start at `cmd/job-finder/main.go`: it reads the command and calls one of these p
 | `backup` | Copies the database to a file, and tests that it restores | |
 | `inbox` | Keeps a copy of your email in the database | `mail` |
 | `applog` | Your applications: what you saw, applied to, and the result | `vacancy`, `mail` |
-| `web` | The page in the browser | `applog`, `search`, `joblist`, `health` |
+| `web` | The page in the browser | `applog`, `search`, `joblist`, `inbox`, `health` |
 | `fakeweb`, `testdb` | A small web and an empty database for tests | |
 
 Run every command from the top folder of the project, because the paths to `data/` and
@@ -102,7 +102,7 @@ does the same as `jobs -save`, from the jobs that `fetch` stored. Every button s
 The line at the top says how old your data is. It turns red when a download failed, when the data
 is too old, or when it found much less than the time before. `internal/health/health.go`
 has the limits, and http://localhost:8080/health shows more, such as
-websites that had jobs before and now have none.
+websites that had jobs before and now have none, and emails that fit no application.
 
 "This is wrong" saves a note in the `flags` table. Later, ask Claude Code to go through them.
 

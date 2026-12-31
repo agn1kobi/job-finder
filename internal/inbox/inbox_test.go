@@ -76,7 +76,8 @@ func TestAboutApplications(t *testing.T) {
 		{Subject: "Your application", Date: day(1)},
 		{Subject: "Jobs you applied for", FromAddress: "jobalerts-noreply@linkedin.com", Date: day(7)},
 	} {
-		messages = append(messages, mail.Message{ID: fmt.Sprint(i), Email: email, Raw: []byte("{}")})
+		email.ID = fmt.Sprint(i)
+		messages = append(messages, mail.Message{Email: email, Raw: []byte("{}")})
 	}
 	if err := store.save(ctx, messages); err != nil {
 		t.Fatal(err)
