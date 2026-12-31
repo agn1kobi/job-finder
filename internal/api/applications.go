@@ -50,6 +50,14 @@ func (api *API) applications(r *http.Request) (applicationList, error) {
 	return list, err
 }
 
+func (api *API) show(r *http.Request, id string) (application, error) {
+	item, err := api.app.Application(r.Context(), id)
+	if err != nil {
+		return application{}, err
+	}
+	return toApplication(item), nil
+}
+
 type linkedEmail struct {
 	ID      string    `json:"id"`
 	SentAt  time.Time `json:"sentAt"`
@@ -65,12 +73,12 @@ type applicationHistory struct {
 
 func (api *API) application(r *http.Request) (applicationHistory, error) {
 	id := r.PathValue("id")
-	item, err := api.app.Application(r.Context(), id)
+	row, err := api.show(r, id)
 	if err != nil {
 		return applicationHistory{}, err
 	}
 	history, err := api.app.History(r.Context(), id)
-	shown := applicationHistory{Application: toApplication(item), Emails: []linkedEmail{}}
+	shown := applicationHistory{Application: row, Emails: []linkedEmail{}}
 	for _, email := range history.Emails {
 		shown.Emails = append(shown.Emails, toEmail(email.ID, email.SentAt, email.FromName, email.Subject, email.Result))
 	}
@@ -90,9 +98,5 @@ func (api *API) moveTo(r *http.Request) (application, error) {
 	if err != nil {
 		return application{}, err
 	}
-	item, err := api.app.Application(r.Context(), changed.ID)
-	if err != nil {
-		return application{}, err
-	}
-	return toApplication(item), nil
+	return api.show(r, changed.ID)
 }

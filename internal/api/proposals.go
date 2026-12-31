@@ -76,11 +76,7 @@ func (api *API) accept(r *http.Request) (application, error) {
 	if err != nil {
 		return application{}, err
 	}
-	item, err := api.app.Application(r.Context(), changed.ID)
-	if err != nil {
-		return application{}, err
-	}
-	return toApplication(item), nil
+	return api.show(r, changed.ID)
 }
 
 func (api *API) reject(r *http.Request) (emailsRequest, error) {

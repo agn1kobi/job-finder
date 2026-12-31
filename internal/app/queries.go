@@ -25,21 +25,30 @@ type Item struct {
 	Emails  int
 }
 
-type Overview struct {
-	Items    []Item
+type Status struct {
 	Health   []health.Status
 	Proposed int
+}
+
+func (a *App) Status(ctx context.Context) (status Status, err error) {
+	if status.Health, err = a.health.Report(ctx, a.Now()); err != nil {
+		return status, err
+	}
+	changes, _, err := a.readEmails(ctx)
+	status.Proposed = len(changes)
+	return status, err
+}
+
+type Overview struct {
+	Status
+	Items []Item
 }
 
 func (a *App) Overview(ctx context.Context) (overview Overview, err error) {
 	if overview.Items, err = a.Applications(ctx); err != nil {
 		return overview, err
 	}
-	if overview.Health, err = a.health.Report(ctx, a.Now()); err != nil {
-		return overview, err
-	}
-	changes, _, err := a.readEmails(ctx)
-	overview.Proposed = len(changes)
+	overview.Status, err = a.Status(ctx)
 	return overview, err
 }
 

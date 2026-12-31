@@ -55,7 +55,7 @@ func (web *Server) Handler() http.Handler {
 
 func (web *Server) routes() http.Handler {
 	mux := http.NewServeMux()
-	mux.Handle("/api/", api.New(web.app).Routes())
+	mux.Handle("/api/", api.New(web.app, web.gmail).Routes())
 	mux.HandleFunc("GET /{$}", web.page(listHTML, web.list))
 	mux.HandleFunc("GET /data", web.page(dataHTML, func(r *http.Request) (any, error) { return web.app.Data(r.Context()) }))
 	mux.HandleFunc("GET /application", web.page(historyHTML, web.history))
