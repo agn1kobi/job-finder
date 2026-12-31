@@ -37,7 +37,7 @@ func newAPI(t *testing.T, applications ...*application.Application) *testAPI {
 	log, companies, jobs, runs := repository.NewApplications(pool), repository.NewCompanies(pool), repository.NewJobs(pool), repository.NewRuns(pool)
 	commands := &command.Commands{
 		Now: now, Applications: log, Companies: companies, Jobs: jobs, Emails: repository.NewEmails(pool), Runs: runs,
-		Inbox: outside, JobSites: outside, Backups: outside,
+		Inbox: outside, JobSites: outside, Register: outside, Websites: outside, Backups: outside,
 	}
 	queries := &query.Queries{Now: now, Applications: log, Companies: companies, Jobs: jobs, Runs: runs}
 	api := &testAPI{New(commands, queries, nil).Routes(), pool, log, outside, commands, queries}

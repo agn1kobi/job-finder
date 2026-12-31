@@ -57,17 +57,6 @@ func (s *Companies) Notes(ctx context.Context) ([]company.Note, error) {
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[company.Note])
 }
 
-type Progress struct {
-	Checked, Websites, Boards int
-}
-
-func (s *Companies) Progress(ctx context.Context) (p Progress, err error) {
-	err = s.pool.QueryRow(ctx, `
-		SELECT count(*), count(*) FILTER (WHERE website <> ''), count(*) FILTER (WHERE board <> '')
-		FROM companies WHERE checked_on IS NOT NULL`).Scan(&p.Checked, &p.Websites, &p.Boards)
-	return p, err
-}
-
 func (s *Companies) Boards(ctx context.Context) ([]company.Board, error) {
 	rows, err := s.pool.Query(ctx, "SELECT id, name, kvk, board, slug FROM companies WHERE board <> '' ORDER BY id")
 	if err != nil {

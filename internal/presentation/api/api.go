@@ -40,6 +40,8 @@ func (api *API) Routes() http.Handler {
 	mux.HandleFunc("GET /api/data", answer(api.data))
 	mux.HandleFunc("POST /api/jobs/find", answer(api.findJobs))
 	mux.HandleFunc("POST /api/email/check", api.checkEmail)
+	mux.HandleFunc("POST /api/register/download", answer(api.downloadRegister))
+	mux.HandleFunc("POST /api/websites/find", api.findWebsites)
 	mux.HandleFunc("POST /api/backup", api.backup)
 	return mux
 }

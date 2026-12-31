@@ -13,6 +13,18 @@ type Repository interface {
 	Boards(ctx context.Context) ([]Board, error)
 	GuessedWebsites(ctx context.Context) (map[string]string, error)
 	Notes(ctx context.Context) ([]Note, error)
+
+	SaveRegister(ctx context.Context, sponsors []vacancy.Sponsor) error
+	Unchecked(ctx context.Context) ([]vacancy.Sponsor, error)
+	SaveFound(ctx context.Context, found []Found) error
+}
+
+type Register interface {
+	Sponsors() ([]vacancy.Sponsor, error)
+}
+
+type Websites interface {
+	Search(sponsors []vacancy.Sponsor) []Found
 }
 
 type JobRepository interface {

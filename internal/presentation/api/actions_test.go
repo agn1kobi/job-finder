@@ -15,12 +15,13 @@ import (
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
 
-// fakeOutside is Gmail, the job sites and pg_dump.
+// fakeOutside is Gmail, the job sites, the register, the websites and pg_dump.
 type fakeOutside struct {
-	emails int
-	jobs   []vacancy.Job
-	err    error
-	during func()
+	sponsors []vacancy.Sponsor
+	emails   int
+	jobs     []vacancy.Job
+	err      error
+	during   func()
 }
 
 func (o *fakeOutside) Download(_ context.Context, _ func(context.Context, []string) ([]string, error), save func([]mail.Message, int) error) error {
@@ -41,6 +42,15 @@ func (o *fakeOutside) FetchAll(boards []company.Board) (fetched []company.Fetche
 		fetched = append(fetched, company.Fetched{Board: board, Jobs: o.jobs})
 	}
 	return fetched
+}
+
+func (o *fakeOutside) Sponsors() ([]vacancy.Sponsor, error) { return o.sponsors, o.err }
+
+func (o *fakeOutside) Search(sponsors []vacancy.Sponsor) (found []company.Found) {
+	for _, sponsor := range sponsors {
+		found = append(found, company.Found{Board: company.Board{Sponsor: sponsor}})
+	}
+	return found
 }
 
 func (o *fakeOutside) Make(context.Context) (io.ReadCloser, int, error) {
@@ -121,7 +131,7 @@ func TestABackupThatFailsIsNotAFile(t *testing.T) {
 
 func TestOnlyAClickStartsWork(t *testing.T) {
 	api := newAPI(t)
-	for _, path := range []string{"/api/jobs/find", "/api/email/check", "/api/backup"} {
+	for _, path := range []string{"/api/jobs/find", "/api/email/check", "/api/register/download", "/api/websites/find", "/api/backup"} {
 		if got := api.ask(http.MethodGet, path, "").Code; got != http.StatusMethodNotAllowed {
 			t.Errorf("%s: got %d", path, got)
 		}

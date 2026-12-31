@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { checkEmail, findJobs } from '@/api/actions'
+import { checkEmail, downloadRegister, findJobs, findWebsites } from '@/api/actions'
 
 function serverSends(text: string) {
   vi.stubGlobal('fetch', () => Promise.resolve(new Response(text)))
@@ -12,6 +12,20 @@ describe('findJobs', () => {
   it('counts the new jobs', async () => {
     serverSends('{"added":["a","b"]}')
     expect(await findJobs()).toBe(2)
+  })
+})
+
+describe('downloadRegister', () => {
+  it('counts the companies', async () => {
+    serverSends('{"companies":12}')
+    expect(await downloadRegister()).toBe(12)
+  })
+})
+
+describe('findWebsites', () => {
+  it('gives the result', async () => {
+    serverSends('{"done":50,"total":90}\n{"checked":50,"more":true}\n')
+    expect(await findWebsites(ignore)).toEqual({ checked: 50, more: true })
   })
 })
 

@@ -1,18 +1,27 @@
 import { ApiError, post, postForFile, postForLines } from '@/api/client'
 
+type OnProgress = (done: number, total: number) => void
+
 export const findJobs = async () => (await post<{ added: string[] }>('/jobs/find')).added.length
 
 export const makeBackup = () => postForFile('/backup')
 
-type EmailLine = { done: number; total: number } | { added: number; more: boolean } | { problem: string }
+export const downloadRegister = async () =>
+  (await post<{ companies: number }>('/register/download')).companies
 
-export async function checkEmail(onProgress: (done: number, total: number) => void) {
-  let result: { added: number; more: boolean } | undefined
-  await postForLines('/email/check', (received) => {
-    const line = received as EmailLine
+export const checkEmail = (onProgress: OnProgress) =>
+  postWithProgress<{ added: number; more: boolean }>('/email/check', onProgress)
+
+export const findWebsites = (onProgress: OnProgress) =>
+  postWithProgress<{ checked: number; more: boolean }>('/websites/find', onProgress)
+
+async function postWithProgress<T extends object>(path: string, onProgress: OnProgress): Promise<T> {
+  let result: T | undefined
+  await postForLines(path, (received) => {
+    const line = received as { done: number; total: number } | { problem: string } | T
     if ('problem' in line) throw new ApiError(500, line.problem)
-    if ('added' in line) result = line
-    else onProgress(line.done, line.total)
+    if ('done' in line) onProgress(line.done, line.total)
+    else result = line
   })
   if (!result)
     throw new ApiError(500, 'The connection stopped. Everything so far is kept, so click again to go on.')
