@@ -24,9 +24,6 @@
   small { display: block; opacity: .7; overflow-wrap: anywhere; }
   form { display: inline; }
   button { font: inherit; font-size: .85rem; padding: .2rem .5rem; margin: 0 .2rem .2rem 0; cursor: pointer; }
-  details { font-size: .85rem; }
-  summary { cursor: pointer; }
-  textarea { display: block; font: inherit; width: 15rem; height: 4rem; margin: .3rem 0; }
 </style>
 </head>
 <body>
@@ -62,13 +59,6 @@
         {{template "row" .}}<input type="hidden" name="back" value="{{$.Back}}">
         {{range .Actions}}<button name="action" value="{{.}}">{{.}}</button>{{end}}
       </form>{{end}}
-      <details><summary>This is wrong</summary>
-        <form method="post" action="/flag">
-          {{template "row" .}}<input type="hidden" name="back" value="{{$.Back}}">
-          <textarea name="note" required aria-label="What is wrong?" placeholder="What is wrong? Claude can fix it later."></textarea>
-          <button>Save note</button>
-        </form>
-      </details>
     </td>
   </tr>
   {{else}}<tr><td colspan="6">Nothing here.</td></tr>

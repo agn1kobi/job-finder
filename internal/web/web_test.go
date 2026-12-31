@@ -223,27 +223,6 @@ func TestOtherWebsitesAreRefused(t *testing.T) {
 	}
 }
 
-func TestFlag(t *testing.T) {
-	ctx := context.Background()
-	pool := testdb.New(t)
-	web := newSite(pool, &fakeCollector{})
-	add(t, web, &applog.Application{Company: "Delta", Status: "applied", Result: "rejected"})
-
-	send(web, "/flag", idForm("1", "note", " this was a confirmation "))
-	send(web, "/mark", idForm("1", "action", string(applog.MarkInterview)))
-	for _, wrong := range []url.Values{idForm("1", "note", " "), idForm("99", "note", "who?")} {
-		send(web, "/flag", wrong)
-		if page := send(web, "/", nil).Body.String(); !strings.Contains(page, "Not done:") {
-			t.Errorf("%v: the page does not say that it failed", wrong)
-		}
-	}
-	var got string
-	err := pool.QueryRow(ctx, "SELECT string_agg(concat_ws(', ', application_id, status, result, problem), '; ') FROM flags").Scan(&got)
-	if want := "1, applied, rejected, this was a confirmation"; err != nil || got != want {
-		t.Errorf("got %q and %v, want %q", got, err, want)
-	}
-}
-
 func TestPageWarnsWhenTheWebsiteIsAGuess(t *testing.T) {
 	pool := testdb.New(t)
 	web := newSite(pool, &fakeCollector{})
