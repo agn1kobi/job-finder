@@ -1,0 +1,33 @@
+import { describe, expect, it, vi } from 'vitest'
+
+import { get } from '@/api/client'
+
+function serverAnswers(body: string, status = 200) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(new Response(body, { status }))),
+  )
+}
+
+describe('get', () => {
+  it('asks the API', async () => {
+    serverAnswers('{}')
+    await get('/status')
+    expect(fetch).toHaveBeenCalledWith('/api/status')
+  })
+
+  it('gives the answer', async () => {
+    serverAnswers('{"proposals":2}')
+    expect(await get('/status')).toEqual({ proposals: 2 })
+  })
+
+  it.each([
+    ['the problem that the server names', '{"problem":"not possible"}', 409, 'not possible'],
+    ['a server that names no problem', '{}', 500, 'The server answered with 500.'],
+    ['an answer that is not JSON', '<html>', 502, 'The server answered with 502.'],
+    ['an ended sign-in', 'Sign in first', 401, 'You are signed out.'],
+  ])('fails with %s', async (_, body, status, message) => {
+    serverAnswers(body, status)
+    await expect(get('/status')).rejects.toMatchObject({ status, message })
+  })
+})

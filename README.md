@@ -30,6 +30,16 @@ go test ./...                 # run all tests
 ./scripts/check.sh            # what GitHub checks: format, vet, tests, coverage and dead code
 ```
 
+The new frontend is in `frontend/`, and replaces the pages in `web` when it can do everything. You need Node.
+With the app running as above:
+
+```
+cd frontend
+npm install
+npm run dev     # open http://localhost:5173/app/, which changes while you type
+npm test
+```
+
 [docs/design.md](docs/design.md) says where new code goes, and [docs/testing.md](docs/testing.md) which tests it needs.
 
 ## Where the code is

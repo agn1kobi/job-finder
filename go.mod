@@ -4,6 +4,8 @@ go 1.27
 
 toolchain go1.27.5
 
+ignore ./frontend/node_modules
+
 require (
 	github.com/PuerkitoBio/goquery v1.14.0
 	github.com/jackc/pgx/v5 v5.14.1

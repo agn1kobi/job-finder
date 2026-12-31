@@ -9,6 +9,17 @@ updates:
       go: # one pull request for all small updates, instead of one for each
         update-types: [minor, patch]
 
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    ignore: # typescript-eslint cannot read version 7 yet
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+    groups:
+      frontend:
+        update-types: [minor, patch]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

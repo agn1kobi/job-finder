@@ -13,6 +13,19 @@ the pinned "Plan" issue.
 | Controllers | Read the request, call one command or query, write the answer | Decide a business rule or use the database |
 | Frontend | How it looks, and what you are typing | Repeat a business rule. The server says which buttons fit |
 
+## Frontend
+
+Atomic design, in `frontend/src`. Each layer only uses the ones above it in this list, and ESLint checks that:
+
+- `atoms`: one small thing, such as a button or a lamp
+- `molecules`: a few atoms with one task, such as a search field with its label
+- `organisms`: a whole part of a page, such as the list. It may ask the API
+- `templates`: where the parts of a page go
+- `pages`: one for each address
+
+`api` is the only place that talks to the server. After a click the page changes in place, with the answer
+of the server. What you look at, such as filters, is in the address.
+
 ## Commands and queries
 
 - A command changes something. It returns the id of what it changed or made, or why it was refused.
