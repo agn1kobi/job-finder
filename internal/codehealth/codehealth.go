@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -68,33 +69,43 @@ type Size struct {
 }
 
 func (c Code) Size() (*Size, error) {
-	size := &Size{}
 	files := os.DirFS(c.Dir)
-	err := fs.WalkDir(files, ".", func(path string, entry fs.DirEntry, err error) error {
+	paths, err := goFiles(files)
+	if err != nil {
+		return nil, err
+	}
+	size := &Size{}
+	for _, path := range paths {
+		content, err := fs.ReadFile(files, path)
+		if err != nil {
+			return nil, err
+		}
+		lines := bytes.Count(content, []byte("\n"))
+		if strings.HasSuffix(path, "_test.go") {
+			size.TestLines += lines
+			continue
+		}
+		size.Lines += lines
+		size.Longest = append(size.Longest, Measured{path, lines})
+	}
+	size.Longest = largest(size.Longest)
+	return size, nil
+}
+
+func goFiles(files fs.FS) (paths []string, err error) {
+	err = fs.WalkDir(files, ".", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if entry.IsDir() && path != "." && strings.HasPrefix(entry.Name(), ".") {
 			return filepath.SkipDir
 		}
-		if entry.IsDir() || filepath.Ext(path) != ".go" {
-			return nil
+		if !entry.IsDir() && filepath.Ext(path) == ".go" {
+			paths = append(paths, path)
 		}
-		content, err := fs.ReadFile(files, path)
-		if err != nil {
-			return err
-		}
-		lines := bytes.Count(content, []byte("\n"))
-		if strings.HasSuffix(path, "_test.go") {
-			size.TestLines += lines
-			return nil
-		}
-		size.Lines += lines
-		size.Longest = append(size.Longest, Measured{path, lines})
 		return nil
 	})
-	size.Longest = largest(size.Longest)
-	return size, err
+	return paths, err
 }
 
 func largest(all []Measured) []Measured {
@@ -199,12 +210,31 @@ func failures(output string) string {
 }
 
 func readCoverage(profile string) *Coverage {
-	type block struct {
-		pkg        string
-		statements int
-		run        bool
+	all, run := map[string]int{}, map[string]int{}
+	total, totalRun := 0, 0
+	for _, b := range readBlocks(profile) {
+		all[b.pkg] += b.statements
+		total += b.statements
+		if b.run {
+			run[b.pkg] += b.statements
+			totalRun += b.statements
+		}
 	}
-	// Every package tests all code, so the profile has each block many times.
+	coverage := &Coverage{Total: percent(totalRun, total)}
+	for _, name := range slices.Sorted(maps.Keys(all)) {
+		coverage.Packages = append(coverage.Packages, PackageCoverage{name, percent(run[name], all[name])})
+	}
+	return coverage
+}
+
+type block struct {
+	pkg        string
+	statements int
+	run        bool
+}
+
+// Every package tests all code, so the profile has each block many times.
+func readBlocks(profile string) map[string]block {
 	blocks := map[string]block{}
 	for line := range strings.Lines(profile) {
 		fields := strings.Fields(line)
@@ -218,26 +248,11 @@ func readCoverage(profile string) *Coverage {
 		}
 		blocks[fields[0]] = block{filepath.Dir(file), statements, blocks[fields[0]].run || fields[2] != "0"}
 	}
-	all, run := map[string]int{}, map[string]int{}
-	for _, b := range blocks {
-		for _, name := range []string{b.pkg, ""} {
-			all[name] += b.statements
-			if b.run {
-				run[name] += b.statements
-			}
-		}
-	}
-	coverage := &Coverage{}
-	for name, statements := range all {
-		percent := 100 * float64(run[name]) / float64(max(1, statements))
-		if name == "" {
-			coverage.Total = percent
-			continue
-		}
-		coverage.Packages = append(coverage.Packages, PackageCoverage{name, percent})
-	}
-	slices.SortFunc(coverage.Packages, func(a, b PackageCoverage) int { return cmp.Compare(a.Name, b.Name) })
-	return coverage
+	return blocks
+}
+
+func percent(part, whole int) float64 {
+	return 100 * float64(part) / float64(max(1, whole))
 }
 
 type Mistakes struct {

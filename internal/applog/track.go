@@ -29,11 +29,7 @@ func (log *Log) Apply(updates []mail.Update) (changes []*Change, unclear []mail.
 		}
 		var before Application
 		if row == nil {
-			row = &Application{Company: update.Company, Role: update.Role, Status: "applied", Note: "from Gmail"}
-			if update.Result == mail.Waiting {
-				row.DateApplied = update.Email.Date.Format(time.DateOnly)
-			}
-			log.Applications = append(log.Applications, row)
+			row = log.add(update)
 		} else {
 			before = *row
 		}
@@ -50,6 +46,15 @@ func (log *Log) Apply(updates []mail.Update) (changes []*Change, unclear []mail.
 		change.Updates = append(change.Updates, update)
 	}
 	return changes, unclear
+}
+
+func (log *Log) add(update mail.Update) *Application {
+	row := &Application{Company: update.Company, Role: update.Role, Status: "applied", Note: "from Gmail"}
+	if update.Result == mail.Waiting {
+		row.DateApplied = update.Email.Date.Format(time.DateOnly)
+	}
+	log.Applications = append(log.Applications, row)
+	return row
 }
 
 func (row *Application) apply(update mail.Update) {

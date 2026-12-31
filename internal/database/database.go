@@ -52,20 +52,22 @@ func migrate(ctx context.Context, tx pgx.Tx) error {
 		return err
 	}
 	for _, file := range files {
-		added, err := tx.Exec(ctx, "INSERT INTO migrations (name) VALUES ($1) ON CONFLICT DO NOTHING", file)
-		if err != nil {
-			return err
-		}
-		if added.RowsAffected() == 0 {
-			continue
-		}
-		content, err := migrations.ReadFile(file)
-		if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, string(content)); err != nil {
+		if err := migrateOnce(ctx, tx, file); err != nil {
 			return fmt.Errorf("%s: %w", file, err)
 		}
 	}
 	return nil
+}
+
+func migrateOnce(ctx context.Context, tx pgx.Tx, file string) error {
+	added, err := tx.Exec(ctx, "INSERT INTO migrations (name) VALUES ($1) ON CONFLICT DO NOTHING", file)
+	if err != nil || added.RowsAffected() == 0 {
+		return err
+	}
+	content, err := migrations.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, string(content))
+	return err
 }

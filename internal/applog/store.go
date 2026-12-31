@@ -37,16 +37,20 @@ func (s *Store) Update(ctx context.Context, change func(*Log) error) error {
 		if err := change(log); err != nil {
 			return err
 		}
-		for _, app := range log.Applications {
-			if *app == before[app.ID] {
-				continue
-			}
-			if err := save(ctx, tx, app); err != nil {
-				return fmt.Errorf("save %s: %s: %w", app.Company, app.Role, err)
-			}
-		}
-		return nil
+		return saveChanged(ctx, tx, log, before)
 	})
+}
+
+func saveChanged(ctx context.Context, tx pgx.Tx, log *Log, before map[int64]Application) error {
+	for _, app := range log.Applications {
+		if *app == before[app.ID] {
+			continue
+		}
+		if err := save(ctx, tx, app); err != nil {
+			return fmt.Errorf("save %s: %s: %w", app.Company, app.Role, err)
+		}
+	}
+	return nil
 }
 
 type querier interface {

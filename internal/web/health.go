@@ -15,7 +15,7 @@ var healthHTML string
 var healthTemplate = template.Must(template.New("health").Parse(healthHTML))
 
 // The same limits as in check.sh and .golangci.yml.
-var limits = map[string]int{"Complexity": 20, "FileLines": 400}
+var limits = map[string]int{"Complexity": 10, "FileLines": 400}
 
 const leastCoverage = 65.0
 
@@ -66,32 +66,38 @@ func (web *Server) stream(w http.ResponseWriter, r *http.Request, sections []sec
 	case <-r.Context().Done():
 		return
 	}
+	results := measureAll(r.Context(), sections)
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	sendPart(w, "top", nil)
+	for i, s := range sections {
+		sendPart(w, "wait", s)
+		result := <-results[i]
+		if result.Err != nil {
+			sendPart(w, "failed", result)
+		} else {
+			sendPart(w, s.template, result)
+		}
+	}
+	sendPart(w, "bottom", nil)
+}
+
+func measureAll(ctx context.Context, sections []section) []chan measured {
 	results := make([]chan measured, len(sections))
 	for i, s := range sections {
 		results[i] = make(chan measured, 1)
 		go func() {
-			data, err := s.measure(r.Context())
+			data, err := s.measure(ctx)
 			results[i] <- measured{data, err, limits, leastCoverage}
 		}()
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	send := func(name string, data any) {
-		if err := healthTemplate.ExecuteTemplate(w, name, data); err != nil {
-			fmt.Fprintln(os.Stderr, "health page:", err)
-		}
-		if flusher, ok := w.(http.Flusher); ok {
-			flusher.Flush()
-		}
+	return results
+}
+
+func sendPart(w http.ResponseWriter, name string, data any) {
+	if err := healthTemplate.ExecuteTemplate(w, name, data); err != nil {
+		fmt.Fprintln(os.Stderr, "health page:", err)
 	}
-	send("top", nil)
-	for i, s := range sections {
-		send("wait", s)
-		result := <-results[i]
-		if result.Err != nil {
-			send("failed", result)
-		} else {
-			send(s.template, result)
-		}
+	if flusher, ok := w.(http.Flusher); ok {
+		flusher.Flush()
 	}
-	send("bottom", nil)
 }

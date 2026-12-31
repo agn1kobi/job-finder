@@ -13,35 +13,47 @@ func (log *Log) find(update mail.Update) (row *Application, unsure bool) {
 	if update.Company == "" {
 		return nil, true
 	}
-	company := vacancy.NameOf(update.Company)
-	var atCompany, fits []*Application
-	for _, row := range log.Applications {
-		isRole := row.Role != "" && row.Role != "(company)" && row.Status != "skip"
-		if !isRole {
-			continue
-		}
-		sameTitle := update.Role != "" && containsTitle(row.Role, update.Role)
-		if !log.nameOf(row).Same(company) {
-			unsure = unsure || sameTitle
-			continue
-		}
-		if update.Role != "" && vacancy.SameRole(row.Role, update.Role) {
-			return row, false
-		}
-		atCompany = append(atCompany, row)
-		if sameTitle && level(row.Role) == level(update.Role) {
+	atCompany, elsewhere := log.rolesAt(vacancy.NameOf(update.Company))
+	if update.Role == "" {
+		return only(atCompany), len(atCompany) != 1
+	}
+	sameRole := func(row *Application) bool { return vacancy.SameRole(row.Role, update.Role) }
+	if i := slices.IndexFunc(atCompany, sameRole); i >= 0 {
+		return atCompany[i], false
+	}
+	sameTitle := func(row *Application) bool { return containsTitle(row.Role, update.Role) }
+	var fits []*Application
+	for _, row := range atCompany {
+		if sameTitle(row) && level(row.Role) == level(update.Role) {
 			fits = append(fits, row)
 		}
-		unsure = unsure || resembles(row.Role, update.Role)
 	}
-	if update.Role == "" {
-		fits = atCompany
-		unsure = true
+	if row := only(fits); row != nil {
+		return row, false
 	}
-	if len(fits) == 1 {
-		return fits[0], false
+	alike := func(row *Application) bool { return resembles(row.Role, update.Role) }
+	return nil, slices.ContainsFunc(atCompany, alike) || slices.ContainsFunc(elsewhere, sameTitle)
+}
+
+func only(rows []*Application) *Application {
+	if len(rows) != 1 {
+		return nil
 	}
-	return nil, unsure
+	return rows[0]
+}
+
+func (log *Log) rolesAt(company vacancy.CompanyName) (atCompany, elsewhere []*Application) {
+	for _, row := range log.Applications {
+		if row.Role == "" || row.Role == "(company)" || row.Status == "skip" {
+			continue
+		}
+		if log.nameOf(row).Same(company) {
+			atCompany = append(atCompany, row)
+		} else {
+			elsewhere = append(elsewhere, row)
+		}
+	}
+	return atCompany, elsewhere
 }
 
 func (log *Log) nameOf(row *Application) vacancy.CompanyName {
