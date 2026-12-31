@@ -13,7 +13,7 @@ import (
 func TestHistoryShowsTheEmailsOfOneApplication(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
-	web := New(pool, &fakeCollector{})
+	web := newSite(pool, &fakeCollector{})
 	add(t, web,
 		&applog.Application{Company: "Example", Role: "Data Engineer", Status: "applied"},
 		&applog.Application{Company: "Other", Role: "Tester", Status: "applied"})

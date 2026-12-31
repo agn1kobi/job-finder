@@ -10,17 +10,36 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/agn1kobi/job-finder/internal/app"
 	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/mail"
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
 
-func testWeb(t *testing.T) *Server {
+type testSite struct {
+	*Server
+	log    *applog.Store
+	jobs   *joblist.Store
+	health *health.Store
+}
+
+func newSite(pool *pgxpool.Pool, collector app.Collector) *testSite {
+	return &testSite{New(app.New(pool, collector)), applog.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool)}
+}
+
+func testWeb(t *testing.T) *testSite {
 	t.Helper()
-	pool := testdb.New(t)
-	web := New(pool, &fakeCollector{})
-	web.now = func() time.Time { return time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC) }
+	return webWithCollector(t, &fakeCollector{})
+}
+
+func webWithCollector(t *testing.T, collector *fakeCollector) *testSite {
+	t.Helper()
+	web := newSite(testdb.New(t), collector)
+	web.app.Now = func() time.Time { return time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC) }
 	add(t, web,
 		&applog.Application{Company: "Alpha", Role: "Developer", KvK: "11111111", Status: "to apply", Note: "https://example.com/1"},
 		&applog.Application{Company: "Beta", Role: "Tester", Status: "applied", DateApplied: "2026-11-01", Result: "waiting"},
@@ -31,7 +50,7 @@ func testWeb(t *testing.T) *Server {
 	return web
 }
 
-func add(t *testing.T, web *Server, apps ...*applog.Application) {
+func add(t *testing.T, web *testSite, apps ...*applog.Application) {
 	t.Helper()
 	err := web.log.Update(context.Background(), func(log *applog.Log) error {
 		log.Applications = append(log.Applications, apps...)
@@ -42,7 +61,7 @@ func add(t *testing.T, web *Server, apps ...*applog.Application) {
 	}
 }
 
-func send(web *Server, path string, form url.Values, headers ...string) *httptest.ResponseRecorder {
+func send(web *testSite, path string, form url.Values, headers ...string) *httptest.ResponseRecorder {
 	method := http.MethodPost
 	if form == nil {
 		method = http.MethodGet
@@ -65,7 +84,7 @@ func idForm(id string, more ...string) url.Values {
 	return form
 }
 
-func load(t *testing.T, web *Server) *applog.Log {
+func load(t *testing.T, web *testSite) *applog.Log {
 	t.Helper()
 	log, err := web.log.Load(context.Background())
 	if err != nil {
@@ -131,7 +150,7 @@ func TestMarkAsApplied(t *testing.T) {
 	}
 }
 
-func webWithARejection(t *testing.T) *Server {
+func webWithARejection(t *testing.T) *testSite {
 	t.Helper()
 	web := testWeb(t)
 	send(web, "/mark", idForm("2", "action", "Rejected"))
@@ -157,7 +176,7 @@ func TestALateInvitationStillCounts(t *testing.T) {
 	}
 }
 
-func resultAfterInvitation(t *testing.T, web *Server, date time.Time) string {
+func resultAfterInvitation(t *testing.T, web *testSite, date time.Time) string {
 	t.Helper()
 	log := load(t, web)
 	log.Apply([]mail.Update{{Company: "Beta", Role: "Tester", Result: mail.Interview, Email: mail.Email{Date: date}}})
@@ -205,7 +224,7 @@ func TestOtherWebsitesAreRefused(t *testing.T) {
 func TestFlag(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
-	web := New(pool, &fakeCollector{})
+	web := newSite(pool, &fakeCollector{})
 	add(t, web, &applog.Application{Company: "Delta", Status: "applied", Result: "rejected"})
 
 	send(web, "/flag", idForm("1", "note", " this was a confirmation "))
@@ -225,7 +244,7 @@ func TestFlag(t *testing.T) {
 
 func TestPageWarnsWhenTheWebsiteIsAGuess(t *testing.T) {
 	pool := testdb.New(t)
-	web := New(pool, &fakeCollector{})
+	web := newSite(pool, &fakeCollector{})
 	add(t, web,
 		&applog.Application{Company: "Alpha", KvK: "11111111", Status: "to apply"},
 		&applog.Application{Company: "Beta", KvK: "22222222", Status: "to apply"})
@@ -242,7 +261,7 @@ func TestPageWarnsWhenTheWebsiteIsAGuess(t *testing.T) {
 
 func TestPageSaysHowOldTheDataIs(t *testing.T) {
 	web := testWeb(t)
-	web.now = time.Now
+	web.app.Now = time.Now
 	err := web.health.Record(context.Background(), health.Fetch, func() (health.Result, error) { return health.Result{Found: 1}, nil })
 	if err != nil {
 		t.Fatal(err)

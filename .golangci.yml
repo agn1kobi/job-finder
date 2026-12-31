@@ -33,8 +33,22 @@ linters:
               desc: mail only reads and understands email, inbox stores it
             - pkg: github.com/jackc/pgx
               desc: mail only reads and understands email, inbox stores it
+        app:
+          files: ["**/internal/app/*.go", "!$test"]
+          deny:
+            - pkg: net/http
+              desc: app does not know about web pages, so that another frontend can use it too
+        page:
+          files: ["**/internal/web/*.go", "!$test"]
+          deny:
+            - pkg: github.com/jackc/pgx
+              desc: web asks app, and never the database
+            - pkg: github.com/agn1kobi/job-finder/internal/joblist
+              desc: web asks app
+            - pkg: github.com/agn1kobi/job-finder/internal/search
+              desc: web asks app
         web:
-          files: ["**/internal/applog/*.go", "**/internal/backup/*.go", "**/internal/board/*.go", "**/internal/collect/*.go", "**/internal/inbox/*.go", "**/internal/joblist/*.go", "**/internal/mail/*.go", "**/internal/search/*.go"]
+          files: ["**/internal/app/*.go", "**/internal/applog/*.go", "**/internal/backup/*.go", "**/internal/board/*.go", "**/internal/collect/*.go", "**/internal/inbox/*.go", "**/internal/joblist/*.go", "**/internal/mail/*.go", "**/internal/search/*.go"]
           deny:
             - pkg: github.com/agn1kobi/job-finder/internal/web$
               desc: web is on top, so only the command uses it

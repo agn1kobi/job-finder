@@ -18,8 +18,8 @@ import (
 func TestDataPage(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
-	web := New(pool, &fakeCollector{})
-	web.now = time.Now
+	web := newSite(pool, &fakeCollector{})
+	web.app.Now = time.Now
 	if page := send(web, "/data", nil); page.Code != http.StatusOK {
 		t.Errorf("without data: got %d", page.Code)
 	}
@@ -52,7 +52,7 @@ func TestDataPage(t *testing.T) {
 func TestDataPageShowsUnmatchedEmails(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
-	web := New(pool, &fakeCollector{})
+	web := newSite(pool, &fakeCollector{})
 	add(t, web,
 		&applog.Application{Company: "Example", Role: "Backend Developer", Status: "applied"},
 		&applog.Application{Company: "Example", Role: "Data Engineer", Status: "applied"})

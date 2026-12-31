@@ -1,0 +1,135 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"io"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/board"
+	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/inbox"
+	"github.com/agn1kobi/job-finder/internal/testdb"
+	"github.com/agn1kobi/job-finder/internal/vacancy"
+)
+
+var ctx = context.Background()
+
+type fakeCollector struct{ downloads int }
+
+func (c *fakeCollector) Email(context.Context, inbox.Progress) (int, error) { return 0, nil }
+
+func (c *fakeCollector) Jobs(context.Context) (health.Result, error) {
+	c.downloads++
+	return health.Result{}, nil
+}
+
+func (c *fakeCollector) Backup(context.Context, io.Writer) error { return nil }
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func newApp(t *testing.T) (*App, *fakeCollector) {
+	t.Helper()
+	collector := &fakeCollector{}
+	return New(testdb.New(t), collector), collector
+}
+
+func appWithJob(t *testing.T) *App {
+	t.Helper()
+	a, _ := newApp(t)
+	job := vacancy.Job{Company: "Example", KvK: "1", Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/1"}
+	must(t, a.jobs.Save(ctx, []board.Result{{Jobs: []vacancy.Job{job}}}))
+	return a
+}
+
+func findJobs(t *testing.T, a *App) []int64 {
+	t.Helper()
+	ids, err := a.FindJobs(ctx)
+	must(t, err)
+	return ids
+}
+
+func TestFindJobsReturnsTheNewApplications(t *testing.T) {
+	a := appWithJob(t)
+	ids := findJobs(t, a)
+	if len(ids) != 1 {
+		t.Fatalf("got %v, want one", ids)
+	}
+	if history, err := a.History(ctx, ids[0]); err != nil || history.App.Role != "Backend Engineer" {
+		t.Errorf("got %+v and %v", history.App, err)
+	}
+}
+
+func TestFindJobsAddsAJobOnlyOnce(t *testing.T) {
+	a := appWithJob(t)
+	findJobs(t, a)
+	if ids := findJobs(t, a); len(ids) != 0 {
+		t.Errorf("got %v again", ids)
+	}
+}
+
+func TestFindJobsDownloadsOnlyWhenTheJobsAreOld(t *testing.T) {
+	for name, tt := range map[string]struct {
+		age  time.Duration
+		want int
+	}{"fresh": {time.Hour, 0}, "old": {jobsStayFresh + time.Hour, 1}} {
+		t.Run(name, func(t *testing.T) {
+			a, collector := newApp(t)
+			must(t, a.health.Record(ctx, health.Fetch, func() (health.Result, error) { return health.Result{Found: 1}, nil }))
+			a.Now = func() time.Time { return time.Now().Add(tt.age) }
+			findJobs(t, a)
+			if collector.downloads != tt.want {
+				t.Errorf("downloaded %d times, want %d", collector.downloads, tt.want)
+			}
+		})
+	}
+}
+
+func TestOnlyOneLongJobAtATime(t *testing.T) {
+	a, _ := newApp(t)
+	a.working.Lock()
+	for name, work := range map[string]func() error{
+		"email":  func() error { _, err := a.CheckEmail(ctx, nil); return err },
+		"jobs":   func() error { _, err := a.FindJobs(ctx); return err },
+		"backup": func() error { return a.Backup(ctx, io.Discard) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := work(); !errors.Is(err, ErrBusy) {
+				t.Errorf("got %v", err)
+			}
+		})
+	}
+}
+
+func TestMarkReturnsTheChangedApplication(t *testing.T) {
+	a := appWithJob(t)
+	changed, err := a.Mark(ctx, findJobs(t, a)[0], applog.MarkApplied)
+	if err != nil || changed.Status != "applied" {
+		t.Errorf("got %+v and %v", changed, err)
+	}
+}
+
+func TestMarkAnUnknownApplication(t *testing.T) {
+	a, _ := newApp(t)
+	if _, err := a.Mark(ctx, 99, applog.MarkApplied); !errors.Is(err, applog.ErrNotFound) {
+		t.Errorf("got %v", err)
+	}
+}
+
+func TestOverviewSaysWhatYouCanDo(t *testing.T) {
+	a := appWithJob(t)
+	findJobs(t, a)
+	overview, err := a.Overview(ctx)
+	must(t, err)
+	if got := overview.Items[0].Actions; !slices.Equal(got, []applog.Action{applog.MarkApplied, applog.MarkSkip}) {
+		t.Errorf("got %v", got)
+	}
+}
