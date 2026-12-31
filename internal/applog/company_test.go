@@ -62,3 +62,18 @@ func TestTwoApplicationsAtANewCompanyShareIt(t *testing.T) {
 		t.Error("the company was added twice")
 	}
 }
+
+func TestAnApplicationGoesToTheCompanyYouChoseBefore(t *testing.T) {
+	store := storeWithCompanies(t, "Example Nederland B.V.")
+	first := &Application{Company: "Example", CompanyID: testdb.ID(1), Stage: Applied}
+	err := store.Update(context.Background(), func(log *Log) error {
+		log.Applications = append(log.Applications, first)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := apply(t, store, "Example")[1].CompanyID; got != testdb.ID(1) {
+		t.Errorf("got %s", got)
+	}
+}

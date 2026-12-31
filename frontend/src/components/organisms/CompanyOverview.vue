@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 
-import { getCompany } from '@/api/companies'
+import { getCompany, join } from '@/api/companies'
+import { useAction } from '@/api/useAction'
 import { useRequest } from '@/api/useRequest'
 import { pageStatus } from '@/companies/pageStatus'
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import DataTable from '@/components/atoms/DataTable.vue'
 import OutsideLink from '@/components/atoms/OutsideLink.vue'
 import ProblemMessage from '@/components/molecules/ProblemMessage.vue'
@@ -13,6 +16,16 @@ const { id } = defineProps<{ id: string }>()
 
 const { data: company, problem } = useRequest(() => getCompany(id))
 const status = computed(() => company.value && pageStatus(company.value))
+
+const router = useRouter()
+const { running, problem: refused, run } = useAction()
+
+const joinInto = (into: string) =>
+  run(into, async () => {
+    await join(id, into)
+    await router.replace(`/companies/${into}`)
+    return ''
+  })
 </script>
 
 <template>
@@ -40,6 +53,21 @@ const status = computed(() => company.value && pageStatus(company.value))
         <dd>{{ company.note }}</dd>
       </template>
     </dl>
+
+    <template v-if="company.similar.length">
+      <h3>Is it one of these on the register?</h3>
+      <p>Its applications move to the company you choose. You cannot undo this here.</p>
+      <ProblemMessage v-if="refused" :problem="refused" />
+      <DataTable :columns="['Name', 'KvK', '']">
+        <tr v-for="other in company.similar" :key="other.id">
+          <td>{{ other.name }}</td>
+          <td>{{ other.kvk }}</td>
+          <td>
+            <BaseButton :disabled="running !== ''" @click="joinInto(other.id)">Same company</BaseButton>
+          </td>
+        </tr>
+      </DataTable>
+    </template>
 
     <h3>My applications ({{ company.applications.length }})</h3>
     <DataTable v-if="company.applications.length" :columns="['Role', 'Stage', 'Applied', 'Note']">

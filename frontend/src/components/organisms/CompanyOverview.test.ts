@@ -17,6 +17,11 @@ async function show(part: Partial<api.Company> = {}) {
   return page
 }
 
+const replace = vi.fn(() => Promise.resolve())
+vi.mock('vue-router', () => ({ useRouter: () => ({ replace }) }))
+
+const similar = [{ id: '8', name: 'Example Nederland B.V.', kvk: '1' }]
+
 const aJob = { id: '1', role: 'Tester', link: 'https://example.com/1', location: 'Utrecht', postedOn: '' }
 
 describe('CompanyOverview', () => {
@@ -54,5 +59,22 @@ describe('CompanyOverview', () => {
     const page = mount(CompanyOverview, { props: { id: '9' } })
     await flushPromises()
     expect(page.get('[role=alert]').text()).toBe('this company does not exist')
+  })
+
+  it('goes to the company that it joined', async () => {
+    const page = await show({ similar })
+    const join = vi.spyOn(api, 'join').mockResolvedValue(aCompany({ id: '8' }))
+    await page.get('button').trigger('click')
+    await flushPromises()
+    expect(join).toHaveBeenCalledWith('7', '8')
+    expect(replace).toHaveBeenCalledWith('/companies/8')
+  })
+
+  it('stays when joining is refused', async () => {
+    const page = await show({ similar })
+    vi.spyOn(api, 'join').mockRejectedValue(new ApiError(409, 'cannot join'))
+    await page.get('button').trigger('click')
+    await flushPromises()
+    expect(page.get('[role=alert]').text()).toBe('cannot join')
   })
 })

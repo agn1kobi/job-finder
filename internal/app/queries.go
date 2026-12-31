@@ -79,11 +79,17 @@ type Company struct {
 	company.Company
 	Jobs         []vacancy.Job
 	Applications []Item
+	Similar      []vacancy.Sponsor // on the register, when this one is not
 }
 
 func (a *App) Company(ctx context.Context, id string) (found Company, err error) {
 	if found.Company, err = a.companies.Find(ctx, id); err != nil {
 		return found, err
+	}
+	if !found.OnRegister {
+		if found.Similar, err = a.companies.Similar(ctx, found.Sponsor.Name); err != nil {
+			return found, err
+		}
 	}
 	if found.Jobs, err = a.jobs.OpenAt(ctx, id); err != nil {
 		return found, err
