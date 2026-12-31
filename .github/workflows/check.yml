@@ -3,6 +3,10 @@ name: Check
 on:
   pull_request:
   workflow_call: # deploy.yml runs the same checks after a merge
+    outputs:
+      online:
+        description: Whether the app that is online would change
+        value: ${{ jobs.changed.outputs.online }}
 
 permissions:
   contents: read
@@ -12,8 +16,30 @@ concurrency: # a new push to a pull request stops the checks of the push before 
   cancel-in-progress: true
 
 jobs:
+  changed:
+    name: Find out what changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.changed.outputs.code }}
+      readers: ${{ steps.changed.outputs.readers }}
+      container: ${{ steps.changed.outputs.container }}
+      online: ${{ steps.changed.outputs.online }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - name: Run changed.sh
+        id: changed
+        run: |
+          ./changed.sh > changed.txt
+          cat changed.txt
+          cat changed.txt >> "$GITHUB_OUTPUT"
+
   check:
     name: Tests pass, enough code is tested, no dead code
+    needs: changed
+    if: needs.changed.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -26,6 +52,8 @@ jobs:
 
   random-input:
     name: Random emails and job pages do not crash the app
+    needs: changed
+    if: needs.changed.outputs.readers == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -69,6 +97,8 @@ jobs:
 
   container:
     name: The app starts in its container
+    needs: changed
+    if: needs.changed.outputs.container == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -86,6 +116,8 @@ jobs:
 
   lint:
     name: No likely bugs, no overly long or complex functions
+    needs: changed
+    if: needs.changed.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

@@ -105,8 +105,8 @@ connect Gmail again.
 
 ### New versions
 
-After every merge, GitHub runs all checks again, which also build and start the app. Only when they pass, it
-runs `deploy.sh`. That brings the tables up to date, puts the new version online and opens a page. When that
+GitHub only checks what changed: `changed.sh` decides that. After every merge it does so again, and builds and
+starts the app. Only when that works, and the app itself changed, it runs `deploy.sh`. That brings the tables up to date, puts the new version online and opens a page. When that
 page does not work, it goes back to the old version. Only the `main` branch can do this, and GitHub has no
 key to Google.
 
