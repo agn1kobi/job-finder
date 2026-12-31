@@ -20,14 +20,16 @@ func showJobs(client *http.Client, limit int, save bool) error {
 	if boards, err = allBoards(boards, foundPath); err != nil {
 		return err
 	}
-	log, err := OpenLog(logPath)
-	if err != nil {
-		return err
-	}
 
 	all, errs := FetchBoards(client, boards)
 	for _, err := range errs {
 		fmt.Fprintln(os.Stderr, "skipped", err)
+	}
+	// Open the log only now: reading the boards is slow, and saving an older
+	// copy would undo what you clicked on the page in the meantime.
+	log, err := OpenLog(logPath)
+	if err != nil {
+		return err
 	}
 	fits := Fitting(all)
 	picked := PickMixed(fits, log.Entries(), limit)

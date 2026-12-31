@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -68,5 +69,39 @@ func TestOneBrokenBoardDoesNotStopTheRest(t *testing.T) {
 func TestBoardsFileIsValid(t *testing.T) {
 	if _, err := ReadBoards("boards.csv"); err != nil {
 		t.Error(err)
+	}
+}
+
+// Reading the boards takes a minute. What you click on the page in that
+// minute must still be in the log after jobs -save.
+func TestShowJobsKeepsChangesMadeWhileFetching(t *testing.T) {
+	t.Chdir(t.TempDir()) // the command uses fixed paths, so give it its own folder
+	if err := os.WriteFile(boardsPath, []byte("company,kvk,board,slug\nExample,1,test,example\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	before := &LogFile{Columns: logColumns, Rows: []Row{{"company": "Voorbeeld", "role": "Tester", "status": "to apply"}}}
+	if err := before.Save(logPath); err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		during := &LogFile{Columns: logColumns, Rows: []Row{{"company": "Voorbeeld", "role": "Tester", "status": "applied"}}}
+		if err := during.Save(logPath); err != nil {
+			t.Error(err)
+		}
+		w.Write([]byte(`{"jobs": [{"title": "Backend Engineer", "location": {"name": "Amsterdam"}, "first_published": "2026-12-05T03:57:35Z"}]}`))
+	}))
+	defer server.Close()
+	boardKinds["test"] = boardKind{server.URL + "/%s", ParseGreenhouse}
+	defer delete(boardKinds, "test")
+
+	if err := showJobs(server.Client(), 15, true); err != nil {
+		t.Fatal(err)
+	}
+	log, err := OpenLog(logPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(log.Rows) != 2 || log.Rows[0]["status"] != "applied" {
+		t.Errorf("got %v, want the change from the page and the new job", log.Rows)
 	}
 }
