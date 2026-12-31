@@ -30,6 +30,7 @@ go run ./cmd/job-finder search -n 500    # look for the jobs pages of the next 5
 go run ./cmd/job-finder mail             # show what your email says about your applications
 go run ./cmd/job-finder mail -save       # write that to the log
 go test ./...                 # run all tests
+./check.sh                              # everything that GitHub checks: format, vet, tests, dead code
 ```
 
 Your log is `data/application-log.csv`. Git ignores `data/`, so put your own log there once.

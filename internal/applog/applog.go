@@ -149,15 +149,6 @@ func (log *Log) AddShown(jobs []vacancy.Job, today time.Time) []int {
 	return numbers
 }
 
-// ParseEntries reads application-log.csv and returns its rows without the heading.
-func ParseEntries(file io.Reader) ([]Entry, error) {
-	log, err := Read(file)
-	if err != nil {
-		return nil, err
-	}
-	return log.Entries(), nil
-}
-
 // IsSeen is true when the job must not be shown again: the same company and
 // role are in the log, or the company has a row with status "exclude" or
 // "already applied".
