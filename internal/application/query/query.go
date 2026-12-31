@@ -10,7 +10,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/domain/company"
 	"github.com/agn1kobi/job-finder/internal/domain/health"
 	"github.com/agn1kobi/job-finder/internal/domain/mail"
-	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 )
 
 type Queries struct {
@@ -22,27 +21,12 @@ type Queries struct {
 	Runs         health.Repository
 }
 
-const longWait = 30
-
-type Item struct {
-	Row     *application.Application
-	Days    int
-	Long    bool
-	Link    string
-	Guessed string
-	Next    []application.Stage
-	Emails  int
-}
-
-type Status struct {
-	Health   []health.Status
-	Proposed int
-}
-
 func (q *Queries) Status(ctx context.Context) (status Status, err error) {
-	if status.Health, err = q.health(ctx); err != nil {
+	report, err := q.health(ctx)
+	if err != nil {
 		return status, err
 	}
+	status.Health = answerFreshness(report)
 	changes, _, err := q.readEmails(ctx)
 	status.Proposed = len(changes)
 	return status, err
@@ -53,7 +37,7 @@ func (q *Queries) health(ctx context.Context) ([]health.Status, error) {
 	return health.Report(histories, q.Now()), err
 }
 
-func (q *Queries) AllApplications(ctx context.Context) ([]Item, error) {
+func (q *Queries) AllApplications(ctx context.Context) ([]Application, error) {
 	log, err := q.Applications.Load(ctx)
 	if err != nil {
 		return nil, err
@@ -66,57 +50,60 @@ func (q *Queries) AllApplications(ctx context.Context) ([]Item, error) {
 	if err != nil {
 		return nil, err
 	}
-	var items []Item
+	var items []Application
 	for _, row := range log.Applications {
-		item := q.itemOf(row)
-		item.Guessed, item.Emails = guessed[row.CompanyID], emails[row.ID]
+		item := answerApplication(row, q.Now())
+		item.GuessedWebsite, item.Emails = guessed[row.CompanyID], emails[row.ID]
 		items = append(items, item)
 	}
 	return items, nil
 }
 
-func (q *Queries) Application(ctx context.Context, id string) (Item, error) {
+func (q *Queries) Application(ctx context.Context, id string) (Application, error) {
 	items, err := q.AllApplications(ctx)
 	if err != nil {
-		return Item{}, err
+		return Application{}, err
 	}
-	i := slices.IndexFunc(items, func(item Item) bool { return item.Row.ID == id })
+	i := slices.IndexFunc(items, func(item Application) bool { return item.ID == id })
 	if i < 0 {
-		return Item{}, application.ErrNotFound
+		return Application{}, application.ErrNotFound
 	}
 	return items[i], nil
 }
 
-type Company struct {
-	company.Company
-	Jobs         []vacancy.Job
-	Applications []Item
-	Similar      []vacancy.Sponsor // on the register, when this one is not
-}
-
-func (q *Queries) Company(ctx context.Context, id string) (found Company, err error) {
-	if found.Company, err = q.Companies.Find(ctx, id); err != nil {
-		return found, err
+func (q *Queries) Company(ctx context.Context, id string) (shown Company, err error) {
+	found, err := q.Companies.Find(ctx, id)
+	if err != nil {
+		return shown, err
 	}
-	if !found.OnRegister {
-		if found.Similar, err = q.Companies.Similar(ctx, found.Sponsor.Name); err != nil {
-			return found, err
-		}
+	shown = Company{
+		Sponsor: Sponsor(found.Sponsor), OnRegister: found.OnRegister, Website: found.Website, WebsiteIsGuess: found.WebsiteIsGuess(),
+		Note: found.Note, JobsPage: answerJobsPage(found),
 	}
-	if found.Jobs, err = q.Jobs.OpenAt(ctx, id); err != nil {
-		return found, err
+	if shown.Similar, err = q.similar(ctx, found); err != nil {
+		return shown, err
+	}
+	jobs, err := q.Jobs.OpenAt(ctx, id)
+	if err != nil {
+		return shown, err
+	}
+	for _, job := range jobs {
+		shown.Jobs = append(shown.Jobs, answerJob(job))
 	}
 	items, err := q.AllApplications(ctx)
-	found.Applications = slices.DeleteFunc(items, func(item Item) bool { return item.Row.CompanyID != found.Sponsor.ID })
-	return found, err
+	shown.Applications = slices.DeleteFunc(items, func(item Application) bool { return item.CompanyID != shown.ID })
+	return shown, err
 }
 
-func (q *Queries) itemOf(row *application.Application) Item {
-	days := application.DaysWaiting(row, q.Now())
-	return Item{
-		Row: row, Next: row.NextStages(),
-		Days: days, Long: row.Stage == application.Applied && days >= longWait, Link: row.Address(),
+func (q *Queries) similar(ctx context.Context, to company.Company) (shown []Sponsor, err error) {
+	if to.OnRegister {
+		return nil, nil
 	}
+	sponsors, err := q.Companies.Similar(ctx, to.Sponsor.Name)
+	for _, sponsor := range sponsors {
+		shown = append(shown, Sponsor(sponsor))
+	}
+	return shown, err
 }
 
 func (q *Queries) readEmails(ctx context.Context) (changes []*application.Change, unmatched []mail.Update, err error) {
@@ -132,60 +119,58 @@ func (q *Queries) readEmails(ctx context.Context) (changes []*application.Change
 	return changes, unmatched, nil
 }
 
-type Proposals struct {
-	Changes []*application.Change
-	Texts   map[string]string
-}
-
-func (q *Queries) Proposals(ctx context.Context) (proposals Proposals, err error) {
-	if proposals.Changes, _, err = q.readEmails(ctx); err != nil {
-		return proposals, err
+func (q *Queries) Proposals(ctx context.Context) (proposals []Proposal, err error) {
+	changes, _, err := q.readEmails(ctx)
+	if err != nil {
+		return nil, err
 	}
 	var ids []string
-	for _, change := range proposals.Changes {
+	for _, change := range changes {
 		for _, update := range change.Updates {
 			ids = append(ids, update.Email.ID)
 		}
 	}
-	proposals.Texts, err = q.Applications.Texts(ctx, ids)
+	texts, err := q.Applications.Texts(ctx, ids)
+	for _, change := range changes {
+		proposals = append(proposals, answerProposal(change, texts))
+	}
 	return proposals, err
 }
 
-type History struct {
-	App    *application.Application
-	Emails []mail.Linked
-}
-
 func (q *Queries) History(ctx context.Context, id string) (history History, err error) {
-	log, err := q.Applications.Load(ctx)
-	if err != nil {
+	if history.Application, err = q.Application(ctx, id); err != nil {
 		return history, err
 	}
-	if history.App, err = log.Find(id); err != nil {
-		return history, err
+	emails, err := q.Applications.Emails(ctx, id)
+	for _, email := range emails {
+		history.Emails = append(history.Emails, Email{email.ID, email.SentAt.UTC(), email.FromName, email.Subject, email.Result})
 	}
-	history.Emails, err = q.Applications.Emails(ctx, id)
 	return history, err
 }
 
-type Data struct {
-	Health    []health.Status
-	Broken    []company.Broken
-	Unmatched []mail.Update
-	Notes     []company.Note
-}
-
 func (q *Queries) Data(ctx context.Context) (data Data, err error) {
-	if data.Health, err = q.health(ctx); err != nil {
+	report, err := q.health(ctx)
+	if err != nil {
 		return data, err
 	}
-	if data.Broken, err = q.Jobs.BrokenBoards(ctx); err != nil {
+	data.Health = answerFreshness(report)
+	broken, err := q.Jobs.BrokenBoards(ctx)
+	if err != nil {
 		return data, err
 	}
-	if data.Notes, err = q.Companies.Notes(ctx); err != nil {
+	for _, page := range broken {
+		data.Broken = append(data.Broken, BrokenPage{page.Sponsor.Name, page.Address(), page.Before, page.Problem, page.Since.UTC()})
+	}
+	notes, err := q.Companies.Notes(ctx)
+	if err != nil {
 		return data, err
 	}
-	_, data.Unmatched, err = q.readEmails(ctx)
-	slices.Reverse(data.Unmatched)
+	for _, note := range notes {
+		data.Notes = append(data.Notes, CompanyNote{note.Company, note.Text})
+	}
+	_, unmatched, err := q.readEmails(ctx)
+	for _, update := range slices.Backward(unmatched) {
+		data.Unmatched = append(data.Unmatched, UnmatchedEmail{answerEmail(update), update.Company})
+	}
 	return data, err
 }

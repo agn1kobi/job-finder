@@ -13,8 +13,8 @@ the pinned "Plan" issue.
 | `presentation` | The controllers: read the request, call one command or query, write the answer | Decide a business rule or use the database |
 | Frontend | How it looks, and what you are typing | Repeat a business rule. The server says which buttons fit |
 
-The domain knows no other layer. The other three may use the domain, and presentation also uses the commands and
-queries. Only `main.go` knows all of them, and connects them. The rules in `.golangci.yml` check this for every
+The domain knows no other layer. Application and infrastructure only know the domain. Presentation only knows
+application, which takes and gives plain values. Only `main.go` knows all of them, and connects them. The rules in `.golangci.yml` check this for every
 package in a layer.
 
 ## Frontend

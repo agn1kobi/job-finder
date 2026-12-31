@@ -3,8 +3,6 @@ package api
 import (
 	"net/http"
 	"time"
-
-	"github.com/agn1kobi/job-finder/internal/application/query"
 )
 
 type jobsPage struct {
@@ -53,19 +51,15 @@ func (api *API) showCompany(r *http.Request, id string) (companyPage, error) {
 		return companyPage{}, err
 	}
 	shown := companyPage{
-		ID: found.Sponsor.ID, Name: found.Sponsor.Name, KvK: found.Sponsor.KvK, OnRegister: found.OnRegister,
-		Website: found.Website, WebsiteIsGuess: found.WebsiteIsGuess(), Note: found.Note, JobsPage: toJobsPage(found),
+		ID: found.ID, Name: found.Name, KvK: found.KvK, OnRegister: found.OnRegister,
+		Website: found.Website, WebsiteIsGuess: found.WebsiteIsGuess, Note: found.Note, JobsPage: (*jobsPage)(found.JobsPage),
 		Jobs: []openJob{}, Applications: []applicationJSON{}, Similar: []sponsor{},
 	}
 	for _, job := range found.Jobs {
-		posted := ""
-		if !job.PostedOn.IsZero() {
-			posted = job.PostedOn.Format(time.DateOnly)
-		}
-		shown.Jobs = append(shown.Jobs, openJob{job.ID, job.Role, job.URL, job.Location, posted})
+		shown.Jobs = append(shown.Jobs, openJob(job))
 	}
 	for _, item := range found.Applications {
-		shown.Applications = append(shown.Applications, toApplication(item))
+		shown.Applications = append(shown.Applications, applicationJSON(item))
 	}
 	for _, similar := range found.Similar {
 		shown.Similar = append(shown.Similar, sponsor(similar))
@@ -86,15 +80,4 @@ func (api *API) joinCompany(r *http.Request) (companyPage, error) {
 		return companyPage{}, err
 	}
 	return api.showCompany(r, request.Into)
-}
-
-func toJobsPage(found query.Company) *jobsPage {
-	if !found.HasPage() {
-		return nil
-	}
-	page := &jobsPage{Address: found.Address()}
-	if read := found.Read; read != nil {
-		page.ReadAt, page.Jobs, page.Problem, page.Since = &read.At, read.Jobs, read.Problem, read.Since
-	}
-	return page
 }
