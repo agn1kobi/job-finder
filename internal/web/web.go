@@ -70,6 +70,7 @@ func (web *Server) Serve(port int) error {
 func (web *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", web.show)
+	mux.HandleFunc("GET /health", web.showHealth)
 	mux.HandleFunc("POST /mark", web.mark)
 	mux.HandleFunc("POST /flag", web.flag)
 	mux.HandleFunc("POST /find", web.find)

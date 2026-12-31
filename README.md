@@ -27,7 +27,6 @@ docker compose up -d --wait
 ```
 
 ```
-go run ./cmd/job-finder web              # open your applications as a page in the browser
 go run ./cmd/job-finder fetch            # download the jobs of all companies, takes a minute
 go run ./cmd/job-finder jobs             # show 15 new jobs
 go run ./cmd/job-finder jobs -n 5 -save  # show 5 and add them to the log, so they never come back
@@ -42,7 +41,7 @@ go test ./...                 # run all tests
 
 Without `-save` your applications stay as they are.
 
-## Collect data without a terminal
+## Let it run by itself
 
 Run this once, and again after you change the code:
 
@@ -50,13 +49,14 @@ Run this once, and again after you change the code:
 ./automatic/install.sh
 ```
 
-From then on your computer stores new emails every hour, and downloads all jobs and makes a backup
-once a day, while you are logged in. When it was off, it catches up after you log in. To see how it went, or to stop it:
+From then on your applications are always at http://localhost:8080, while you are logged in. Your
+computer stores new emails every hour, and downloads all jobs, makes a backup and measures the
+tests once a day. When it was off, it catches up after you log in. To see how it went, or to stop it all:
 
 ```
 systemctl --user list-timers 'job-finder-*'
-journalctl --user -u job-finder-sync -u job-finder-fetch -u job-finder-backup --since today
-systemctl --user disable --now job-finder-sync.timer job-finder-fetch.timer job-finder-backup.timer
+journalctl --user -u 'job-finder-*' --since today
+systemctl --user disable --now job-finder-{web.service,sync.timer,fetch.timer,backup.timer,measure.timer}
 ```
 
 Google ends the sign-in after a week, as long as the app is in testing. Then the page says that the email failed,
@@ -89,19 +89,19 @@ GitHub checks every pull request: `check.sh`, golangci-lint with the rules in `.
 known security bugs with govulncheck, and passwords or keys with gitleaks. The rules also say
 which package may use which, and how long a function or file may get.
 
-`check.sh` measures how much of the code the tests run. Once a week, `mutation.yml` checks
-whether the tests notice mistakes: it makes small ones on purpose and counts what gets caught.
-The result is under Actions on GitHub. `docs/code-health.md` says why these checks are here, and
-what to do next.
+`check.sh` measures how much of the code the tests run, and fails when it is too little.
+http://localhost:8080/health shows that number and whether the tests notice mistakes.
+`automatic/measure.sh` measures both when `main` has changed.
 
 ## The page
 
-`go run ./cmd/job-finder web` prints an address to open, and only this computer can reach it. You can filter
-and sort your applications, open a job, and change its status with a button. "Find new jobs"
+The page is at http://localhost:8080, and only this computer can reach it. To try a change before
+you install it, use another port: `go run ./cmd/job-finder web -port 8081`. You can filter and sort your applications, open a job, and change its status with a button. "Find new jobs"
 does the same as `jobs -save`, from the jobs that `fetch` stored. Every button saves to the log straight away.
 
 The line at the top says how old your data is. It turns red when a download failed, when the data
-is too old, or when it found much less than the time before. `internal/health/health.go` has the limits.
+is too old, or when it found much less than the time before. `internal/health/health.go`
+has the limits, and http://localhost:8080/health shows more.
 
 "This is wrong" saves a note in the `flags` table. Later, ask Claude Code to go through them.
 
