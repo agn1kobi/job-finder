@@ -34,7 +34,7 @@
 with only a few jobs may just have filled them. When the jobs page moved, search the company again.</p>
 <table>
   <tr><th>Company</th><th class="number">Jobs before</th><th>Problem</th><th>Since</th></tr>
-  {{range .Broken}}<tr><td><a href="{{.Address}}" target="_blank" rel="noopener noreferrer">{{.Company}}</a></td><td class="number">{{.Before}}</td><td class="long">{{or .Problem "no jobs on the page"}}</td><td>{{.Since.Format "2 Jan"}}</td></tr>
+  {{range .Broken}}<tr><td><a href="{{.Address}}" target="_blank" rel="noopener noreferrer">{{.Sponsor.Name}}</a></td><td class="number">{{.Before}}</td><td class="long">{{or .Problem "no jobs on the page"}}</td><td>{{.Since.Format "2 Jan"}}</td></tr>
   {{else}}<tr><td colspan="4">None.</td></tr>
   {{end}}
 </table>

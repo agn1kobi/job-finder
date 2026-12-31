@@ -44,9 +44,11 @@ func newApp(t *testing.T) (*App, *fakeCollector) {
 
 func appWithJob(t *testing.T) *App {
 	t.Helper()
-	a, _ := newApp(t)
-	job := vacancy.Job{Company: "Example", KvK: "1", Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/1"}
-	must(t, a.jobs.Save(ctx, []board.Result{{Jobs: []vacancy.Job{job}}}))
+	pool := testdb.New(t)
+	a := New(pool, &fakeCollector{})
+	company := testdb.AddCompany(t, pool, board.Board{Sponsor: vacancy.Sponsor{Name: "Example", KvK: "1"}})
+	job := vacancy.Job{Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/1"}
+	must(t, a.jobs.Save(ctx, []board.Result{{Board: company, Jobs: []vacancy.Job{job}}}))
 	return a
 }
 

@@ -13,10 +13,12 @@ import (
 	"time"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/fakeweb"
 	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/testdb"
+	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
 func gmailWithOneEmail(w http.ResponseWriter, r *http.Request) {
@@ -100,9 +102,7 @@ func collectorWithSite(t *testing.T) (*Collector, *jobSite) {
 	t.Helper()
 	c, site := newCollector(t), &jobSite{}
 	c.Internet = &http.Client{Transport: fakeweb.Func(site.answer)}
-	if _, err := c.Pool.Exec(context.Background(), "INSERT INTO companies (name, kvk, board, slug) VALUES ('Example', '1', 'greenhouse', 'example')"); err != nil {
-		t.Fatal(err)
-	}
+	testdb.AddCompany(t, c.Pool, board.Board{Sponsor: vacancy.Sponsor{Name: "Example", KvK: "1"}, Kind: "greenhouse", Slug: "example"})
 	return c, site
 }
 

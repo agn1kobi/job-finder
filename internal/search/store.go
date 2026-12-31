@@ -38,7 +38,7 @@ func (s *Store) SaveRegister(ctx context.Context, sponsors []vacancy.Sponsor) er
 }
 
 func (s *Store) unchecked(ctx context.Context) ([]vacancy.Sponsor, error) {
-	rows, err := s.pool.Query(ctx, "SELECT name, kvk FROM companies WHERE on_register AND checked_on IS NULL ORDER BY id")
+	rows, err := s.pool.Query(ctx, "SELECT id, name, kvk FROM companies WHERE on_register AND checked_on IS NULL ORDER BY id")
 	if err != nil {
 		return nil, err
 	}
@@ -50,9 +50,9 @@ func (s *Store) saveFound(ctx context.Context, found []Found) error {
 		batch := &pgx.Batch{}
 		for _, f := range found {
 			batch.Queue(`
-				UPDATE companies SET board = $3, slug = $4, website = $5, proof = $6, checked_on = current_date
-				WHERE name = $1 AND kvk = $2`,
-				f.Sponsor.Name, f.Sponsor.KvK, f.Kind, f.Slug, f.Website, f.Proof)
+				UPDATE companies SET board = $2, slug = $3, website = $4, proof = $5, checked_on = current_date
+				WHERE id = $1`,
+				f.Sponsor.ID, f.Kind, f.Slug, f.Website, f.Proof)
 		}
 		return tx.SendBatch(ctx, batch).Close()
 	})
@@ -70,12 +70,12 @@ func (s *Store) progress(ctx context.Context) (p progress, err error) {
 }
 
 func (s *Store) Boards(ctx context.Context) ([]board.Board, error) {
-	rows, err := s.pool.Query(ctx, "SELECT name, kvk, board, slug FROM companies WHERE board <> '' ORDER BY id")
+	rows, err := s.pool.Query(ctx, "SELECT id, name, kvk, board, slug FROM companies WHERE board <> '' ORDER BY id")
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (b board.Board, err error) {
-		err = row.Scan(&b.Sponsor.Name, &b.Sponsor.KvK, &b.Kind, &b.Slug)
+		err = row.Scan(&b.Sponsor.ID, &b.Sponsor.Name, &b.Sponsor.KvK, &b.Kind, &b.Slug)
 		return b, err
 	})
 }
