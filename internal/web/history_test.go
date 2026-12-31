@@ -7,16 +7,13 @@ import (
 	"testing"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
-	"github.com/agn1kobi/job-finder/internal/health"
-	"github.com/agn1kobi/job-finder/internal/joblist"
-	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
 
 func TestHistoryShowsTheEmailsOfOneApplication(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
-	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
+	web := New(pool, &fakeCollector{})
 	add(t, web,
 		&applog.Application{Company: "Example", Role: "Data Engineer", Status: "applied"},
 		&applog.Application{Company: "Other", Role: "Tester", Status: "applied"})

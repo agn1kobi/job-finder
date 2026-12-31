@@ -14,11 +14,12 @@ var checks = []struct {
 	name      string
 	maxAge    time.Duration
 	canShrink bool
+	advice    string
 }{
-	{Sync, "Email", day, true},
-	{Fetch, "Jobs", 2 * day, false},
-	{Register, "Sponsor register", 31 * day, false},
-	{Backup, "Backup", 2 * day, false},
+	{Sync, "Email", 3 * day, true, `Click "Check email"`},
+	{Fetch, "Jobs", 7 * day, false, `Click "Find new jobs"`},
+	{Register, "Sponsor register", 31 * day, false, "Run the register command"},
+	{Backup, "Backup", 7 * day, false, `Click "Make a backup"`},
 }
 
 type Status struct {
@@ -39,7 +40,7 @@ func (s *Store) Report(ctx context.Context, now time.Time) ([]Status, error) {
 		text := check.name + ": " + strings.Join(append([]string{age(worked, now)}, problems...), ". ")
 		bad := len(worked) == 0 || len(problems) > 0
 		if bad {
-			text += fmt.Sprintf(". Run the %s command", check.command)
+			text += ". " + check.advice
 		}
 		status := Status{Text: text, Bad: bad}
 		if len(worked) > 0 {

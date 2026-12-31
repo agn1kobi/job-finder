@@ -52,6 +52,11 @@ func (s *Store) Record(ctx context.Context, command Command, download func() (Re
 	return errors.Join(err, saveErr)
 }
 
+func (s *Store) IsFresh(ctx context.Context, command Command, maxAge time.Duration, now time.Time) (bool, error) {
+	_, worked, err := s.history(ctx, command)
+	return len(worked) > 0 && now.Sub(worked[0].FinishedAt) <= maxAge, err
+}
+
 func (s *Store) history(ctx context.Context, command Command) (last, worked []run, err error) {
 	const query = "SELECT finished_at, found, failed, problem FROM runs WHERE command = $1 "
 	if last, err = s.runs(ctx, query+"ORDER BY id DESC LIMIT 1", command); err != nil {
