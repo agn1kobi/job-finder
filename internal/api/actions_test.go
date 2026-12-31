@@ -107,3 +107,12 @@ func TestABackupThatFailsIsNotAFile(t *testing.T) {
 		t.Error("the browser would save the problem as a backup")
 	}
 }
+
+func TestOnlyAClickStartsWork(t *testing.T) {
+	api := newAPI(t)
+	for _, path := range []string{"/api/jobs/find", "/api/email/check", "/api/backup"} {
+		if got := api.ask(http.MethodGet, path, "").Code; got != http.StatusMethodNotAllowed {
+			t.Errorf("%s: got %d", path, got)
+		}
+	}
+}

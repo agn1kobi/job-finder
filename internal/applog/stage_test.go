@@ -49,6 +49,26 @@ func TestARejectionKeepsTheDateYouApplied(t *testing.T) {
 	}
 }
 
+func stageAfterRejectionAndInvitation(t *testing.T, invited time.Time) Stage {
+	t.Helper()
+	row := movedTo(t, Application{Company: "Example", Role: "Tester", Stage: Applied, DateApplied: "2026-11-01"}, Rejected)
+	log := &Log{Applications: []*Application{&row}}
+	log.Apply([]mail.Update{{Company: "Example", Role: "Tester", Result: mail.Interview, Email: mail.Email{Date: invited}}})
+	return row.Stage
+}
+
+func TestAnOlderEmailDoesNotUndoAClick(t *testing.T) {
+	if got := stageAfterRejectionAndInvitation(t, time.Date(2026, 12, 30, 11, 0, 0, 0, time.UTC)); got != Rejected {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestALateInvitationStillCounts(t *testing.T) {
+	if got := stageAfterRejectionAndInvitation(t, time.Date(2027, 1, 5, 12, 0, 0, 0, time.UTC)); got != InProgress {
+		t.Errorf("got %q", got)
+	}
+}
+
 func TestNotAppliedAfterAllRemovesTheDates(t *testing.T) {
 	got := movedTo(t, Application{Stage: Applied, StageAt: "2026-12-02T12:00:00Z", DateApplied: "2026-12-01"}, ToApply)
 	if want := (Application{Stage: ToApply}); got != want {

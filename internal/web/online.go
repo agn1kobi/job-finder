@@ -11,13 +11,11 @@ import (
 	"github.com/agn1kobi/job-finder/internal/api"
 )
 
-type Gmail = api.Gmail
-
 type Guard interface {
 	Protect(next http.Handler) http.Handler
 }
 
-func (web *Server) ServeOnline(ctx context.Context, port string, guard Guard, gmail Gmail) error {
+func (web *Server) ServeOnline(ctx context.Context, port string, guard Guard, gmail api.Gmail) error {
 	web.gmail = gmail
 	server := &http.Server{
 		Addr: ":" + port, Handler: web.onlineHandler(guard),

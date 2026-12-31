@@ -21,22 +21,22 @@ not share it, and keep it on more than one computer.
 
 ## Change it
 
-You need Go and Docker. This uses a database to try things with, not the real one:
+You need Go, Node and Docker. This uses a database to try things with, not the real one:
 
 ```
 docker compose up -d --wait
-go run . web   # try the app at http://localhost:8080, without a sign-in and without Gmail
+npm --prefix frontend install
+npm --prefix frontend run build
+go run . web                  # try the app at http://localhost:8080, without a sign-in and without Gmail
 go test ./...                 # run all tests
 ./scripts/check.sh            # what GitHub checks: format, vet, tests, coverage and dead code
 ```
 
-The new frontend is in `frontend/`, and replaces the pages in `web` when it can do everything. You need Node.
-With the app running as above:
+To work on the pages, leave the app running and open http://localhost:5173 after this. It changes while you type:
 
 ```
 cd frontend
-npm install
-npm run dev     # open http://localhost:5173/app/, which changes while you type
+npm run dev
 npm test
 ```
 
@@ -44,12 +44,13 @@ npm test
 
 ## Where the code is
 
-Start at `main.go`. A click goes from `web` to `app`, and from there to the rules and the database.
+The pages are in `frontend/src`, and `router.ts` lists them. A click goes from there to `api`, then to `app`, and
+from there to the rules and the database.
 
 | Package in `internal/` | What it does |
 | --- | --- |
-| `web` | The pages in the browser. It asks `app`, and never the database |
-| `api` | The same for the new frontend, in JSON |
+| `web` | The server: sends the Vue app, and guards it and the API |
+| `api` | Answers the pages in JSON. It asks `app`, and never the database |
 | `app` | Everything you can do and see, as commands and queries |
 | `applog` | Your applications: the stages, which email belongs to which one, and which jobs to pick |
 | `vacancy` | What a job is, and which roles, companies and places fit |
