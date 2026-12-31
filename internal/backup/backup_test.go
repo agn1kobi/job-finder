@@ -17,8 +17,8 @@ func withData(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	pool := testdb.New(t)
 	_, err := pool.Exec(context.Background(), `
-		INSERT INTO applications (company, role, kvk, stage, note) VALUES
-			('Example', 'Developer', '08013836', 'applied', 'é and "quotes"'), ('Voorbeeld', 'Tester', '', 'to apply', '');
+		INSERT INTO applications (company, role, stage, note) VALUES
+			('Example', 'Developer', 'applied', 'é and "quotes"'), ('Voorbeeld', 'Tester', 'to apply', '');
 		INSERT INTO emails (id, thread_id, sent_at, from_name, from_address, subject, body, raw)
 			VALUES ('a', 'a', now(), '', '', 'Your application', '', '{"zero": "\u0000"}')`)
 	if err != nil {
@@ -79,7 +79,7 @@ func TestABackupRestoresEverything(t *testing.T) {
 	if got, want := content(t, empty), content(t, pool); got != want {
 		t.Errorf("\n got %s\nwant %s", got, want)
 	}
-	if _, err := empty.Exec(ctx, "INSERT INTO applications (company, role, kvk, stage, note) VALUES ('New', '', '', 'skipped', '')"); err != nil {
+	if _, err := empty.Exec(ctx, "INSERT INTO applications (company, role, stage, note) VALUES ('New', '', 'skipped', '')"); err != nil {
 		t.Error(err)
 	}
 }
