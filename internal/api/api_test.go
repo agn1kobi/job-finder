@@ -21,14 +21,19 @@ type testAPI struct {
 	http.Handler
 	pool *pgxpool.Pool
 	log  *applog.Store
+
+	collector *fakeCollector
+	app       *app.App
 }
 
 func newAPI(t *testing.T, applications ...*applog.Application) *testAPI {
 	t.Helper()
+	t.Parallel()
 	pool := testdb.New(t)
-	everything := app.New(pool, nil)
+	collector := &fakeCollector{}
+	everything := app.New(pool, collector)
 	everything.Now = func() time.Time { return time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC) }
-	api := &testAPI{New(everything).Routes(), pool, applog.NewStore(pool)}
+	api := &testAPI{New(everything, nil).Routes(), pool, applog.NewStore(pool), collector, everything}
 	err := api.log.Update(context.Background(), func(log *applog.Log) error {
 		log.Applications = applications
 		return nil

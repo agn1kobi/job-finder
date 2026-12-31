@@ -15,10 +15,12 @@ import (
 )
 
 type API struct {
-	app *app.App
+	app   *app.App
+	gmail Gmail
 }
 
-func New(app *app.App) *API { return &API{app: app} }
+// New takes no Gmail on your own computer, where it cannot be connected.
+func New(app *app.App, gmail Gmail) *API { return &API{app: app, gmail: gmail} }
 
 func (api *API) Routes() http.Handler {
 	mux := http.NewServeMux()
@@ -28,6 +30,11 @@ func (api *API) Routes() http.Handler {
 	mux.HandleFunc("GET /api/proposals", answer(api.proposals))
 	mux.HandleFunc("POST /api/proposals/accept", answer(api.accept))
 	mux.HandleFunc("POST /api/proposals/reject", answer(api.reject))
+	mux.HandleFunc("GET /api/status", answer(api.status))
+	mux.HandleFunc("GET /api/data", answer(api.data))
+	mux.HandleFunc("POST /api/jobs/find", answer(api.findJobs))
+	mux.HandleFunc("POST /api/email/check", api.checkEmail)
+	mux.HandleFunc("POST /api/backup", api.backup)
 	return mux
 }
 
@@ -39,15 +46,19 @@ func answer[T any](work func(*http.Request) (T, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		result, err := work(r)
 		if err != nil {
-			status, message := explain(err)
-			if status == http.StatusInternalServerError {
-				slog.Error("request failed", "path", r.URL.Path, "error", err)
-			}
-			sendJSON(w, r, status, problem{message})
+			sendProblem(w, r, err)
 			return
 		}
 		sendJSON(w, r, http.StatusOK, result)
 	}
+}
+
+func sendProblem(w http.ResponseWriter, r *http.Request, err error) {
+	status, message := explain(err)
+	if status == http.StatusInternalServerError {
+		slog.Error("request failed", "path", r.URL.Path, "error", err)
+	}
+	sendJSON(w, r, status, problem{message})
 }
 
 var errUnreadable = errors.New("the request is not in the right form")
@@ -59,7 +70,7 @@ func explain(err error) (status int, message string) {
 		return http.StatusBadRequest, err.Error()
 	case errors.Is(err, applog.ErrNotFound):
 		return http.StatusNotFound, err.Error()
-	case errors.As(err, &refused), errors.Is(err, applog.ErrNothingToChange):
+	case errors.As(err, &refused), errors.Is(err, applog.ErrNothingToChange), errors.Is(err, app.ErrBusy):
 		return http.StatusConflict, err.Error()
 	}
 	return http.StatusInternalServerError, "Something went wrong. The log of the server says what."

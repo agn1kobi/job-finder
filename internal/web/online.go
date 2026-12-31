@@ -7,11 +7,11 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/agn1kobi/job-finder/internal/api"
 )
 
-type Gmail interface {
-	ConnectedSince(ctx context.Context) (time.Time, error)
-}
+type Gmail = api.Gmail
 
 type Guard interface {
 	Protect(next http.Handler) http.Handler
