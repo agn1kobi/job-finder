@@ -5,7 +5,7 @@ import type { Freshness } from '@/api/status'
 export interface Data {
   data: Freshness[]
   brokenPages: { company: string; address: string; jobsBefore: number; problem: string; since: string }[]
-  companyNotes: { company: string; note: string; avoid: boolean }[]
+  companyNotes: { company: string; note: string }[]
   unmatchedEmails: (Email & { company: string })[]
 }
 
