@@ -2,7 +2,6 @@ package search
 
 import (
 	"context"
-	"io"
 	"net/http"
 	"slices"
 	"testing"
@@ -57,7 +56,7 @@ func TestSearchGoesOnWhereItStopped(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html")
-		io.WriteString(w, "<html><body>Example Labs</body></html>")
+		w.Write([]byte("<html><body>Example Labs</body></html>"))
 	})}
 	boards := []board.Board{{Sponsor: chosen, Kind: "lever", Slug: "chosen"}}
 
