@@ -43,7 +43,7 @@ linters:
       statements: 40
       ignore-comments: true
     gocognit:
-      min-complexity: 20
+      min-complexity: 10
     gosec:
       excludes:
         - G104 # ignored errors: errcheck does this
@@ -76,7 +76,7 @@ linters:
       - std-error-handling # Close and printing
     rules:
       - path: _test\.go
-        linters: [funlen, gosec] # tests use fake servers and made-up data
+        linters: [funlen, gocognit, gosec] # tests are long lists of cases, with fake servers and made-up data
 
 formatters:
   enable:
