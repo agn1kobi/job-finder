@@ -1,6 +1,7 @@
 package applog
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"sync"
@@ -64,6 +65,7 @@ func TestStoreKeepsEverything(t *testing.T) {
 	}
 	for i := range want {
 		want[i].ID = got[i].ID
+		want[i].CompanyID = cmp.Or(want[i].CompanyID, got[i].CompanyID) // company_test.go checks which one
 		if *got[i] != want[i] {
 			t.Errorf("\n got %+v\nwant %+v", *got[i], want[i])
 		}
