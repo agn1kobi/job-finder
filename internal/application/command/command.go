@@ -1,5 +1,5 @@
-// Package command has everything that changes something. It only knows the domain, and says in
-// needs.go what it needs from the outside.
+// Package command has everything that changes something. It only knows the domain, also for what it
+// needs from the outside.
 package command
 
 import (
@@ -10,22 +10,25 @@ import (
 	"time"
 
 	"github.com/agn1kobi/job-finder/internal/domain/application"
+	"github.com/agn1kobi/job-finder/internal/domain/backup"
+	"github.com/agn1kobi/job-finder/internal/domain/company"
 	"github.com/agn1kobi/job-finder/internal/domain/health"
+	"github.com/agn1kobi/job-finder/internal/domain/mail"
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 )
 
 type Commands struct {
 	Now func() time.Time
 
-	Applications Applications
-	Companies    Companies
-	Jobs         Jobs
-	Emails       Emails
-	Runs         Runs
+	Applications application.Repository
+	Companies    company.Repository
+	Jobs         company.JobRepository
+	Emails       mail.Repository
+	Runs         health.Repository
 
-	Gmail    Gmail
-	JobSites JobSites
-	Backups  Backups
+	Inbox    mail.Inbox
+	JobSites company.JobSites
+	Backups  backup.Maker
 
 	working sync.Mutex
 }

@@ -41,7 +41,7 @@ func (g *fakeGmail) account() *gmail.Account {
 func TestCheckEmailDownloadsEachEmailOnce(t *testing.T) {
 	c := newCommands(t)
 	inbox := &fakeGmail{subjects: map[string]string{"a": "Your application", "b": "Lunch?"}, downloads: map[string]int{}}
-	c.Gmail = inbox.account()
+	c.Inbox = inbox.account()
 	for _, want := range []int{2, 0} {
 		if added, err := c.CheckEmail(ctx, ignore); err != nil || added != want {
 			t.Fatalf("added %d and %v, want %d", added, err, want)
@@ -60,7 +60,7 @@ func TestCheckEmailDownloadsEachEmailOnce(t *testing.T) {
 
 func TestCheckEmailTellsItsProgress(t *testing.T) {
 	c := newCommands(t)
-	c.Gmail = (&fakeGmail{subjects: map[string]string{"a": "Your application", "b": "Lunch?"}, downloads: map[string]int{}}).account()
+	c.Inbox = (&fakeGmail{subjects: map[string]string{"a": "Your application", "b": "Lunch?"}, downloads: map[string]int{}}).account()
 	var got []int
 	_, err := c.CheckEmail(ctx, func(done, total int) { got = append(got, done, total) })
 	if err != nil || fmt.Sprint(got) != "[2 2]" {

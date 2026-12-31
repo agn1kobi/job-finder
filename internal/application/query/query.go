@@ -1,5 +1,4 @@
-// Package query has everything that you can see. It only reads, and says in needs.go what it
-// needs from the outside.
+// Package query has everything that you can see. It only reads, and only knows the domain.
 package query
 
 import (
@@ -17,10 +16,10 @@ import (
 type Queries struct {
 	Now func() time.Time
 
-	Applications Applications
-	Companies    Companies
-	Jobs         Jobs
-	Runs         Runs
+	Applications application.Repository
+	Companies    company.Repository
+	Jobs         company.JobRepository
+	Runs         health.Repository
 }
 
 const longWait = 30

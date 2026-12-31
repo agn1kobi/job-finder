@@ -49,7 +49,7 @@ func newCommands(t *testing.T) testCommands {
 	return testCommands{&Commands{
 		Now: time.Now, Applications: repository.NewApplications(pool), Companies: repository.NewCompanies(pool),
 		Jobs: repository.NewJobs(pool), Emails: repository.NewEmails(pool), Runs: repository.NewRuns(pool),
-		Gmail: gmailAt(gmailWithOneEmail), JobSites: &fakeSites{}, Backups: backup.Maker{Pool: pool},
+		Inbox: gmailAt(gmailWithOneEmail), JobSites: &fakeSites{}, Backups: backup.Maker{Pool: pool},
 	}, pool}
 }
 
@@ -112,7 +112,7 @@ func TestEmailIsLinkedToItsApplication(t *testing.T) {
 func TestAnEndedSignInIsRecorded(t *testing.T) {
 	c := newCommands(t)
 	ended := errors.New("sign in again")
-	c.Gmail = &gmail.Account{Connect: func(context.Context) (*http.Client, error) { return nil, ended }}
+	c.Inbox = &gmail.Account{Connect: func(context.Context) (*http.Client, error) { return nil, ended }}
 	if _, err := c.CheckEmail(context.Background(), ignore); !errors.Is(err, ended) {
 		t.Fatalf("got %v", err)
 	}

@@ -36,7 +36,7 @@ linters:
           files: ["**/internal/infrastructure/**/*.go", "!$test"]
           deny:
             - pkg: github.com/agn1kobi/job-finder/internal/application
-              desc: infrastructure does what the commands and queries need, without knowing them
+              desc: infrastructure does what the interfaces in the domain say, without knowing who asks
             - pkg: github.com/agn1kobi/job-finder/internal/presentation
               desc: infrastructure does not know who shows its data
         application:
@@ -51,7 +51,7 @@ linters:
             - pkg: net/http
               desc: commands and queries know no web pages, so that another frontend can use them too
             - pkg: database/sql
-              desc: commands and queries say in needs.go what they need, and infrastructure does it
+              desc: the interfaces in the domain say what is needed, and infrastructure does it
         presentation:
           files: ["**/internal/presentation/**/*.go", "!$test"]
           deny:
