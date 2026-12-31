@@ -53,9 +53,10 @@ Start at `cmd/job-finder/main.go`: it reads the command and calls one of these p
 | `search` | Downloads the register and finds the jobs pages of sponsors | `board` |
 | `mail` | Downloads from Gmail and works out what each email means | `vacancy` |
 | `database` | Connects to Postgres and makes the tables | |
+| `health` | Remembers how each download went, and says when data is old | |
 | `inbox` | Keeps a copy of your email in the database | `mail` |
 | `applog` | Your applications: what you saw, applied to, and the result | `vacancy`, `mail` |
-| `web` | The page in the browser | `applog`, `board`, `search` |
+| `web` | The page in the browser | `applog`, `board`, `search`, `health` |
 | `fakeweb`, `testdb` | A small web and an empty database for tests | |
 
 Run every command from the top folder of the project, because the paths to `data/` and
@@ -67,13 +68,17 @@ which package may use which, and how long a function or file may get.
 
 `check.sh` measures how much of the code the tests run. Once a week, `mutation.yml` checks
 whether the tests notice mistakes: it makes small ones on purpose and counts what gets caught.
-The result is under Actions on GitHub.
+The result is under Actions on GitHub. `docs/code-health.md` says why these checks are here, and
+what to do next.
 
 ## The page
 
 `go run ./cmd/job-finder web` prints an address to open, and only this computer can reach it. You can filter
 and sort your applications, open a job, and change its status with a button. "Find new jobs"
 does the same as `jobs -save`. Every button saves to the log straight away.
+
+The line at the top says how old your data is. It turns red when a download failed, when the data
+is too old, or when it found much less than the time before. `internal/health/health.go` has the limits.
 
 "This is wrong" saves a note in the `flags` table. Later, ask Claude Code to go through them.
 

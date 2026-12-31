@@ -14,6 +14,7 @@
   nav a { padding: .3rem .7rem; border: 1px solid var(--line); border-radius: 1rem; text-decoration: none; color: inherit; }
   nav a[aria-current] { background: var(--accent); color: Canvas; }
   .message { background: var(--soft); border-left: 4px solid var(--accent); padding: .6rem 1rem; }
+  .health { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; font-size: .85rem; }
   .scroll { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; }
   th, td { text-align: left; vertical-align: top; padding: .5rem; border-bottom: 1px solid var(--line); }
@@ -37,6 +38,7 @@
   </form>
 </header>
 {{with .Message}}<p class="message" role="status">{{.}}</p>{{end}}
+<p class="health">{{range .Health}}<span{{if .Bad}} class="late"{{end}}>{{.Text}}</span> {{end}}</p>
 <nav>
   {{range .Tabs}}<a href="{{.Link}}"{{if .Current}} aria-current="page"{{end}}>{{.Name}} ({{.Count}})</a>
   {{end}}

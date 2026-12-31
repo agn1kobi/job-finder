@@ -15,6 +15,7 @@ import (
 	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/database"
+	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/web"
 )
@@ -84,7 +85,10 @@ func run(args []string) error {
 	case "register":
 		flags.Parse(rest)
 		return withDatabase(ctx, func(pool *pgxpool.Pool) error {
-			return search.DownloadRegister(ctx, client, search.NewStore(pool))
+			return health.NewStore(pool).Record(ctx, health.Register, func() (health.Result, error) {
+				count, err := search.DownloadRegister(ctx, client, search.NewStore(pool))
+				return health.Result{Found: count}, err
+			})
 		})
 	}
 	return fmt.Errorf("unknown command %q\n\n%s", command, usage)
@@ -106,7 +110,7 @@ func openPage(client *http.Client, pool *pgxpool.Pool, port int) error {
 	if err != nil {
 		return err
 	}
-	return web.New(client, applog.NewStore(pool), search.NewStore(pool), boards).Serve(port)
+	return web.New(client, applog.NewStore(pool), search.NewStore(pool), health.NewStore(pool), boards).Serve(port)
 }
 
 // searchSponsors is the search command.

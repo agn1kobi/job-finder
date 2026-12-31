@@ -20,7 +20,7 @@ linters:
       # knowing everything. A new package needs a decision here.
       rules:
         basis:
-          files: ["**/internal/vacancy/*.go", "**/internal/webpage/*.go", "**/internal/database/*.go", "!$test"]
+          files: ["**/internal/vacancy/*.go", "**/internal/webpage/*.go", "**/internal/database/*.go", "**/internal/health/*.go", "!$test"]
           deny:
             - pkg: github.com/agn1kobi/job-finder
               desc: this package is at the bottom and uses none of ours

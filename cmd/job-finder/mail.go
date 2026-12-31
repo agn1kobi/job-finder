@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/inbox"
 	"github.com/agn1kobi/job-finder/internal/mail"
 )
@@ -29,27 +30,34 @@ func syncMail(ctx context.Context, since time.Time, every time.Duration) error {
 }
 
 func syncOnce(ctx context.Context, since time.Time) error {
-	return withDatabase(ctx, func(pool *pgxpool.Pool) error { return download(ctx, inbox.NewStore(pool), since) })
+	return withDatabase(ctx, func(pool *pgxpool.Pool) error { return download(ctx, pool, since) })
 }
 
-func download(ctx context.Context, store *inbox.Store, since time.Time) error {
+// download gets the new emails, and remembers how that went.
+func download(ctx context.Context, pool *pgxpool.Pool, since time.Time) error {
+	return health.NewStore(pool).Record(ctx, health.Sync, func() (health.Result, error) {
+		added, err := newEmails(ctx, inbox.NewStore(pool), since)
+		return health.Result{Found: added}, err
+	})
+}
+
+func newEmails(ctx context.Context, store *inbox.Store, since time.Time) (int, error) {
 	client, err := mail.SignIn(ctx, credentialsPath, tokenPath)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	added, err := inbox.Sync(ctx, client, mail.GmailURL, store, since)
 	fmt.Printf("%s  %d new emails stored\n", time.Now().Format(time.DateTime), added)
-	return err
+	return added, err
 }
 
 // trackMail is the mail command: get the new emails, work out what each one
 // means, and show what would change in the log. Only save writes it.
 func trackMail(ctx context.Context, pool *pgxpool.Pool, since time.Time, save bool) error {
-	store := inbox.NewStore(pool)
-	if err := download(ctx, store, since); err != nil {
+	if err := download(ctx, pool, since); err != nil {
 		return err
 	}
-	emails, err := store.AboutApplications(ctx, since)
+	emails, err := inbox.NewStore(pool).AboutApplications(ctx, since)
 	if err != nil {
 		return err
 	}

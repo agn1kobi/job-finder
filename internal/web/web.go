@@ -21,6 +21,7 @@ import (
 
 	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/board"
+	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
@@ -41,6 +42,7 @@ type Server struct {
 	client    *http.Client
 	log       *applog.Store
 	companies *search.Store
+	health    *health.Store
 	boards    []board.Board // the ones you chose yourself
 	now       func() time.Time
 
@@ -49,8 +51,8 @@ type Server struct {
 }
 
 // New returns the page. The boards are the ones you chose yourself.
-func New(client *http.Client, log *applog.Store, companies *search.Store, boards []board.Board) *Server {
-	return &Server{client: client, log: log, companies: companies, boards: boards, now: time.Now}
+func New(client *http.Client, log *applog.Store, companies *search.Store, runs *health.Store, boards []board.Board) *Server {
+	return &Server{client: client, log: log, companies: companies, health: runs, boards: boards, now: time.Now}
 }
 
 // Serve is the web command. It runs until you stop it.
@@ -113,6 +115,11 @@ func (web *Server) show(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	report, err := web.health.Report(r.Context(), web.now())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	group := cmp.Or(r.FormValue("show"), "all")
 	order := cmp.Or(r.FormValue("sort"), "-applied")
 	shown := filterItems(items, group)
@@ -121,7 +128,7 @@ func (web *Server) show(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	err = pageTemplate.Execute(w, map[string]any{
 		"Tabs": tabs(items, group, order), "Columns": columns(group, order), "Items": shown,
-		"Message": web.takeMessage(), "Back": pageLink(group, order), "LongWait": longWait,
+		"Message": web.takeMessage(), "Back": pageLink(group, order), "LongWait": longWait, "Health": report,
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "page:", err)
@@ -300,7 +307,16 @@ func (web *Server) find(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	boards := slices.Concat(web.boards, found)
-	all, errs := board.FetchAll(web.client, boards)
+	var all []vacancy.Job
+	var errs []error
+	err = web.health.Record(r.Context(), health.Jobs, func() (health.Result, error) {
+		all, errs = board.FetchAll(web.client, boards)
+		return health.Result{Found: len(all), Failed: len(errs)}, nil
+	})
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	for _, err := range errs {
 		fmt.Fprintln(os.Stderr, "skipped", err)
 	}
