@@ -13,6 +13,9 @@ func TestFind(t *testing.T) {
 		{"company": "Fictief", "role": "Senior Data Engineer", "status": "applied"},
 		{"company": "Tweeling", "role": "Backend Engineer Payments", "status": "applied"},
 		{"company": "Tweeling", "role": "Backend Engineer Search", "status": "applied"},
+		// These two are notes, not applications, so no email is about them.
+		{"company": "Voorbeeld", "role": "Embedded Tester", "status": "skip"},
+		{"company": "Nieuw", "role": "(company)", "status": "already applied"},
 	}}
 	tests := []struct {
 		name, company, role string
@@ -30,6 +33,7 @@ func TestFind(t *testing.T) {
 		{"no role and two applications", "Voorbeeld", "", -1, true},
 		{"no role and one application", "Fictief", "", 2, false},
 		{"another job at a known company", "Voorbeeld", "Embedded Tester", -1, false},
+		{"no role, and only a note about the company", "Nieuw", "", -1, true},
 		{"a new company", "Nieuw", "Embedded Tester", -1, false},
 	}
 	for _, tt := range tests {

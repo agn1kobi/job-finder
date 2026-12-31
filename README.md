@@ -63,7 +63,12 @@ Run every command from the top folder of the project, because the paths to `data
 `boards.csv` start there.
 
 GitHub checks every pull request: `check.sh`, golangci-lint with the rules in `.golangci.yml`,
-known security bugs with govulncheck, and passwords or keys with gitleaks.
+known security bugs with govulncheck, and passwords or keys with gitleaks. The rules also say
+which package may use which, and how long a function or file may get.
+
+`check.sh` measures how much of the code the tests run. Once a week, `mutation.yml` checks
+whether the tests notice mistakes: it makes small ones on purpose and counts what gets caught.
+The result is under Actions on GitHub.
 
 ## The page
 

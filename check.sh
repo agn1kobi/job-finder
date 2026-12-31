@@ -10,12 +10,25 @@ if [ -n "$unformatted" ]; then
 	exit 1
 fi
 
+echo "dependencies"
+go mod tidy -diff
+
 echo "vet"
 go vet ./...
 
 echo "tests"
 docker compose up --detach --wait --quiet-pull # some tests need the database
-go test -race ./...
+go test -race -coverpkg=./... -coverprofile=coverage.out ./...
+
+# How much of the code the tests run. Low means that something is untested.
+# High does not mean that the tests are good: see mutation.yml for that.
+least=65
+covered=$(go tool cover -func=coverage.out | awk '/^total:/ { print int($3) }')
+echo "coverage: $covered%, at least $least%"
+if [ "$covered" -lt "$least" ]; then
+	echo "Too little is tested. To see what: go tool cover -html=coverage.out"
+	exit 1
+fi
 
 # deadcode lists functions that the program never calls, also when a test does.
 # It succeeds even when it finds some, so look at what it prints. Only fakeweb
