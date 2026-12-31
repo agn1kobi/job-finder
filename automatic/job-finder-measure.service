@@ -1,8 +1,0 @@
-[Unit]
-Description=Job finder: measure how good the tests are
-
-[Service]
-Type=oneshot
-WorkingDirectory=PROJECT
-ExecStart=PROJECT/automatic/measure.sh
-Nice=19

@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/codehealth"
 	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/search"
@@ -41,13 +42,16 @@ type Server struct {
 	health    *health.Store
 	jobs      *joblist.Store
 	now       func() time.Time
+	code      codehealth.Code
+	measuring chan struct{}
 
 	lock    sync.Mutex
 	message string
 }
 
 func New(log *applog.Store, companies *search.Store, jobs *joblist.Store, runs *health.Store) *Server {
-	return &Server{log: log, companies: companies, jobs: jobs, health: runs, now: time.Now}
+	return &Server{log: log, companies: companies, jobs: jobs, health: runs, now: time.Now,
+		code: codehealth.Code{Dir: "."}, measuring: make(chan struct{}, 1)}
 }
 
 func (web *Server) Serve(port int) error {
@@ -64,6 +68,8 @@ func (web *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", web.show)
 	mux.HandleFunc("GET /health", web.showHealth)
+	mux.HandleFunc("POST /health/mistakes", web.makeMistakes)
+	mux.HandleFunc("GET /data", web.showData)
 	mux.HandleFunc("GET /application", web.showHistory)
 	mux.HandleFunc("GET "+proposalsPath, web.showProposals)
 	mux.HandleFunc("POST "+proposalsPath, web.decide)

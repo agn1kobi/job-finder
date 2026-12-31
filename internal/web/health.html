@@ -1,64 +1,109 @@
-<!DOCTYPE html>
+{{define "top"}}<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>Health</title>
+<title>Health of the code</title>
 <style>
-  :root { color-scheme: light dark; --line: light-dark(#ddd, #444); --accent: light-dark(#175cd3, #84b6ff); --late: light-dark(#b42318, #ff9c8f); }
-  body { font: 15px/1.4 system-ui, sans-serif; margin: 1.5rem auto; max-width: 900px; padding: 0 1rem; }
+  :root { color-scheme: light dark; --surface: light-dark(#fff, #191919); --text: light-dark(#191919, #efefef); --quiet: light-dark(#666, #9c9c9c); --line: light-dark(#ddd, #444); --series: light-dark(#257de0, #338ced); --bad: light-dark(#b42318, #ff9c8f); }
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 1.5rem auto; max-width: 900px; padding: 0 1rem; background: var(--surface); color: var(--text); }
   h1 { font-size: 1.4rem; }
-  h2 { font-size: 1.1rem; margin-top: 2rem; }
-  a { color: var(--accent); }
+  h2 { font-size: 1.1rem; margin: 0; }
+  a { color: var(--series); }
+  section { border-top: 1px solid var(--line); padding: 1.2rem 0; }
+  .wait:has(+ .done) { display: none; }
+  .wait, .quiet { color: var(--quiet); }
+  .answer { font-size: 1.6rem; font-weight: 600; margin: .3rem 0; }
+  .bad { color: var(--bad); }
   table { border-collapse: collapse; width: 100%; }
-  th, td { text-align: left; vertical-align: top; padding: .5rem; border-bottom: 1px solid var(--line); }
+  th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
   .number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .long { overflow-wrap: anywhere; }
-  .late { color: var(--late); font-weight: 600; }
+  .bar { width: 45%; }
+  .bar div { height: 12px; min-width: 2px; background: var(--series); border-radius: 0 4px 4px 0; }
+  pre { overflow-x: auto; }
+  button { font: inherit; padding: .3rem .7rem; margin: 0 .3rem .4rem 0; cursor: pointer; }
 </style>
 </head>
 <body>
-<p><a href="/">My applications</a></p>
-<h1>Health</h1>
+<p><a href="/">My applications</a> · <a href="/data">Data</a> · <a href="/health">Health of the code</a></p>
+<h1>Health of the code</h1>
+<p class="quiet">Measured now, on the code as it is in the folder of the project.</p>
+{{end}}
 
-<h2>Is the data fresh?</h2>
-<p>Websites change without telling us. The app would not crash: jobs would just stop to appear.</p>
+{{define "wait"}}<section>
+<h2>{{.Title}}</h2>
+<p class="wait" role="status">{{.Wait}}…</p>
+{{end}}
+
+{{define "failed"}}<div class="done"><p class="answer bad">⚠ This did not work</p><pre>{{.Err}}</pre></div>
+</section>
+{{end}}
+
+{{define "size"}}<div class="done">
+<p class="answer">{{.Data.Lines}} lines, and {{.Data.TestLines}} lines of tests</p>
 <table>
-  <tr><th>Data</th><th class="number">Found last time</th><th class="number">Could not be read</th></tr>
-  {{range .Data}}<tr><td{{if .Bad}} class="late"{{end}}>{{.Text}}</td><td class="number">{{.Found}}</td><td class="number">{{.Failed}}</td></tr>
+  <tr><th>Longest files</th><th class="number">Lines, at most {{.Limits.FileLines}}</th></tr>
+  {{range .Data.Longest}}<tr><td>{{.Name}}</td><td class="number{{if gt .Value $.Limits.FileLines}} bad{{end}}">{{if gt .Value $.Limits.FileLines}}⚠ {{end}}{{.Value}}</td></tr>
   {{end}}
 </table>
+</div>
+</section>
+{{end}}
 
-<h2>Which websites seem broken?</h2>
-<p>These had jobs before and now have none, or keep failing. Open the address to see why. A company
-with only a few jobs may just have filled them. When the jobs page moved, search the company again.</p>
+{{define "complexity"}}<div class="done">
+<p class="quiet">Every loop and condition adds to it, and more so when they are inside each other.</p>
 <table>
-  <tr><th>Company</th><th class="number">Jobs before</th><th>Problem</th><th>Since</th></tr>
-  {{range .Broken}}<tr><td><a href="{{.Address}}" target="_blank" rel="noopener noreferrer">{{.Company}}</a></td><td class="number">{{.Before}}</td><td class="long">{{or .Problem "no jobs on the page"}}</td><td>{{.Since.Format "2 Jan"}}</td></tr>
-  {{else}}<tr><td colspan="4">None.</td></tr>
+  <tr><th>Function</th><th class="number">Complexity, at most {{.Limits.Complexity}}</th></tr>
+  {{range .Data}}<tr><td>{{.Name}}</td><td class="number{{if gt .Value $.Limits.Complexity}} bad{{end}}">{{if gt .Value $.Limits.Complexity}}⚠ {{end}}{{.Value}}</td></tr>
   {{end}}
 </table>
+</div>
+</section>
+{{end}}
 
-<h2>Which emails could not be matched? ({{len .Unmatched}})</h2>
-<p>These say something about an application, but not clearly which one. Read them, and change the
-application yourself when needed. Many of these mean that the rules for reading email need work.</p>
-{{if .Unmatched}}<details><summary>Show them</summary>
+{{define "updates"}}<div class="done">
+<p class="answer">{{if .Data}}{{len .Data}}{{else}}None{{end}}</p>
+{{if .Data}}<ul>{{range .Data}}<li>{{.}}</li>{{end}}</ul>{{end}}
+</div>
+</section>
+{{end}}
+
+{{define "vulnerabilities"}}<div class="done">
+<p class="answer{{if .Data}} bad{{end}}">{{if .Data}}⚠ {{len .Data}}{{else}}None{{end}}</p>
+{{if .Data}}<ul>{{range .Data}}<li>{{.}}</li>{{end}}</ul>{{end}}
+</div>
+</section>
+{{end}}
+
+{{define "coverage"}}<div class="done">
+{{$bad := lt .Data.Total $.Least}}
+<p class="answer{{if $bad}} bad{{end}}">{{if $bad}}⚠ {{end}}All tests pass, and run {{printf "%.0f" .Data.Total}}% of the code</p>
+<p class="quiet">At least {{printf "%.0f" $.Least}}% is needed.</p>
 <table>
-  <tr><th>Date</th><th>Company</th><th>Subject</th><th>Seems to say</th></tr>
-  {{range .Unmatched}}<tr><td class="number">{{.Email.Date.Format "2 Jan"}}</td><td class="long">{{.Company}}</td><td class="long"><a href="https://mail.google.com/mail/#all/{{.Email.ID}}" target="_blank" rel="noopener noreferrer">{{or .Email.Subject "(no subject)"}}</a></td><td>{{.Result}}</td></tr>
+  <tr><th>Package</th><th class="number">Run by tests</th><th></th></tr>
+  {{range .Data.Packages}}<tr><td>{{.Name}}</td><td class="number">{{printf "%.0f" .Percent}}%</td><td class="bar"><div style="width: {{printf "%.0f" .Percent}}%"></div></td></tr>
   {{end}}
 </table>
-</details>{{end}}
+</div>
+</section>
+{{end}}
 
-<h2>Do the tests notice mistakes?</h2>
-<p>Coverage is how much of the code the tests run. The other lines are mutation tests of one package:
-they make small mistakes on purpose, and count how many the tests catch. Trust those more, because a
-test can run code without checking what it does.</p>
-<table>
-  <tr><th>Measured</th><th class="number">Now</th><th class="number">Before</th><th>When</th></tr>
-  {{range .Tests}}<tr><td>{{.Name}}</td><td class="number">{{printf "%.0f" .Percent}}%</td><td class="number">{{with .Before}}{{printf "%.0f" .}}%{{end}}</td><td>{{.Age}}, version {{.Commit}}</td></tr>
-  {{else}}<tr><td colspan="4">Nothing measured yet. Run ./automatic/measure.sh</td></tr>
-  {{end}}
-</table>
-</body>
+{{define "mistakes"}}<div class="done">
+<p>A test can run code without checking what it does. This makes small mistakes in one package on purpose,
+and counts how many its tests catch. It can take minutes, so choose a package:</p>
+<form method="post" action="/health/mistakes">{{range .Data}}<button name="package" value="{{.}}">{{.}}</button>{{end}}</form>
+</div>
+</section>
+{{end}}
+
+{{define "survived"}}<div class="done">
+<p class="answer">{{printf "%.0f" .Data.Caught}}% caught</p>
+{{if .Data.Survived}}<p>No test noticed these mistakes:</p>
+<ul>{{range .Data.Survived}}<li>{{.}}</li>{{end}}</ul>{{end}}
+</div>
+</section>
+{{end}}
+
+{{define "bottom"}}</body>
 </html>
+{{end}}
