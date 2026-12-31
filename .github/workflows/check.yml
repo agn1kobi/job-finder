@@ -33,7 +33,7 @@ jobs:
         id: changed
         env:
           # After a merge: main before it. On a pull request: the branch it goes to.
-          BEFORE: ${{ github.event.before || 'HEAD^1' }}
+          BEFORE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
         run: |
           ./scripts/changed.sh "$BEFORE" > changed.txt
           cat changed.txt
