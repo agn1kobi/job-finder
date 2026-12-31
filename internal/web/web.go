@@ -1,6 +1,8 @@
 package web
 
 import (
+	"bytes"
+	"compress/gzip"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -85,11 +87,29 @@ func (web *Server) page(html string, load func(*http.Request) (any, error)) http
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if err := page.Execute(w, data); err != nil {
-			slog.Error("page not finished", "path", r.URL.Path, "error", err)
+		var content bytes.Buffer
+		if err := page.Execute(&content, data); err != nil {
+			slog.Error("page not made", "path", r.URL.Path, "error", err)
+			http.Error(w, "This page could not be made.", http.StatusInternalServerError)
+			return
 		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		sendSmall(w, r, content.Bytes())
 	}
+}
+
+func sendSmall(w http.ResponseWriter, r *http.Request, content []byte) {
+	w.Header().Set("Vary", "Accept-Encoding")
+	if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		w.Write(content)
+		return
+	}
+	w.Header().Set("Content-Encoding", "gzip")
+	small := gzip.NewWriter(w)
+	if _, err := small.Write(content); err != nil {
+		slog.Error("page not sent", "path", r.URL.Path, "error", err)
+	}
+	small.Close()
 }
 
 func (web *Server) history(r *http.Request) (any, error) {
