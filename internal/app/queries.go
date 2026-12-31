@@ -32,7 +32,7 @@ type Overview struct {
 }
 
 func (a *App) Overview(ctx context.Context) (overview Overview, err error) {
-	if overview.Items, err = a.items(ctx); err != nil {
+	if overview.Items, err = a.Applications(ctx); err != nil {
 		return overview, err
 	}
 	if overview.Health, err = a.health.Report(ctx, a.Now()); err != nil {
@@ -43,7 +43,7 @@ func (a *App) Overview(ctx context.Context) (overview Overview, err error) {
 	return overview, err
 }
 
-func (a *App) items(ctx context.Context) ([]Item, error) {
+func (a *App) Applications(ctx context.Context) ([]Item, error) {
 	log, err := a.log.Load(ctx)
 	if err != nil {
 		return nil, err
@@ -63,6 +63,18 @@ func (a *App) items(ctx context.Context) ([]Item, error) {
 		items = append(items, item)
 	}
 	return items, nil
+}
+
+func (a *App) Application(ctx context.Context, id string) (Item, error) {
+	items, err := a.Applications(ctx)
+	if err != nil {
+		return Item{}, err
+	}
+	i := slices.IndexFunc(items, func(item Item) bool { return item.Row.ID == id })
+	if i < 0 {
+		return Item{}, applog.ErrNotFound
+	}
+	return items[i], nil
 }
 
 var link = regexp.MustCompile(`https?://\S+`)
