@@ -5,6 +5,7 @@ export type Stage = (typeof stages)[number]
 
 export interface Application {
   id: string
+  companyId: string
   company: string
   role: string
   link: string

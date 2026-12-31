@@ -10,6 +10,7 @@ import (
 
 type application struct {
 	ID             string         `json:"id"`
+	CompanyID      string         `json:"companyId"`
 	Company        string         `json:"company"`
 	Role           string         `json:"role"`
 	Link           string         `json:"link"`
@@ -27,7 +28,7 @@ type application struct {
 func toApplication(item app.Item) application {
 	row := item.Row
 	shown := application{
-		ID: row.ID, Company: row.Company, Role: row.Role, Link: item.Link, GuessedWebsite: item.Guessed, Note: row.Note,
+		ID: row.ID, CompanyID: row.CompanyID, Company: row.Company, Role: row.Role, Link: item.Link, GuessedWebsite: item.Guessed, Note: row.Note,
 		Stage: row.Stage, NextStages: item.Next, FirstShown: row.FirstShown, DateApplied: row.DateApplied,
 		WaitsLong: item.Long, Emails: item.Emails,
 	}

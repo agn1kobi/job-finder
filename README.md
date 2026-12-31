@@ -52,6 +52,7 @@ from there to the rules and the database.
 | `web` | The server: sends the Vue app, and guards it and the API |
 | `api` | Answers the pages in JSON. It asks `app`, and never the database |
 | `app` | Everything you can do and see, as commands and queries |
+| `company` | One company: its website, and what is up with its jobs page |
 | `applog` | Your applications: the stages, which email belongs to which one, and which jobs to pick |
 | `vacancy` | What a job is, and which roles, companies and places fit |
 | `mail`, `inbox` | Downloads from Gmail, works out what each email means, and keeps a copy |

@@ -13,7 +13,11 @@ const { data: history, problem } = useRequest(() => getHistory(id))
 <template>
   <ProblemMessage v-if="problem" :problem="problem" />
   <template v-if="history">
-    <h2>{{ history.application.company }}: {{ history.application.role || '(no role)' }}</h2>
+    <h2>
+      <RouterLink :to="`/companies/${history.application.companyId}`">{{
+        history.application.company
+      }}</RouterLink>: {{ history.application.role || '(no role)' }}
+    </h2>
     <p>
       <StageLabel :stage="history.application.stage" />
       <template v-if="history.application.dateApplied"

@@ -9,6 +9,7 @@ it.each([
   ['/', 'My applications'],
   ['/proposals', 'Proposed changes'],
   ['/applications/7', 'One application'],
+  ['/companies/7', 'One company'],
   ['/data', 'Data'],
   ['/unknown', 'My applications'],
 ])('%s opens "%s"', async (address, title) => {

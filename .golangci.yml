@@ -47,8 +47,13 @@ linters:
               desc: web and api ask app
             - pkg: github.com/agn1kobi/job-finder/internal/search
               desc: web and api ask app
+        company:
+          files: ["**/internal/company/*.go", "!$test"]
+          deny:
+            - pkg: github.com/agn1kobi/job-finder/internal/applog
+              desc: an application knows its company, and not the other way around
         web:
-          files: ["**/internal/app/*.go", "**/internal/applog/*.go", "**/internal/backup/*.go", "**/internal/board/*.go", "**/internal/collect/*.go", "**/internal/inbox/*.go", "**/internal/joblist/*.go", "**/internal/mail/*.go", "**/internal/search/*.go"]
+          files: ["**/internal/app/*.go", "**/internal/applog/*.go", "**/internal/backup/*.go", "**/internal/board/*.go", "**/internal/collect/*.go", "**/internal/company/*.go", "**/internal/inbox/*.go", "**/internal/joblist/*.go", "**/internal/mail/*.go", "**/internal/search/*.go"]
           deny:
             - pkg: github.com/agn1kobi/job-finder/internal/web$
               desc: web is on top, so only the command uses it

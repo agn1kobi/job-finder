@@ -3,6 +3,7 @@ import type { Application } from '@/api/applications'
 export function anApplication(part: Partial<Application> = {}): Application {
   return {
     id: '1',
+    companyId: '7',
     company: 'Example',
     role: 'Developer',
     link: '',

@@ -76,10 +76,20 @@ func dateOrNull(day time.Time) *time.Time {
 	return &day
 }
 
+const openJobs = `
+	SELECT jobs.id, company_id, name, kvk, role, url, location, posted_on
+	FROM jobs JOIN companies ON companies.id = company_id WHERE open`
+
 func (s *Store) Open(ctx context.Context) ([]vacancy.Job, error) {
-	rows, err := s.pool.Query(ctx, `
-		SELECT jobs.id, company_id, name, kvk, role, url, location, posted_on
-		FROM jobs JOIN companies ON companies.id = company_id WHERE open ORDER BY jobs.id`)
+	return s.read(ctx, openJobs+" ORDER BY jobs.id")
+}
+
+func (s *Store) OpenAt(ctx context.Context, companyID string) ([]vacancy.Job, error) {
+	return s.read(ctx, openJobs+" AND company_id = $1 ORDER BY posted_on DESC NULLS LAST, role", companyID)
+}
+
+func (s *Store) read(ctx context.Context, sql string, values ...any) ([]vacancy.Job, error) {
+	rows, err := s.pool.Query(ctx, sql, values...)
 	if err != nil {
 		return nil, err
 	}
