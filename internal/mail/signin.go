@@ -54,16 +54,10 @@ func hasEnded(err error) bool {
 
 var ErrSignInEnded = errors.New("the Gmail sign-in has ended, so sign in again")
 
-// NewClient uses an earlier sign-in, for a server where nobody can answer a question.
-func NewClient(ctx context.Context, credentials, savedToken []byte) (*http.Client, error) {
-	config, err := parseCredentials(credentials)
-	if err != nil {
-		return nil, err
-	}
-	token := new(oauth2.Token)
-	if err := json.Unmarshal(savedToken, token); err != nil {
-		return nil, fmt.Errorf("the saved Gmail sign-in: %w", err)
-	}
+const ReadOnly = "https://www.googleapis.com/auth/gmail.readonly"
+
+// NewClient uses an earlier sign-in, for a page that cannot ask a question.
+func NewClient(ctx context.Context, config *oauth2.Config, token *oauth2.Token) (*http.Client, error) {
 	fresh, err := config.TokenSource(ctx, token).Token()
 	if hasEnded(err) {
 		return nil, ErrSignInEnded
@@ -74,19 +68,23 @@ func NewClient(ctx context.Context, credentials, savedToken []byte) (*http.Clien
 	return config.Client(ctx, fresh), nil
 }
 
+func SavedClient(ctx context.Context, credentialsPath, tokenPath string) (*http.Client, error) {
+	config, err := readCredentials(credentialsPath)
+	if err != nil {
+		return nil, err
+	}
+	token, err := readToken(tokenPath)
+	if err != nil {
+		return nil, fmt.Errorf("run the sync command to sign in to Gmail: %w", err)
+	}
+	return NewClient(ctx, config, token)
+}
+
 func readCredentials(path string) (*oauth2.Config, error) {
 	content, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("%w (the README explains how to get this file)", err)
 	}
-	config, err := parseCredentials(content)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
-	}
-	return config, nil
-}
-
-func parseCredentials(content []byte) (*oauth2.Config, error) {
 	var file struct {
 		Installed struct {
 			ID     string `json:"client_id"`
@@ -94,16 +92,16 @@ func parseCredentials(content []byte) (*oauth2.Config, error) {
 		}
 	}
 	if err := json.Unmarshal(content, &file); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	if file.Installed.ID == "" {
-		return nil, errors.New("this is not for a desktop app")
+		return nil, fmt.Errorf("%s is not for a desktop app", path)
 	}
 	return &oauth2.Config{
 		ClientID:     file.Installed.ID,
 		ClientSecret: file.Installed.Secret,
 		Endpoint:     endpoints.Google,
-		Scopes:       []string{"https://www.googleapis.com/auth/gmail.readonly"},
+		Scopes:       []string{ReadOnly},
 	}, nil
 }
 

@@ -1,6 +1,7 @@
 package login
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -9,7 +10,10 @@ import (
 	"testing"
 	"time"
 
+	"golang.org/x/oauth2"
+
 	"github.com/agn1kobi/job-finder/internal/fakeweb"
+	"github.com/agn1kobi/job-finder/internal/mail"
 )
 
 var testConfig = Config{
@@ -23,6 +27,13 @@ type site struct {
 	clock   time.Time
 	person  string
 	cookies map[string]string
+	scope   string
+	saved   *oauth2.Token
+}
+
+func (s *site) Save(_ context.Context, token *oauth2.Token) error {
+	s.saved = token
+	return nil
 }
 
 func newSite(person string) *site {
@@ -37,9 +48,9 @@ func newSite(person string) *site {
 			http.Error(w, `{"error": "invalid_grant"}`, http.StatusBadRequest)
 			return
 		}
-		fmt.Fprint(w, `{"access_token": "token", "token_type": "Bearer"}`)
+		fmt.Fprintf(w, `{"access_token": "token", "refresh_token": "refresh", "token_type": "Bearer", "scope": %q}`, s.scope)
 	})}
-	s.guard = New(testConfig, google)
+	s.guard = New(testConfig, google, s)
 	s.guard.now = func() time.Time { return s.clock }
 	s.handler = s.guard.Protect(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "private") }))
 	return s
@@ -65,11 +76,16 @@ func (s *site) send(method, path string) *httptest.ResponseRecorder {
 
 func (s *site) startLogin(t *testing.T) (state string) {
 	t.Helper()
-	address, err := url.Parse(s.send(http.MethodGet, "/login").Header().Get("Location"))
+	return s.start(t, "/login").Get("state")
+}
+
+func (s *site) start(t *testing.T, path string) url.Values {
+	t.Helper()
+	address, err := url.Parse(s.send(http.MethodGet, path).Header().Get("Location"))
 	if err != nil || address.Host != "accounts.google.com" || address.Query().Get("redirect_uri") != "https://jobs.example/login/callback" {
 		t.Fatalf("went to %v, %v", address, err)
 	}
-	return address.Query().Get("state")
+	return address.Query()
 }
 
 func (s *site) isIn() bool {
@@ -221,5 +237,53 @@ func TestReadConfigRefusesAShortKey(t *testing.T) {
 func TestReadConfigRefusesAnAddressWithoutHTTPS(t *testing.T) {
 	if readWith("PUBLIC_URL", "http://jobs.example") == nil {
 		t.Error("without https, others can read the session")
+	}
+}
+
+func (s *site) connectGmail(t *testing.T) *httptest.ResponseRecorder {
+	t.Helper()
+	return s.send(http.MethodGet, "/login/callback?code=good&state="+s.start(t, ConnectPath).Get("state"))
+}
+
+func TestConnectGmailKeepsTheKey(t *testing.T) {
+	s := signedInSite(t)
+	s.scope = "openid " + mail.ReadOnly
+	s.connectGmail(t)
+	if s.saved == nil || s.saved.RefreshToken != "refresh" {
+		t.Errorf("saved %+v", s.saved)
+	}
+}
+
+func TestConnectGmailOnlyAsksToRead(t *testing.T) {
+	if got := signedInSite(t).start(t, ConnectPath).Get("scope"); got != "openid email "+mail.ReadOnly {
+		t.Errorf("asked for %q", got)
+	}
+}
+
+func TestSignInDoesNotAskForGmail(t *testing.T) {
+	if got := newSite(me).start(t, "/login").Get("scope"); got != "openid email" {
+		t.Errorf("asked for %q", got)
+	}
+}
+
+func TestConnectGmailNeedsPermission(t *testing.T) {
+	s := signedInSite(t)
+	s.scope = "openid"
+	if got := s.connectGmail(t).Code; got != http.StatusInternalServerError || s.saved != nil {
+		t.Errorf("got %d, and saved %+v", got, s.saved)
+	}
+}
+
+func TestConnectGmailRefusesAnotherAddress(t *testing.T) {
+	s := signedInSite(t)
+	s.scope, s.person = mail.ReadOnly, `{"email": "you@example.com", "email_verified": true}`
+	if got := s.connectGmail(t).Code; got != http.StatusForbidden || s.saved != nil {
+		t.Errorf("got %d, and saved %+v", got, s.saved)
+	}
+}
+
+func TestAStrangerCannotConnectGmail(t *testing.T) {
+	if got := newSite(me).send(http.MethodGet, ConnectPath).Code; got != http.StatusUnauthorized {
+		t.Errorf("got %d", got)
 	}
 }

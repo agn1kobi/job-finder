@@ -36,6 +36,7 @@
   <form method="post" action="/email"><input type="hidden" name="back" value="{{.Back}}"><button>Check email</button></form>
   <form method="post" action="/find"><input type="hidden" name="back" value="/?show=to+apply"><button title="Can take a minute">Find new jobs</button></form>
   <form method="post" action="/backup"><button>Make a backup</button></form>
+  {{with .Connect}}<a href="{{.}}">Connect Gmail</a>{{end}}
   </div>
 </header>
 {{with .Message}}<p class="message" role="status">{{.}}</p>{{end}}
