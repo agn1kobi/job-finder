@@ -24,6 +24,8 @@ func TestFindsTheApplication(t *testing.T) {
 		{"words around the title", "Voorbeeld", "Python Developer in goede orde ontvangen", "Python Developer"},
 		{"a number before the title", "Voorbeeld", "R1234 Platform Engineer AWS", "Platform Engineer (AWS)"},
 		{"no role and one application", "Fictief", "", "Senior Data Engineer"},
+		{"you applied without writing down the role", "Nieuw", "Embedded Tester", ""},
+		{"no role in the email and in the application", "Nieuw", "", ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -43,7 +45,6 @@ func TestDoesNotGuess(t *testing.T) {
 		{"the same job under another company name", "Moederbedrijf", "R1 Platform Engineer (AWS)"},
 		{"no company", "", "Python Developer"},
 		{"no role and two applications", "Voorbeeld", ""},
-		{"no role, and only a note about the company", "Nieuw", ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -57,7 +58,7 @@ func TestDoesNotGuess(t *testing.T) {
 func TestSeesANewApplication(t *testing.T) {
 	tests := []struct{ name, company, role string }{
 		{"another job at a known company", "Voorbeeld", "Embedded Tester"},
-		{"a new company", "Nieuw", "Embedded Tester"},
+		{"a new company", "Onbekend", "Embedded Tester"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

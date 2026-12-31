@@ -10,6 +10,7 @@ import (
 )
 
 type proposedState struct {
+	Role        string       `json:"role"`
 	Stage       applog.Stage `json:"stage"`
 	DateApplied string       `json:"dateApplied"`
 }
@@ -44,10 +45,10 @@ func (api *API) proposals(r *http.Request) (proposalList, error) {
 func toProposal(change *applog.Change, found app.Proposals) proposal {
 	shown := proposal{
 		ApplicationID: change.After.ID, Company: change.After.Company, Role: change.After.Role,
-		After: proposedState{change.After.Stage, change.After.DateApplied},
+		After: proposedState{change.After.Role, change.After.Stage, change.After.DateApplied},
 	}
 	if !change.IsNew() {
-		shown.Before = &proposedState{change.Before.Stage, change.Before.DateApplied}
+		shown.Before = &proposedState{change.Before.Role, change.Before.Stage, change.Before.DateApplied}
 	}
 	for _, update := range change.Updates {
 		email := update.Email

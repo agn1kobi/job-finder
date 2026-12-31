@@ -59,6 +59,12 @@ func (log *Log) add(update mail.Update) *Application {
 
 func (row *Application) apply(update mail.Update) {
 	date := update.Email.Date.Format(time.DateOnly)
+	if row.Role == "" && update.Role != "" {
+		row.Role = update.Role
+		if update.Result == mail.Waiting && row.DateApplied == "" {
+			row.DateApplied = date
+		}
+	}
 	if update.Result == mail.Waiting && isFromLinkedIn(row) && date >= linkedInFirst && date < linkedInMarked {
 		row.DateApplied = date
 	}

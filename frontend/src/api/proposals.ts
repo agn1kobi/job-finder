@@ -2,6 +2,7 @@ import type { Application, Email, Stage } from '@/api/applications'
 import { get, post } from '@/api/client'
 
 export interface State {
+  role: string
   stage: Stage
   dateApplied: string
 }
