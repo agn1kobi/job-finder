@@ -28,7 +28,7 @@ func (s *Store) Save(ctx context.Context, results []board.Result) error {
 		if err := saveBoards(ctx, tx, results); err != nil {
 			return err
 		}
-		var failed []int64
+		var failed []string
 		for _, result := range results {
 			if result.Err != nil {
 				failed = append(failed, result.Board.Sponsor.ID)
@@ -37,14 +37,14 @@ func (s *Store) Save(ctx context.Context, results []board.Result) error {
 		// now() is the start of this transaction, so what addJobs just saw has exactly that time.
 		_, err := tx.Exec(ctx, `
 			UPDATE jobs SET open = false
-			WHERE open AND last_seen < now() AND (last_seen < now() - interval '7 days' OR company_id <> ALL(coalesce($1::bigint[], '{}')))`, failed)
+			WHERE open AND last_seen < now() AND (last_seen < now() - interval '7 days' OR company_id <> ALL(coalesce($1::uuid[], '{}')))`, failed)
 		return err
 	})
 }
 
 func addJobs(ctx context.Context, tx pgx.Tx, results []board.Result) error {
 	_, err := tx.Exec(ctx, `CREATE TEMP TABLE fetched
-		(company_id bigint, role text, url text, location text, posted_on date) ON COMMIT DROP`)
+		(company_id uuid, role text, url text, location text, posted_on date) ON COMMIT DROP`)
 	if err != nil {
 		return err
 	}

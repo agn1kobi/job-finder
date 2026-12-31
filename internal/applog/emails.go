@@ -25,7 +25,7 @@ func (s *Store) LinkEmails(ctx context.Context, updates []mail.Update) error {
 		batch := &pgx.Batch{}
 		batch.Queue("DELETE FROM email_links")
 		for _, update := range updates {
-			var id *int64
+			var id *string
 			if app, _ := log.find(update); app != nil {
 				id = &app.ID
 			}
@@ -41,7 +41,7 @@ const linkConversations = `
 	INSERT INTO email_links (email_id, application_id, company, role, result)
 	SELECT emails.id, known.application_id, '', '', ''
 	FROM (
-		SELECT thread_id, min(application_id) AS application_id
+		SELECT thread_id, any_value(application_id) AS application_id
 		FROM email_links JOIN emails ON emails.id = email_id
 		WHERE thread_id <> ''
 		GROUP BY thread_id HAVING count(DISTINCT application_id) = 1
@@ -124,7 +124,7 @@ type LinkedEmail struct {
 	Result   string
 }
 
-func (s *Store) Emails(ctx context.Context, id int64) ([]LinkedEmail, error) {
+func (s *Store) Emails(ctx context.Context, id string) ([]LinkedEmail, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT emails.id, sent_at, coalesce(nullif(from_name, ''), from_address) AS from_name, subject, result
 		FROM email_links JOIN emails ON emails.id = email_id
@@ -135,13 +135,13 @@ func (s *Store) Emails(ctx context.Context, id int64) ([]LinkedEmail, error) {
 	return pgx.CollectRows(rows, pgx.RowToStructByName[LinkedEmail])
 }
 
-func (s *Store) CountEmails(ctx context.Context) (map[int64]int, error) {
+func (s *Store) CountEmails(ctx context.Context) (map[string]int, error) {
 	rows, err := s.pool.Query(ctx, "SELECT application_id, count(*) FROM email_links WHERE application_id IS NOT NULL GROUP BY 1")
 	if err != nil {
 		return nil, err
 	}
-	counts := map[int64]int{}
-	var id int64
+	counts := map[string]int{}
+	var id string
 	var count int
 	_, err = pgx.ForEachRow(rows, []any{&id, &count}, func() error {
 		counts[id] = count

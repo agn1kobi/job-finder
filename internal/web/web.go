@@ -10,7 +10,6 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -107,11 +106,7 @@ func sendSmall(w http.ResponseWriter, r *http.Request, content []byte) {
 }
 
 func (web *Server) history(r *http.Request) (any, error) {
-	id, err := idOf(r)
-	if err != nil {
-		return nil, err
-	}
-	return web.app.History(r.Context(), id)
+	return web.app.History(r.Context(), r.FormValue("id"))
 }
 
 func onlyLocal(next http.Handler) http.Handler {
@@ -131,14 +126,6 @@ func (web *Server) takeMessage() string {
 	message := web.message
 	web.message = ""
 	return message
-}
-
-func idOf(r *http.Request) (int64, error) {
-	id, err := strconv.ParseInt(r.FormValue("id"), 10, 64)
-	if err != nil {
-		return 0, applog.ErrNotFound
-	}
-	return id, nil
 }
 
 func (web *Server) finish(w http.ResponseWriter, r *http.Request, message string, err error) {

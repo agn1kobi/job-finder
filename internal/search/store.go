@@ -94,15 +94,15 @@ func (s *Store) Boards(ctx context.Context) ([]board.Board, error) {
 	})
 }
 
-func (s *Store) GuessedWebsites(ctx context.Context) (map[int64]string, error) {
+func (s *Store) GuessedWebsites(ctx context.Context) (map[string]string, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT id, website FROM companies
 		WHERE proof = 'name' AND id IN (SELECT company_id FROM applications WHERE stage = 'to apply')`)
 	if err != nil {
 		return nil, err
 	}
-	guessed := map[int64]string{}
-	var id int64
+	guessed := map[string]string{}
+	var id string
 	var website string
 	_, err = pgx.ForEachRow(rows, []any{&id, &website}, func() error {
 		guessed[id] = website

@@ -112,7 +112,7 @@ type History struct {
 	Emails []applog.LinkedEmail
 }
 
-func (a *App) History(ctx context.Context, id int64) (history History, err error) {
+func (a *App) History(ctx context.Context, id string) (history History, err error) {
 	log, err := a.log.Load(ctx)
 	if err != nil {
 		return history, err

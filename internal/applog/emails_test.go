@@ -22,7 +22,7 @@ func storeEmail(t *testing.T, store *Store, id, thread string, day int, read mai
 	return read
 }
 
-func emailIDs(t *testing.T, store *Store, application int64) []string {
+func emailIDs(t *testing.T, store *Store, application string) []string {
 	t.Helper()
 	emails, err := store.Emails(context.Background(), application)
 	if err != nil {
@@ -51,19 +51,21 @@ func TestLinkEmails(t *testing.T) {
 	storeEmail(t, store, "which one", "both", 5, mail.Update{})
 	storeEmail(t, store, "newsletter", "", 5, mail.Update{})
 
+	apps := loadAll(t, store)
+	backend, data := apps[0].ID, apps[1].ID
 	for range 2 {
 		if err := store.LinkEmails(ctx, updates); err != nil {
 			t.Fatal(err)
 		}
-		if got, want := emailIDs(t, store, 1), []string{"says nothing", "no role in a known talk", "backend again", "backend"}; !slices.Equal(got, want) {
+		if got, want := emailIDs(t, store, backend), []string{"says nothing", "no role in a known talk", "backend again", "backend"}; !slices.Equal(got, want) {
 			t.Errorf("Backend Developer: got %q, want %q", got, want)
 		}
-		if got, want := emailIDs(t, store, 2), []string{"data"}; !slices.Equal(got, want) {
+		if got, want := emailIDs(t, store, data), []string{"data"}; !slices.Equal(got, want) {
 			t.Errorf("Data Engineer: got %q, want %q", got, want)
 		}
 	}
 	counts, err := store.CountEmails(ctx)
-	if err != nil || len(counts) != 2 || counts[1] != 4 || counts[2] != 1 {
+	if err != nil || len(counts) != 2 || counts[backend] != 4 || counts[data] != 1 {
 		t.Errorf("got %v and %v", counts, err)
 	}
 }

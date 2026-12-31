@@ -23,15 +23,16 @@ func TestHistoryShowsTheEmailsOfOneApplication(t *testing.T) {
 		t.Fatal(err)
 	}
 	linkEmails(t, web, pool)
+	example, other := "/application?id="+idAt(t, web, "Example"), "/application?id="+idAt(t, web, "Other")
 
-	if page := send(web, "/", nil).Body.String(); !strings.Contains(page, `<a href="/application?id=1">1 email</a>`) || strings.Contains(page, "/application?id=2") {
+	if page := send(web, "/", nil).Body.String(); !strings.Contains(page, `<a href="`+example+`">1 email</a>`) || strings.Contains(page, other) {
 		t.Errorf("want a link to the emails of the first application only:\n%s", page)
 	}
-	page := send(web, "/application?id=1", nil).Body.String()
+	page := send(web, example, nil).Body.String()
 	if !strings.Contains(page, "#all/first") || !strings.Contains(page, "<td>waiting</td>") {
 		t.Errorf("the email is not in the history:\n%s", page)
 	}
-	if page := send(web, "/application?id=2", nil).Body.String(); strings.Contains(page, "#all/first") {
+	if page := send(web, other, nil).Body.String(); strings.Contains(page, "#all/first") {
 		t.Error("the email of another application is in the history")
 	}
 	for _, path := range []string{"/application?id=99", "/application?id=x", "/application"} {

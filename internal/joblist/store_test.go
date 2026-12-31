@@ -15,8 +15,8 @@ import (
 )
 
 var (
-	alpha = board.Board{Sponsor: vacancy.Sponsor{ID: 1, Name: "Alpha", KvK: "1"}, Kind: "page", Slug: "https://alpha.example/jobs"}
-	beta  = board.Board{Sponsor: vacancy.Sponsor{ID: 2, Name: "Beta", KvK: "2"}, Kind: "page", Slug: "https://beta.example/jobs"}
+	alpha = board.Board{Sponsor: vacancy.Sponsor{ID: testdb.ID(1), Name: "Alpha", KvK: "1"}, Kind: "page", Slug: "https://alpha.example/jobs"}
+	beta  = board.Board{Sponsor: vacancy.Sponsor{ID: testdb.ID(2), Name: "Beta", KvK: "2"}, Kind: "page", Slug: "https://beta.example/jobs"}
 )
 
 func newStore(t *testing.T) (*Store, *pgxpool.Pool) {
@@ -119,14 +119,14 @@ func TestFirstSeenStaysWhenAJobComesBack(t *testing.T) {
 
 func TestSaveKeepsEveryDetail(t *testing.T) {
 	store, _ := newStore(t)
-	dated := vacancy.Job{CompanyID: 1, Company: "Alpha", KvK: "1", Role: "Developer", URL: "https://example.com/1", Location: "Utrecht",
+	dated := vacancy.Job{CompanyID: alpha.Sponsor.ID, Company: "Alpha", KvK: "1", Role: "Developer", URL: "https://example.com/1", Location: "Utrecht",
 		PostedOn: time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)}
-	undated := vacancy.Job{CompanyID: 1, Company: "Alpha", KvK: "1", Role: "Zero \x00 and old \xe9"}
+	undated := vacancy.Job{CompanyID: alpha.Sponsor.ID, Company: "Alpha", KvK: "1", Role: "Zero \x00 and old \xe9"}
 	save(t, store, board.Result{Board: alpha, Jobs: []vacancy.Job{dated, undated, dated}})
 
 	got, err := store.Open(context.Background())
 	for i := range got {
-		got[i].ID = 0 // which of the two comes first does not matter
+		got[i].ID = "" // which of the two comes first does not matter
 	}
 	undated.Role = "Zero  and old \uFFFD"
 	if err != nil || len(got) != 2 || !slices.Contains(got, dated) || !slices.Contains(got, undated) {

@@ -37,9 +37,11 @@ func TestStoreKeepsEverything(t *testing.T) {
 	full := Application{Company: "Example", Role: "Engineer, Java", FirstShown: "2026-12-01", Stage: Rejected, StageAt: "2026-12-03T14:05:06Z",
 		DateApplied: "2026-12-02", Note: "https://example.com/1"}
 	store := storeWith(t, &full, &Application{Company: "Other", Stage: Skipped})
-	job := vacancy.Job{ID: 7, CompanyID: 5, Company: "New", Role: "Developer", URL: "https://example.com/2"}
-	_, err := store.pool.Exec(context.Background(), `INSERT INTO companies (id, name, kvk) OVERRIDING SYSTEM VALUE VALUES (5, 'New', '');
-		INSERT INTO jobs (id, company_id, role, url, location) OVERRIDING SYSTEM VALUE VALUES (7, 5, 'Developer', 'https://example.com/2', '')`)
+	companyID, jobID := testdb.ID(1), testdb.ID(2)
+	job := vacancy.Job{ID: jobID, CompanyID: companyID, Company: "New", Role: "Developer", URL: "https://example.com/2"}
+	_, err := store.pool.Exec(context.Background(), `
+		WITH company AS (INSERT INTO companies (id, name, kvk) VALUES ($1, 'New', '') RETURNING id)
+		INSERT INTO jobs (id, company_id, role, url, location) SELECT $2, id, 'Developer', 'https://example.com/2', '' FROM company`, companyID, jobID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,16 +53,17 @@ func TestStoreKeepsEverything(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []Application{
-		{ID: 1, Company: "Example", Role: "Engineer, Java", FirstShown: "2026-12-01", Stage: Rejected, StageAt: "2026-12-03T14:05:06Z",
+		{Company: "Example", Role: "Engineer, Java", FirstShown: "2026-12-01", Stage: Rejected, StageAt: "2026-12-03T14:05:06Z",
 			DateApplied: "2026-12-02", Note: "https://example.com/1"},
-		{ID: 2, Company: "Other", Stage: Skipped},
-		{ID: 3, Company: "New", Role: "Developer", CompanyID: 5, JobID: 7, Link: "https://example.com/2", FirstShown: "2026-12-30", Stage: ToApply},
+		{Company: "Other", Stage: Skipped},
+		{Company: "New", Role: "Developer", CompanyID: companyID, JobID: jobID, Link: "https://example.com/2", FirstShown: "2026-12-30", Stage: ToApply},
 	}
 	got := loadAll(t, store)
 	if len(got) != len(want) {
 		t.Fatalf("got %d applications, want %d", len(got), len(want))
 	}
 	for i := range want {
+		want[i].ID = got[i].ID
 		if *got[i] != want[i] {
 			t.Errorf("\n got %+v\nwant %+v", *got[i], want[i])
 		}
