@@ -12,6 +12,7 @@ import (
 
 	"github.com/agn1kobi/job-finder/internal/app"
 	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/company"
 )
 
 type API struct {
@@ -27,6 +28,7 @@ func (api *API) Routes() http.Handler {
 	mux.HandleFunc("GET /api/applications", answer(api.applications))
 	mux.HandleFunc("GET /api/applications/{id}", answer(api.application))
 	mux.HandleFunc("PUT /api/applications/{id}/stage", answer(api.moveTo))
+	mux.HandleFunc("GET /api/companies/{id}", answer(api.company))
 	mux.HandleFunc("GET /api/proposals", answer(api.proposals))
 	mux.HandleFunc("POST /api/proposals/accept", answer(api.accept))
 	mux.HandleFunc("POST /api/proposals/reject", answer(api.reject))
@@ -68,7 +70,7 @@ func explain(err error) (status int, message string) {
 	switch {
 	case errors.Is(err, errUnreadable):
 		return http.StatusBadRequest, err.Error()
-	case errors.Is(err, applog.ErrNotFound):
+	case errors.Is(err, applog.ErrNotFound), errors.Is(err, company.ErrNotFound):
 		return http.StatusNotFound, err.Error()
 	case errors.As(err, &refused), errors.Is(err, applog.ErrNothingToChange), errors.Is(err, app.ErrBusy):
 		return http.StatusConflict, err.Error()

@@ -30,9 +30,9 @@ func TestApplicationsWithoutAny(t *testing.T) {
 
 func TestApplicationsHaveEverythingTheListShows(t *testing.T) {
 	api := newAPI(t, waiting())
-	id := api.stored(t)[0].ID
+	id, companyID := api.stored(t)[0].ID, api.stored(t)[0].CompanyID
 	addEmail(t, api, id)
-	want := `{"applications":[{"id":"` + id + `","company":"Example","role":"Developer","link":"https://example.com/1","guessedWebsite":"",` +
+	want := `{"applications":[{"id":"` + id + `","companyId":"` + companyID + `","company":"Example","role":"Developer","link":"https://example.com/1","guessedWebsite":"",` +
 		`"note":"https://example.com/1","stage":"applied","nextStages":["in progress","rejected","to apply"],"firstShown":"2026-11-01",` +
 		`"dateApplied":"2026-11-02","daysWaiting":58,"waitsLong":true,"emails":1}]}`
 	if got := api.ask(http.MethodGet, "/api/applications", "").Body.String(); got != want {

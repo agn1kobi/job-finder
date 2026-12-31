@@ -63,7 +63,9 @@ describe('ApplicationRow', () => {
   })
 
   it('links the role to the job', () => {
-    expect(show({ link: 'https://example.com/1' }).get('a').attributes('href')).toBe('https://example.com/1')
+    expect(show({ link: 'https://example.com/1' }).get('a[target]').attributes('href')).toBe(
+      'https://example.com/1',
+    )
   })
 
   it('shows the note when there is no link', () => {

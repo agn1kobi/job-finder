@@ -11,7 +11,7 @@ defineEmits<{ move: [stage: Stage] }>()
 <template>
   <tr>
     <td>
-      {{ row.company }}
+      <RouterLink :to="`/companies/${row.companyId}`">{{ row.company }}</RouterLink>
       <small v-if="row.guessedWebsite">
         Found by name: check that <OutsideLink :to="row.guessedWebsite">this website</OutsideLink> is the
         company on the register

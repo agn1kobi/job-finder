@@ -1,0 +1,100 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+
+import { getCompany } from '@/api/companies'
+import { useRequest } from '@/api/useRequest'
+import { pageStatus } from '@/companies/pageStatus'
+import DataTable from '@/components/atoms/DataTable.vue'
+import OutsideLink from '@/components/atoms/OutsideLink.vue'
+import ProblemMessage from '@/components/molecules/ProblemMessage.vue'
+import StageLabel from '@/components/molecules/StageLabel.vue'
+
+const { id } = defineProps<{ id: string }>()
+
+const { data: company, problem } = useRequest(() => getCompany(id))
+const status = computed(() => company.value && pageStatus(company.value))
+</script>
+
+<template>
+  <ProblemMessage v-if="problem" :problem="problem" />
+  <template v-if="company">
+    <h2>{{ company.name }}</h2>
+    <dl>
+      <dt>Sponsor register</dt>
+      <dd>{{ company.onRegister ? `yes, KvK ${company.kvk}` : 'not on it, or under another name' }}</dd>
+      <dt>Website</dt>
+      <dd>
+        <OutsideLink v-if="company.website" :to="company.website">{{ company.website }}</OutsideLink>
+        <template v-else>not known</template>
+        <small v-if="company.websiteIsGuess">Found by name, so check that it is this company.</small>
+      </dd>
+      <dt>Jobs page</dt>
+      <dd>
+        <OutsideLink v-if="company.jobsPage" :to="company.jobsPage.address">{{
+          company.jobsPage.address
+        }}</OutsideLink>
+        <small :class="{ bad: status?.bad }">{{ status?.text }}</small>
+      </dd>
+      <template v-if="company.note">
+        <dt>Note</dt>
+        <dd>{{ company.note }}</dd>
+      </template>
+    </dl>
+
+    <h3>My applications ({{ company.applications.length }})</h3>
+    <DataTable v-if="company.applications.length" :columns="['Role', 'Stage', 'Applied', 'Note']">
+      <tr v-for="row in company.applications" :key="row.id">
+        <td>
+          <RouterLink :to="`/applications/${row.id}`">{{ row.role || '(no role)' }}</RouterLink>
+        </td>
+        <td><StageLabel :stage="row.stage" /></td>
+        <td>{{ row.dateApplied }}</td>
+        <td>{{ row.note }}</td>
+      </tr>
+    </DataTable>
+    <p v-else>None.</p>
+
+    <h3>Open jobs ({{ company.jobs.length }})</h3>
+    <DataTable v-if="company.jobs.length" :columns="['Role', 'Place', 'Posted']">
+      <tr v-for="job in company.jobs" :key="job.id">
+        <td>
+          <OutsideLink :to="job.link">{{ job.role }}</OutsideLink>
+        </td>
+        <td>{{ job.location }}</td>
+        <td>{{ job.postedOn || 'unknown' }}</td>
+      </tr>
+    </DataTable>
+    <p v-else>None that we know of.</p>
+  </template>
+</template>
+
+<style scoped>
+h2 {
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+}
+h3 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1rem;
+}
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.6rem 1.5rem;
+  margin: 0;
+}
+dt {
+  color: var(--muted);
+}
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+small {
+  display: block;
+  color: var(--muted);
+}
+small.bad {
+  color: var(--bad);
+}
+</style>

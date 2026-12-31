@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/company"
 	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/inbox"
 	"github.com/agn1kobi/job-finder/internal/joblist"
@@ -27,7 +28,8 @@ type App struct {
 	Now func() time.Time
 
 	log       *applog.Store
-	companies *search.Store
+	companies *company.Store
+	search    *search.Store
 	health    *health.Store
 	jobs      *joblist.Store
 	collector Collector
@@ -37,7 +39,7 @@ type App struct {
 func New(pool *pgxpool.Pool, collector Collector) *App {
 	return &App{
 		Now: time.Now, collector: collector,
-		log: applog.NewStore(pool), companies: search.NewStore(pool), jobs: joblist.NewStore(pool), health: health.NewStore(pool),
+		log: applog.NewStore(pool), companies: company.NewStore(pool), search: search.NewStore(pool), jobs: joblist.NewStore(pool), health: health.NewStore(pool),
 	}
 }
 

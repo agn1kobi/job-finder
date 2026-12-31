@@ -7,10 +7,12 @@ import (
 	"slices"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/company"
 	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/mail"
 	"github.com/agn1kobi/job-finder/internal/search"
+	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
 const longWait = 30
@@ -44,7 +46,7 @@ func (a *App) Applications(ctx context.Context) ([]Item, error) {
 	if err != nil {
 		return nil, err
 	}
-	guessed, err := a.companies.GuessedWebsites(ctx)
+	guessed, err := a.search.GuessedWebsites(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -71,6 +73,24 @@ func (a *App) Application(ctx context.Context, id string) (Item, error) {
 		return Item{}, applog.ErrNotFound
 	}
 	return items[i], nil
+}
+
+type Company struct {
+	company.Company
+	Jobs         []vacancy.Job
+	Applications []Item
+}
+
+func (a *App) Company(ctx context.Context, id string) (found Company, err error) {
+	if found.Company, err = a.companies.Find(ctx, id); err != nil {
+		return found, err
+	}
+	if found.Jobs, err = a.jobs.OpenAt(ctx, id); err != nil {
+		return found, err
+	}
+	items, err := a.Applications(ctx)
+	found.Applications = slices.DeleteFunc(items, func(item Item) bool { return item.Row.CompanyID != found.Sponsor.ID })
+	return found, err
 }
 
 var link = regexp.MustCompile(`https?://\S+`)
@@ -146,7 +166,7 @@ func (a *App) Data(ctx context.Context) (data Data, err error) {
 	if data.Broken, err = a.jobs.BrokenBoards(ctx); err != nil {
 		return data, err
 	}
-	if data.Notes, err = a.companies.Notes(ctx); err != nil {
+	if data.Notes, err = a.search.Notes(ctx); err != nil {
 		return data, err
 	}
 	_, data.Unmatched, err = a.readEmails(ctx)
