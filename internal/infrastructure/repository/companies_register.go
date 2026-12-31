@@ -18,6 +18,9 @@ func (s *Companies) SaveRegister(ctx context.Context, sponsors []vacancy.Sponsor
 		if _, err := tx.Exec(ctx, "UPDATE companies SET on_register = false"); err != nil {
 			return err
 		}
+		if _, err := tx.Exec(ctx, renameCompanies, names, numbers); err != nil {
+			return err
+		}
 		// GROUP BY, because the register has some companies twice.
 		_, err := tx.Exec(ctx, `
 			INSERT INTO companies (name, kvk)
@@ -27,6 +30,22 @@ func (s *Companies) SaveRegister(ctx context.Context, sponsors []vacancy.Sponsor
 		return err
 	})
 }
+
+// A company with a new name on the register keeps its row, and with it its jobs and applications.
+// Some government bodies share a KvK number, so this is only for a number with one company.
+const renameCompanies = `
+	WITH renamed AS (
+		SELECT any_value(companies.id) AS id, any_value(companies.name) AS old, any_value(register.name) AS new
+		FROM companies JOIN (SELECT DISTINCT * FROM unnest($1::text[], $2::text[]) AS entry (name, kvk)) AS register USING (kvk)
+		WHERE kvk <> '' GROUP BY kvk
+		HAVING count(*) = 1 AND any_value(companies.name) <> any_value(register.name)
+	), remembered AS (
+		INSERT INTO company_names (company_id, name) SELECT id, old FROM renamed WHERE lower(old) <> lower(new)
+		ON CONFLICT DO NOTHING
+	), no_longer_other AS (
+		DELETE FROM company_names USING renamed WHERE company_id = renamed.id AND lower(name) = lower(new)
+	)
+	UPDATE companies SET name = new FROM renamed WHERE companies.id = renamed.id`
 
 func (s *Companies) Unchecked(ctx context.Context) ([]vacancy.Sponsor, error) {
 	rows, err := s.pool.Query(ctx, "SELECT id, name, kvk FROM companies WHERE on_register AND checked_on IS NULL ORDER BY id")
