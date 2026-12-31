@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/app"
+	"github.com/agn1kobi/job-finder/internal/application/query"
 	"github.com/agn1kobi/job-finder/internal/domain/application"
 )
 
@@ -25,7 +25,7 @@ type applicationJSON struct {
 	Emails         int                 `json:"emails"`
 }
 
-func toApplication(item app.Item) applicationJSON {
+func toApplication(item query.Item) applicationJSON {
 	row := item.Row
 	shown := applicationJSON{
 		ID: row.ID, CompanyID: row.CompanyID, Company: row.Company, Role: row.Role, Link: item.Link, GuessedWebsite: item.Guessed, Note: row.Note,
@@ -43,7 +43,7 @@ type applicationList struct {
 }
 
 func (api *API) applications(r *http.Request) (applicationList, error) {
-	items, err := api.app.Applications(r.Context())
+	items, err := api.queries.AllApplications(r.Context())
 	list := applicationList{Applications: []applicationJSON{}}
 	for _, item := range items {
 		list.Applications = append(list.Applications, toApplication(item))
@@ -52,7 +52,7 @@ func (api *API) applications(r *http.Request) (applicationList, error) {
 }
 
 func (api *API) show(r *http.Request, id string) (applicationJSON, error) {
-	item, err := api.app.Application(r.Context(), id)
+	item, err := api.queries.Application(r.Context(), id)
 	if err != nil {
 		return applicationJSON{}, err
 	}
@@ -78,7 +78,7 @@ func (api *API) application(r *http.Request) (applicationHistory, error) {
 	if err != nil {
 		return applicationHistory{}, err
 	}
-	history, err := api.app.History(r.Context(), id)
+	history, err := api.queries.History(r.Context(), id)
 	shown := applicationHistory{Application: row, Emails: []linkedEmail{}}
 	for _, email := range history.Emails {
 		shown.Emails = append(shown.Emails, toEmail(email.ID, email.SentAt, email.FromName, email.Subject, email.Result))
@@ -95,7 +95,7 @@ func (api *API) moveTo(r *http.Request) (applicationJSON, error) {
 	if err != nil {
 		return applicationJSON{}, err
 	}
-	changed, err := api.app.MoveTo(r.Context(), r.PathValue("id"), request.Stage)
+	changed, err := api.commands.MoveTo(r.Context(), r.PathValue("id"), request.Stage)
 	if err != nil {
 		return applicationJSON{}, err
 	}

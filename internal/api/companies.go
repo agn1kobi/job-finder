@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/app"
+	"github.com/agn1kobi/job-finder/internal/application/query"
 )
 
 type jobsPage struct {
@@ -48,7 +48,7 @@ func (api *API) company(r *http.Request) (companyPage, error) {
 }
 
 func (api *API) showCompany(r *http.Request, id string) (companyPage, error) {
-	found, err := api.app.Company(r.Context(), id)
+	found, err := api.queries.Company(r.Context(), id)
 	if err != nil {
 		return companyPage{}, err
 	}
@@ -82,13 +82,13 @@ func (api *API) joinCompany(r *http.Request) (companyPage, error) {
 	if err != nil {
 		return companyPage{}, err
 	}
-	if err := api.app.JoinCompany(r.Context(), r.PathValue("id"), request.Into); err != nil {
+	if err := api.commands.JoinCompany(r.Context(), r.PathValue("id"), request.Into); err != nil {
 		return companyPage{}, err
 	}
 	return api.showCompany(r, request.Into)
 }
 
-func toJobsPage(found app.Company) *jobsPage {
+func toJobsPage(found query.Company) *jobsPage {
 	if !found.HasPage() {
 		return nil
 	}

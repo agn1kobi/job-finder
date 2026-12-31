@@ -40,6 +40,15 @@ type Update struct {
 	Email   Email
 }
 
+// Linked is an email in the history of an application.
+type Linked struct {
+	ID       string
+	SentAt   time.Time
+	FromName string
+	Subject  string
+	Result   string
+}
+
 var (
 	rejection = regexp.MustCompile(`(?i)` + strings.Join([]string{
 		`regret to inform`,

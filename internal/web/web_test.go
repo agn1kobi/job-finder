@@ -5,8 +5,6 @@ import (
 	"net/http/httptest"
 	"testing"
 	"testing/fstest"
-
-	"github.com/agn1kobi/job-finder/internal/app"
 )
 
 var builtApp = fstest.MapFS{
@@ -17,7 +15,7 @@ var builtApp = fstest.MapFS{
 
 // newServer has no database, because nothing here gets that far.
 func newServer() *Server {
-	web := New(app.New(nil, nil))
+	web := New(nil, nil)
 	web.files = builtApp
 	return web
 }

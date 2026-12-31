@@ -85,12 +85,12 @@ func TestARealRefusalIsNotRepeated(t *testing.T) {
 }
 
 func fetchAll(client *http.Client, address string) ([]mail.Email, error) {
-	ids, err := ListIDs(context.Background(), client, address, "anything")
+	ids, err := listIDs(context.Background(), client, address, "anything")
 	if err != nil {
 		return nil, err
 	}
 	var emails []mail.Email
-	err = FetchMessages(context.Background(), client, address, ids, func(messages []mail.Message) error {
+	err = fetchMessages(context.Background(), client, address, ids, func(messages []mail.Message) error {
 		for _, message := range messages {
 			emails = append(emails, message.Email)
 		}
@@ -120,7 +120,7 @@ func TestFetchKeepsWhatItReadWhenTimeIsUp(t *testing.T) {
 		ctx, stop := context.WithTimeout(context.Background(), 90*time.Second)
 		defer stop()
 		refused, saved := 0, 0
-		err := FetchMessages(ctx, limitedGmail(0, &refused), "https://gmail.example", make([]string, 300), func(messages []mail.Message) error {
+		err := fetchMessages(ctx, limitedGmail(0, &refused), "https://gmail.example", make([]string, 300), func(messages []mail.Message) error {
 			saved += len(messages)
 			return nil
 		})

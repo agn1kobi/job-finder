@@ -10,18 +10,22 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/agn1kobi/job-finder/internal/app"
+	"github.com/agn1kobi/job-finder/internal/application/command"
+	"github.com/agn1kobi/job-finder/internal/application/query"
 	"github.com/agn1kobi/job-finder/internal/domain/application"
 	"github.com/agn1kobi/job-finder/internal/domain/company"
 )
 
 type API struct {
-	app   *app.App
-	gmail Gmail
+	commands *command.Commands
+	queries  *query.Queries
+	gmail    Gmail
 }
 
 // New takes no Gmail on your own computer, where it cannot be connected.
-func New(app *app.App, gmail Gmail) *API { return &API{app: app, gmail: gmail} }
+func New(commands *command.Commands, queries *query.Queries, gmail Gmail) *API {
+	return &API{commands: commands, queries: queries, gmail: gmail}
+}
 
 func (api *API) Routes() http.Handler {
 	mux := http.NewServeMux()
@@ -73,7 +77,7 @@ func explain(err error) (status int, message string) {
 		return http.StatusBadRequest, err.Error()
 	case errors.Is(err, application.ErrNotFound), errors.Is(err, company.ErrNotFound):
 		return http.StatusNotFound, err.Error()
-	case errors.As(err, &refused), errors.Is(err, application.ErrNothingToChange), errors.Is(err, company.ErrCannotJoin), errors.Is(err, app.ErrBusy):
+	case errors.As(err, &refused), errors.Is(err, application.ErrNothingToChange), errors.Is(err, company.ErrCannotJoin), errors.Is(err, command.ErrBusy):
 		return http.StatusConflict, err.Error()
 	}
 	return http.StatusInternalServerError, "Something went wrong. The log of the server says what."

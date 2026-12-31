@@ -41,7 +41,7 @@ func content(t *testing.T, pool *pgxpool.Pool) string {
 
 func save(t *testing.T, pool *pgxpool.Pool) (path string) {
 	t.Helper()
-	file, _, err := Temporary(context.Background(), pool)
+	file, _, err := Maker{pool}.Make(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,8 +57,8 @@ func save(t *testing.T, pool *pgxpool.Pool) (path string) {
 	return path
 }
 
-func TestTemporaryCountsTheRows(t *testing.T) {
-	file, rows, err := Temporary(context.Background(), withData(t))
+func TestMakeCountsTheRows(t *testing.T) {
+	file, rows, err := Maker{withData(t)}.Make(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}

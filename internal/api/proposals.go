@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/app"
+	"github.com/agn1kobi/job-finder/internal/application/query"
 	"github.com/agn1kobi/job-finder/internal/domain/application"
 )
 
@@ -34,7 +34,7 @@ type proposalList struct {
 }
 
 func (api *API) proposals(r *http.Request) (proposalList, error) {
-	found, err := api.app.Proposals(r.Context())
+	found, err := api.queries.Proposals(r.Context())
 	list := proposalList{Proposals: []proposal{}}
 	for _, change := range found.Changes {
 		list.Proposals = append(list.Proposals, toProposal(change, found))
@@ -42,7 +42,7 @@ func (api *API) proposals(r *http.Request) (proposalList, error) {
 	return list, err
 }
 
-func toProposal(change *application.Change, found app.Proposals) proposal {
+func toProposal(change *application.Change, found query.Proposals) proposal {
 	shown := proposal{
 		ApplicationID: change.After.ID, Company: change.After.Company, Role: change.After.Role,
 		After: proposedState{change.After.Role, change.After.Stage, change.After.DateApplied},
@@ -73,7 +73,7 @@ func (api *API) accept(r *http.Request) (applicationJSON, error) {
 	if err != nil {
 		return applicationJSON{}, err
 	}
-	changed, err := api.app.AcceptEmails(r.Context(), request.Emails)
+	changed, err := api.commands.AcceptEmails(r.Context(), request.Emails)
 	if err != nil {
 		return applicationJSON{}, err
 	}
@@ -85,5 +85,5 @@ func (api *API) reject(r *http.Request) (emailsRequest, error) {
 	if err != nil {
 		return emailsRequest{}, err
 	}
-	return request, api.app.RejectEmails(r.Context(), request.Emails)
+	return request, api.commands.RejectEmails(r.Context(), request.Emails)
 }

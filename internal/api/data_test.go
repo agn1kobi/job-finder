@@ -43,7 +43,7 @@ func TestStatusOfGmail(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			api := newAPI(t)
-			api.Handler = New(api.app, tt.gmail).Routes()
+			api.Handler = New(api.commands, api.queries, tt.gmail).Routes()
 			got := statusOf(t, api)
 			if got.CanUseGmail != tt.canUse || (got.GmailConnected != nil) != tt.connected {
 				t.Errorf("got %+v", got)

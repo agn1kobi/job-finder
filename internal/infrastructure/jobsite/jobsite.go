@@ -125,7 +125,9 @@ func Fetch(client *http.Client, board company.Board) ([]vacancy.Job, error) {
 
 const boardsAtOnce = 50
 
-func FetchAll(client *http.Client, boards []company.Board) []company.Fetched {
+type Sites struct{ Internet *http.Client }
+
+func (s Sites) FetchAll(boards []company.Board) []company.Fetched {
 	var wait sync.WaitGroup
 	slots := make(chan struct{}, boardsAtOnce)
 	results := make([]company.Fetched, len(boards))
@@ -133,7 +135,7 @@ func FetchAll(client *http.Client, boards []company.Board) []company.Fetched {
 		wait.Go(func() {
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			jobs, err := Fetch(client, board)
+			jobs, err := Fetch(s.Internet, board)
 			results[i] = company.Fetched{Board: board, Jobs: jobs, Err: err}
 		})
 	}

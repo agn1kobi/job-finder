@@ -14,13 +14,14 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/agn1kobi/job-finder/internal/app"
-	"github.com/agn1kobi/job-finder/internal/collect"
+	"github.com/agn1kobi/job-finder/internal/application/command"
+	"github.com/agn1kobi/job-finder/internal/application/query"
 	"github.com/agn1kobi/job-finder/internal/domain/health"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/backup"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/database"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/gmail"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/gmailkey"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/jobsite"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/search"
 	"github.com/agn1kobi/job-finder/internal/login"
@@ -53,14 +54,14 @@ func run(args []string) error {
 	}
 	ctx := context.Background()
 	client := &http.Client{Timeout: 30 * time.Second}
-	command, rest := args[0], args[1:]
-	flags := flag.NewFlagSet(command, flag.ExitOnError)
-	switch command {
+	name, rest := args[0], args[1:]
+	flags := flag.NewFlagSet(name, flag.ExitOnError)
+	switch name {
 	case "web":
 		port := flags.Int("port", 8080, "port on this computer")
 		flags.Parse(rest)
 		return withDatabase(ctx, func(pool *pgxpool.Pool) error {
-			return web.New(app.New(pool, newCollector(pool, client, noGmail))).Serve(*port)
+			return newServer(pool, client, noGmail).Serve(*port)
 		})
 	case "search":
 		limit := flags.Int("n", 500, "how many companies to check")
@@ -68,11 +69,11 @@ func run(args []string) error {
 		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return searchSponsors(ctx, client, pool, *limit) })
 	}
 	flags.Parse(rest)
-	return runSimple(ctx, client, command, flags.Arg(0))
+	return runSimple(ctx, client, name, flags.Arg(0))
 }
 
-func runSimple(ctx context.Context, client *http.Client, command, argument string) error {
-	switch command {
+func runSimple(ctx context.Context, client *http.Client, name, argument string) error {
+	switch name {
 	case "serve":
 		return serveOnline(ctx, client)
 	case "migrate":
@@ -87,26 +88,32 @@ func runSimple(ctx context.Context, client *http.Client, command, argument strin
 			})
 		})
 	}
-	return fmt.Errorf("unknown command %q\n\n%s", command, usage)
+	return fmt.Errorf("unknown command %q\n\n%s", name, usage)
 }
 
-func newCollector(pool *pgxpool.Pool, client *http.Client, connect func(context.Context) (*http.Client, error)) *collect.Collector {
-	return &collect.Collector{
-		Pool: pool, Internet: client, Gmail: connect, GmailURL: gmail.URL, Since: firstEmail,
+func newServer(pool *pgxpool.Pool, client *http.Client, connect func(context.Context) (*http.Client, error)) *web.Server {
+	applications, companies := repository.NewApplications(pool), repository.NewCompanies(pool)
+	jobs, runs := repository.NewJobs(pool), repository.NewRuns(pool)
+	commands := &command.Commands{
+		Now: time.Now, Applications: applications, Companies: companies, Jobs: jobs, Emails: repository.NewEmails(pool), Runs: runs,
+		Gmail:    &gmail.Account{Connect: connect, Address: gmail.URL, Since: firstEmail},
+		JobSites: jobsite.Sites{Internet: client}, Backups: backup.Maker{Pool: pool},
 	}
+	queries := &query.Queries{Now: time.Now, Applications: applications, Companies: companies, Jobs: jobs, Runs: runs}
+	return web.New(commands, queries)
 }
 
 func noGmail(context.Context) (*http.Client, error) {
 	return nil, errors.New("reading Gmail only works online")
 }
 
-func withDatabase(ctx context.Context, command func(*pgxpool.Pool) error) error {
+func withDatabase(ctx context.Context, work func(*pgxpool.Pool) error) error {
 	pool, err := database.Open(ctx, database.URL())
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
-	return command(pool)
+	return work(pool)
 }
 
 // The user that the server has cannot change tables, so "migrate" does that before it.
@@ -134,7 +141,7 @@ func serveOnline(ctx context.Context, client *http.Client) error {
 		return gmail.NewClient(ctx, config.OAuth(), token)
 	}
 	guard := login.New(config, client, keys)
-	return web.New(app.New(pool, newCollector(pool, client, connect))).ServeOnline(ctx, cmp.Or(os.Getenv("PORT"), "8080"), guard, keys)
+	return newServer(pool, client, connect).ServeOnline(ctx, cmp.Or(os.Getenv("PORT"), "8080"), guard, keys)
 }
 
 func searchSponsors(ctx context.Context, client *http.Client, pool *pgxpool.Pool, limit int) error {

@@ -44,16 +44,16 @@ npm test
 
 ## Where the code is
 
-The pages are in `frontend/src`, and `router.ts` lists them. A click goes from there to `api`, then to `app`, and
-from there to the rules and the database.
+The pages are in `frontend/src`, and `router.ts` lists them. A click goes from there to `api`, then to a
+command or query, and from there to the rules and the database.
 
 | Package in `internal/` | What it does |
 | --- | --- |
 | `web` | The server: sends the Vue app, and guards it and the API |
-| `api` | Answers the pages in JSON. It asks `app`, and never the database |
+| `api` | Answers the pages in JSON, with the commands and queries |
 | `login` | Lets only the owner in |
-| `app` | Everything you can do and see, as commands and queries |
-| `collect`, `inbox` | The work behind the buttons |
+| `application/command` | Everything that changes something |
+| `application/query` | Everything that you can see |
 | `domain/application` | Your applications: the stages, which email belongs to which one, and which jobs to pick |
 | `domain/company` | A company, and where its jobs are |
 | `domain/vacancy` | What a job is, and which roles, companies and places fit |

@@ -8,7 +8,7 @@ the pinned "Plan" issue.
 | Layer | Has | Never does |
 | --- | --- | --- |
 | `domain` | The business rules: what an application is, which changes are allowed, what an email means | Use the database, the internet or HTTP |
-| `application` | The commands and queries: one for each use case | Know about HTML, JSON or status codes |
+| `application` | The commands and queries: one for each use case. `needs.go` says what they need, and `infrastructure` does it | Know about HTML, JSON or status codes |
 | `infrastructure` | The repositories with the SQL, and everything of others: Gmail, websites, job sites | Decide a business rule |
 | `presentation` | The controllers: read the request, call one command or query, write the answer | Decide a business rule or use the database |
 | Frontend | How it looks, and what you are typing | Repeat a business rule. The server says which buttons fit |
@@ -33,6 +33,7 @@ of the server. What you look at, such as filters, is in the address.
 
 - A command changes something. It returns the id of what it changed or made, or why it was refused.
 - A query only reads. It can skip the domain and select exactly what a screen needs.
+- They are apart: `application/command` and `application/query`.
 - Both use the same tables. There are no separate databases, events or message queues, because one person uses this.
 
 ## Domain

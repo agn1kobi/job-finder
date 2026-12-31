@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/agn1kobi/job-finder/internal/app"
+	"github.com/agn1kobi/job-finder/internal/application/command"
+	"github.com/agn1kobi/job-finder/internal/application/query"
 	"github.com/agn1kobi/job-finder/internal/domain/application"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
 	"github.com/agn1kobi/job-finder/internal/testdb"
@@ -23,18 +24,23 @@ type testAPI struct {
 	pool *pgxpool.Pool
 	log  *repository.Applications
 
-	collector *fakeCollector
-	app       *app.App
+	outside  *fakeOutside
+	commands *command.Commands
+	queries  *query.Queries
 }
 
 func newAPI(t *testing.T, applications ...*application.Application) *testAPI {
 	t.Helper()
 	t.Parallel()
 	pool := testdb.New(t)
-	collector := &fakeCollector{}
-	everything := app.New(pool, collector)
-	everything.Now = func() time.Time { return time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC) }
-	api := &testAPI{New(everything, nil).Routes(), pool, repository.NewApplications(pool), collector, everything}
+	outside, now := &fakeOutside{}, func() time.Time { return time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC) }
+	log, companies, jobs, runs := repository.NewApplications(pool), repository.NewCompanies(pool), repository.NewJobs(pool), repository.NewRuns(pool)
+	commands := &command.Commands{
+		Now: now, Applications: log, Companies: companies, Jobs: jobs, Emails: repository.NewEmails(pool), Runs: runs,
+		Gmail: outside, JobSites: outside, Backups: outside,
+	}
+	queries := &query.Queries{Now: now, Applications: log, Companies: companies, Jobs: jobs, Runs: runs}
+	api := &testAPI{New(commands, queries, nil).Routes(), pool, log, outside, commands, queries}
 	err := api.log.Update(context.Background(), func(log *application.Log) error {
 		log.Applications = applications
 		return nil
