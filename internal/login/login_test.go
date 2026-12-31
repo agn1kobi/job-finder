@@ -181,6 +181,22 @@ func TestASessionEnds(t *testing.T) {
 	}
 }
 
+func TestEveryVisitExtendsTheSession(t *testing.T) {
+	s := signedInSite(t)
+	for range 3 {
+		s.clock = s.clock.Add(sessionTime - time.Hour)
+		if !s.isIn() {
+			t.Fatal("signed out, although the last visit was recent")
+		}
+	}
+}
+
+func TestAStrangerGetsNoSession(t *testing.T) {
+	if cookies := newSite(me).send(http.MethodGet, "/").Result().Cookies(); len(cookies) != 0 {
+		t.Errorf("got %v", cookies)
+	}
+}
+
 func TestAStartedSignInIsNoSession(t *testing.T) {
 	s := newSite(me)
 	s.startLogin(t)

@@ -81,6 +81,9 @@ func (g *Guard) onlyOwner(next http.Handler) http.Handler {
 			askToSignIn(w, http.StatusUnauthorized, "")
 			return
 		}
+		if err := g.write(w, sessionCookie, sessionTime, g.config.Email); err != nil {
+			slog.Error("session not extended", "error", err)
+		}
 		next.ServeHTTP(w, r)
 	})
 }
