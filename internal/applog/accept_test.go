@@ -13,7 +13,8 @@ func storeWithRejection(t *testing.T) (*Store, *pgxpool.Pool) {
 	t.Helper()
 	pool := testdb.New(t)
 	_, err := pool.Exec(context.Background(), `
-		INSERT INTO applications (company, role, stage, note) VALUES ('Example', 'Tester', 'applied', '');
+		INSERT INTO companies (name, kvk) VALUES ('Example', '');
+		INSERT INTO applications (company, company_id, role, stage, note) SELECT name, id, 'Tester', 'applied', '' FROM companies;
 		INSERT INTO emails (id, thread_id, sent_at, from_name, from_address, subject, body, raw) VALUES ('no', '', '2026-12-09', '', '', '', '', '{}');
 		INSERT INTO email_links (email_id, company, role, result) VALUES ('no', 'Example', 'Tester', 'rejected')`)
 	if err != nil {

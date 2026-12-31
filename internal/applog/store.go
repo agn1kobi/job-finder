@@ -61,7 +61,7 @@ type querier interface {
 
 func load(ctx context.Context, db querier) (*Log, error) {
 	rows, err := db.Query(ctx, `
-		SELECT applications.id, company, applications.role, coalesce(applications.company_id::text, '') AS company_id, coalesce(job_id::text, '') AS job_id,
+		SELECT applications.id, company, applications.role, applications.company_id::text AS company_id, coalesce(job_id::text, '') AS job_id,
 			coalesce(url, '') AS link, coalesce(to_char(first_shown, 'YYYY-MM-DD'), '') AS first_shown,
 			stage, coalesce(to_char(stage_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), '') AS stage_at,
 			coalesce(to_char(date_applied, 'YYYY-MM-DD'), '') AS date_applied, note
@@ -86,12 +86,12 @@ func save(ctx context.Context, tx pgx.Tx, app *Application) (err error) {
 	if app.ID == "" {
 		return tx.QueryRow(ctx, `
 			INSERT INTO applications (company, role, company_id, job_id, first_shown, stage, stage_at, date_applied, note)
-			VALUES (@company, @role, nullif(@company_id, '')::uuid, nullif(@job_id, '')::uuid, nullif(@first_shown, '')::date, @stage,
+			VALUES (@company, @role, @company_id, nullif(@job_id, '')::uuid, nullif(@first_shown, '')::date, @stage,
 				nullif(@stage_at, '')::timestamptz, nullif(@date_applied, '')::date, @note)
 			RETURNING id`, args).Scan(&app.ID)
 	}
 	_, err = tx.Exec(ctx, `
-		UPDATE applications SET company = @company, role = @role, company_id = nullif(@company_id, '')::uuid, job_id = nullif(@job_id, '')::uuid,
+		UPDATE applications SET company = @company, role = @role, company_id = @company_id, job_id = nullif(@job_id, '')::uuid,
 			first_shown = nullif(@first_shown, '')::date, stage = @stage, stage_at = nullif(@stage_at, '')::timestamptz,
 			date_applied = nullif(@date_applied, '')::date, note = @note
 		WHERE id = @id`, args)
