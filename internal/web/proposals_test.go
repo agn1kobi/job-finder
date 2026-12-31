@@ -135,7 +135,7 @@ func TestADecisionGoesBackToTheProposals(t *testing.T) {
 func TestAnAcceptedApplicationShowsItsEmail(t *testing.T) {
 	web := webWithProposals(t)
 	send(web, "/proposals", url.Values{"decision": {"accept"}, "email": {"new"}})
-	if page := send(web, "/application?id=2", nil).Body.String(); !strings.Contains(page, "#all/new") {
+	if page := send(web, "/application?id="+idAt(t, web, "other"), nil).Body.String(); !strings.Contains(page, "#all/new") {
 		t.Errorf("the email is not in the history of the new application:\n%s", page)
 	}
 }

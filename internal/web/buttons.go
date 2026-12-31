@@ -30,11 +30,7 @@ func (web *Server) mark(w http.ResponseWriter, r *http.Request) {
 }
 
 func (web *Server) markRow(r *http.Request) (message string, err error) {
-	id, err := idOf(r)
-	if err != nil {
-		return "", err
-	}
-	row, err := web.app.MoveTo(r.Context(), id, applog.Stage(r.FormValue("stage")))
+	row, err := web.app.MoveTo(r.Context(), r.FormValue("id"), applog.Stage(r.FormValue("stage")))
 	if err != nil {
 		return "", err
 	}

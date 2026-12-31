@@ -58,7 +58,7 @@ func appWithJobIn(t *testing.T, pool *pgxpool.Pool) *App {
 	return a
 }
 
-func findJobs(t *testing.T, a *App) []int64 {
+func findJobs(t *testing.T, a *App) []string {
 	t.Helper()
 	ids, err := a.FindJobs(ctx)
 	must(t, err)
@@ -127,7 +127,7 @@ func TestMoveToReturnsTheChangedApplication(t *testing.T) {
 
 func TestMoveToAnUnknownApplication(t *testing.T) {
 	a, _ := newApp(t)
-	if _, err := a.MoveTo(ctx, 99, applog.Applied); !errors.Is(err, applog.ErrNotFound) {
+	if _, err := a.MoveTo(ctx, "no id", applog.Applied); !errors.Is(err, applog.ErrNotFound) {
 		t.Errorf("got %v", err)
 	}
 }

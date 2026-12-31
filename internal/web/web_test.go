@@ -16,10 +16,12 @@ import (
 
 	"github.com/agn1kobi/job-finder/internal/app"
 	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/mail"
 	"github.com/agn1kobi/job-finder/internal/testdb"
+	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
 type testSite struct {
@@ -96,13 +98,20 @@ func load(t *testing.T, web *testSite) *applog.Log {
 	return log
 }
 
-func find(t *testing.T, log *applog.Log, id int64) *applog.Application {
+func find(t *testing.T, log *applog.Log, company string) *applog.Application {
 	t.Helper()
-	app, err := log.Find(id)
-	if err != nil {
-		t.Fatal(err)
+	for _, app := range log.Applications {
+		if app.Company == company {
+			return app
+		}
 	}
-	return app
+	t.Fatalf("no application at %s", company)
+	return nil
+}
+
+func idAt(t *testing.T, web *testSite, company string) string {
+	t.Helper()
+	return find(t, load(t, web), company).ID
 }
 
 func companiesOn(page string) string {
@@ -139,7 +148,8 @@ func TestPageLinksToTheJob(t *testing.T) {
 }
 
 func TestMarkGoesBackToTheSameTab(t *testing.T) {
-	answer := send(testWeb(t), "/mark", idForm("1", "stage", "applied", "back", "/?show=to+apply"))
+	web := testWeb(t)
+	answer := send(web, "/mark", idForm(idAt(t, web, "Alpha"), "stage", "applied", "back", "/?show=to+apply"))
 	if answer.Code != http.StatusSeeOther || answer.Header().Get("Location") != "/?show=to+apply" {
 		t.Errorf("got %d to %q", answer.Code, answer.Header().Get("Location"))
 	}
@@ -147,8 +157,8 @@ func TestMarkGoesBackToTheSameTab(t *testing.T) {
 
 func TestMarkAsApplied(t *testing.T) {
 	web := testWeb(t)
-	send(web, "/mark", idForm("1", "stage", "applied"))
-	if row := find(t, load(t, web), 1); row.Stage != applog.Applied || row.DateApplied != "2026-12-30" {
+	send(web, "/mark", idForm(idAt(t, web, "Alpha"), "stage", "applied"))
+	if row := find(t, load(t, web), "Alpha"); row.Stage != applog.Applied || row.DateApplied != "2026-12-30" {
 		t.Errorf("Alpha = %+v", row)
 	}
 }
@@ -156,12 +166,12 @@ func TestMarkAsApplied(t *testing.T) {
 func webWithARejection(t *testing.T) *testSite {
 	t.Helper()
 	web := testWeb(t)
-	send(web, "/mark", idForm("2", "stage", "rejected"))
+	send(web, "/mark", idForm(idAt(t, web, "Beta"), "stage", "rejected"))
 	return web
 }
 
 func TestMarkAsRejected(t *testing.T) {
-	row := find(t, load(t, webWithARejection(t)), 2)
+	row := find(t, load(t, webWithARejection(t)), "Beta")
 	if row.Stage != applog.Rejected || row.StageAt != "2026-12-30T12:00:00Z" || row.DateApplied != "2026-11-01" {
 		t.Errorf("Beta = %+v", row)
 	}
@@ -183,23 +193,27 @@ func stageAfterInvitation(t *testing.T, web *testSite, date time.Time) applog.St
 	t.Helper()
 	log := load(t, web)
 	log.Apply([]mail.Update{{Company: "Beta", Role: "Tester", Result: mail.Interview, Email: mail.Email{Date: date}}})
-	return find(t, log, 2).Stage
+	return find(t, log, "Beta").Stage
 }
 
 func TestMarkRefuses(t *testing.T) {
 	tests := []struct {
-		name string
-		form url.Values
+		name    string
+		company string
+		stage   string
 	}{
-		{"no number", idForm("x", "stage", "rejected")},
-		{"a row that does not exist", idForm("99", "stage", "applied")},
-		{"a stage that does not fit", idForm("5", "stage", "applied")},
+		{"an application that does not exist", "", "applied"},
+		{"a stage that does not fit", "Skipped Company", "applied"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			web := testWeb(t)
 			before := load(t, web)
-			send(web, "/mark", tt.form)
+			id := "no id"
+			if tt.company != "" {
+				id = idAt(t, web, tt.company)
+			}
+			send(web, "/mark", idForm(id, "stage", tt.stage))
 			if !reflect.DeepEqual(load(t, web), before) {
 				t.Error("the log changed")
 			}
@@ -212,7 +226,7 @@ func TestMarkRefuses(t *testing.T) {
 
 func TestOtherWebsitesAreRefused(t *testing.T) {
 	web := testWeb(t)
-	form := idForm("1", "stage", "applied")
+	form := idForm(idAt(t, web, "Alpha"), "stage", "applied")
 	if got := send(web, "/mark", form, "Sec-Fetch-Site", "cross-site").Code; got != http.StatusForbidden {
 		t.Errorf("a form on another website: got %d", got)
 	}
@@ -226,14 +240,16 @@ func TestOtherWebsitesAreRefused(t *testing.T) {
 
 func TestPageWarnsWhenTheWebsiteIsAGuess(t *testing.T) {
 	web := newSite(testdb.New(t), &fakeCollector{})
-	_, err := web.pool.Exec(context.Background(), `INSERT INTO companies (name, kvk, website, proof) VALUES
-		('Alpha', '11111111', 'https://alpha.example', 'name'), ('Beta', '22222222', 'https://beta.example', 'kvk')`)
+	alpha := testdb.AddCompany(t, web.pool, board.Board{Sponsor: vacancy.Sponsor{Name: "Alpha"}})
+	beta := testdb.AddCompany(t, web.pool, board.Board{Sponsor: vacancy.Sponsor{Name: "Beta"}})
+	_, err := web.pool.Exec(context.Background(), `UPDATE companies
+		SET website = 'https://' || lower(name) || '.example', proof = CASE name WHEN 'Alpha' THEN 'name' ELSE 'kvk' END`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	add(t, web,
-		&applog.Application{Company: "Alpha", CompanyID: 1, Stage: applog.ToApply},
-		&applog.Application{Company: "Beta", CompanyID: 2, Stage: applog.ToApply})
+		&applog.Application{Company: "Alpha", CompanyID: alpha.Sponsor.ID, Stage: applog.ToApply},
+		&applog.Application{Company: "Beta", CompanyID: beta.Sponsor.ID, Stage: applog.ToApply})
 	page := send(web, "/", nil).Body.String()
 	if !strings.Contains(page, "https://alpha.example") || strings.Contains(page, "https://beta.example") {
 		t.Error("only Alpha needs a check: Beta shows its KvK number")

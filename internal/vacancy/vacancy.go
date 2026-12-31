@@ -3,14 +3,14 @@ package vacancy
 import "time"
 
 type Sponsor struct {
-	ID   int64
+	ID   string
 	Name string
 	KvK  string
 }
 
 type Job struct {
-	ID        int64
-	CompanyID int64
+	ID        string
+	CompanyID string
 	Company   string
 	KvK       string
 	Role      string

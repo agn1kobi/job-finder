@@ -9,11 +9,11 @@ import (
 
 // Dates are text like 2026-12-30, so < compares them. Empty means unknown.
 type Application struct {
-	ID          int64
+	ID          string
 	Company     string
 	Role        string
-	CompanyID   int64
-	JobID       int64
+	CompanyID   string
+	JobID       string
 	Link        string
 	FirstShown  string
 	Stage       Stage
