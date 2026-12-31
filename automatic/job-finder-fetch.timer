@@ -1,0 +1,10 @@
+[Unit]
+Description=Job finder: download the jobs of all companies
+
+[Timer]
+OnCalendar=*-*-* 08:00
+# Do it as soon as possible when the computer was off at that time.
+Persistent=true
+
+[Install]
+WantedBy=timers.target
