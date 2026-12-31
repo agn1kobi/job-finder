@@ -17,7 +17,7 @@ type Command string
 
 const (
 	Sync     Command = "sync"
-	Jobs     Command = "jobs"
+	Fetch    Command = "fetch"
 	Register Command = "register"
 )
 

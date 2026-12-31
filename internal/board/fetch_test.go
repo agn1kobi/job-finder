@@ -41,15 +41,15 @@ func TestOneBrokenBoardDoesNotStopTheRest(t *testing.T) {
 	boardKinds["test"] = boardKind{server.URL + "/%s", ParseGreenhouse}
 	defer delete(boardKinds, "test")
 
-	jobs, errs := FetchAll(server.Client(), []Board{
+	results := FetchAll(server.Client(), []Board{
 		{vacancy.Sponsor{Name: "Down", KvK: "1"}, "test", "broken"},
 		{vacancy.Sponsor{Name: "Up", KvK: "2"}, "test", "fine"},
 	})
-	if len(jobs) != 1 || jobs[0].Company != "Up" {
-		t.Errorf("jobs = %v", jobs)
+	if down := results[0]; down.Board.Sponsor.Name != "Down" || down.Err == nil {
+		t.Errorf("the broken board = %+v", down)
 	}
-	if len(errs) != 1 || !strings.Contains(errs[0].Error(), "Down") {
-		t.Errorf("errs = %v", errs)
+	if up := results[1]; up.Err != nil || len(up.Jobs) != 1 || up.Jobs[0].Company != "Up" {
+		t.Errorf("the good board = %+v", up)
 	}
 }
 

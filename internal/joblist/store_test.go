@@ -1,0 +1,128 @@
+package joblist
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/agn1kobi/job-finder/internal/board"
+	"github.com/agn1kobi/job-finder/internal/testdb"
+	"github.com/agn1kobi/job-finder/internal/vacancy"
+)
+
+var (
+	alpha = board.Board{Sponsor: vacancy.Sponsor{Name: "Alpha", KvK: "1"}}
+	beta  = board.Board{Sponsor: vacancy.Sponsor{Name: "Beta", KvK: "2"}}
+)
+
+// read is a board that could be read, with these roles on it.
+func read(b board.Board, roles ...string) board.Result {
+	result := board.Result{Board: b}
+	for _, role := range roles {
+		result.Jobs = append(result.Jobs, vacancy.Job{Company: b.Sponsor.Name, KvK: b.Sponsor.KvK, Role: role})
+	}
+	return result
+}
+
+func failed(b board.Board) board.Result {
+	return board.Result{Board: b, Err: errors.New("down")}
+}
+
+func save(t *testing.T, store *Store, results ...board.Result) {
+	t.Helper()
+	if err := store.Save(context.Background(), results); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func openRoles(t *testing.T, store *Store) []string {
+	t.Helper()
+	jobs, err := store.Open(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var roles []string
+	for _, job := range jobs {
+		roles = append(roles, job.Company+" "+job.Role)
+	}
+	slices.Sort(roles)
+	return roles
+}
+
+// daysPass makes everything in the table older.
+func daysPass(t *testing.T, pool *pgxpool.Pool, days int) {
+	t.Helper()
+	_, err := pool.Exec(context.Background(), `UPDATE jobs SET first_seen = first_seen - make_interval(days => $1),
+		last_seen = last_seen - make_interval(days => $1)`, days)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestWhichJobsStayOpen(t *testing.T) {
+	tests := []struct {
+		name string
+		days int // since the first time
+		then []board.Result
+		want []string
+	}{
+		{"nothing changed", 1, []board.Result{read(alpha, "Developer", "Tester"), read(beta, "Engineer")},
+			[]string{"Alpha Developer", "Alpha Tester", "Beta Engineer"}},
+		{"one is new and one is gone", 1, []board.Result{read(alpha, "Developer", "Analyst"), read(beta, "Engineer")},
+			[]string{"Alpha Analyst", "Alpha Developer", "Beta Engineer"}},
+		{"a board with no jobs left", 1, []board.Result{read(alpha), read(beta, "Engineer")}, []string{"Beta Engineer"}},
+		{"a board that failed keeps its jobs", 6, []board.Result{failed(alpha), read(beta, "Engineer")},
+			[]string{"Alpha Developer", "Alpha Tester", "Beta Engineer"}},
+		{"a board that fails for more than a week", 8, []board.Result{failed(alpha), read(beta, "Engineer")}, []string{"Beta Engineer"}},
+		{"a company we no longer follow", 1, []board.Result{read(beta, "Engineer")}, []string{"Beta Engineer"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pool := testdb.New(t)
+			store := NewStore(pool)
+			save(t, store, read(alpha, "Developer", "Tester"), read(beta, "Engineer"))
+			daysPass(t, pool, tt.days)
+			save(t, store, tt.then...)
+			if got := openRoles(t, store); !slices.Equal(got, tt.want) {
+				t.Errorf("got %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFirstSeenStaysWhenAJobComesBack(t *testing.T) {
+	pool := testdb.New(t)
+	store := NewStore(pool)
+	save(t, store, read(alpha, "Developer"))
+	daysPass(t, pool, 3)
+	save(t, store, read(alpha)) // the website shows nothing for a day
+	daysPass(t, pool, 1)
+	save(t, store, read(alpha, "Developer"))
+
+	if got := openRoles(t, store); len(got) != 1 {
+		t.Errorf("open = %v, want the job back", got)
+	}
+	var days int
+	err := pool.QueryRow(context.Background(), "SELECT extract(day FROM now() - min(first_seen))::int FROM jobs").Scan(&days)
+	if err != nil || days != 4 {
+		t.Errorf("first seen %d days ago and %v, want 4", days, err)
+	}
+}
+
+func TestSaveKeepsEveryDetail(t *testing.T) {
+	store := NewStore(testdb.New(t))
+	dated := vacancy.Job{Company: "Alpha", KvK: "1", Role: "Developer", URL: "https://example.com/1", Location: "Utrecht",
+		PostedOn: time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)}
+	undated := vacancy.Job{Company: "Alpha", KvK: "1", Role: "Zero \x00 and old \xe9"}
+	save(t, store, board.Result{Board: alpha, Jobs: []vacancy.Job{dated, undated, dated}}) // one is there twice
+
+	got, err := store.Open(context.Background())
+	undated.Role = "Zero  and old \uFFFD"
+	if err != nil || len(got) != 2 || !slices.Contains(got, dated) || !slices.Contains(got, undated) {
+		t.Errorf("got %+v and %v", got, err)
+	}
+}

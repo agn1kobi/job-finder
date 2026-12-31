@@ -20,8 +20,8 @@ import (
 	"time"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
-	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
@@ -39,20 +39,19 @@ var pageTemplate = template.Must(template.New("page").Parse(pageHTML))
 // Server is the page with your applications. It reads the database again for
 // every click, so it also shows what the other commands wrote.
 type Server struct {
-	client    *http.Client
 	log       *applog.Store
 	companies *search.Store
 	health    *health.Store
-	boards    []board.Board // the ones you chose yourself
+	jobs      *joblist.Store
 	now       func() time.Time
 
 	lock    sync.Mutex // guards message: clicks can overlap
 	message string     // shown once, on the next page
 }
 
-// New returns the page. The boards are the ones you chose yourself.
-func New(client *http.Client, log *applog.Store, companies *search.Store, runs *health.Store, boards []board.Board) *Server {
-	return &Server{client: client, log: log, companies: companies, health: runs, boards: boards, now: time.Now}
+// New returns the page.
+func New(log *applog.Store, companies *search.Store, jobs *joblist.Store, runs *health.Store) *Server {
+	return &Server{log: log, companies: companies, jobs: jobs, health: runs, now: time.Now}
 }
 
 // Serve is the web command. It runs until you stop it.
@@ -300,32 +299,15 @@ func (web *Server) saveFlag(r *http.Request) error {
 	return web.log.Flag(r.Context(), id, note)
 }
 
+// find adds new jobs from the stored ones. The fetch command downloads them.
 func (web *Server) find(w http.ResponseWriter, r *http.Request) {
-	found, err := web.companies.Boards(r.Context())
+	jobs, err := web.jobs.Open(r.Context())
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		web.finish(w, r, "", err)
 		return
 	}
-	boards := slices.Concat(web.boards, found)
-	var all []vacancy.Job
-	var errs []error
-	err = web.health.Record(r.Context(), health.Jobs, func() (health.Result, error) {
-		all, errs = board.FetchAll(web.client, boards)
-		return health.Result{Found: len(all), Failed: len(errs)}, nil
-	})
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	for _, err := range errs {
-		fmt.Fprintln(os.Stderr, "skipped", err)
-	}
-	added, err := web.addJobs(r.Context(), vacancy.Fitting(all))
-	message := fmt.Sprintf("%d new jobs added under \"to apply\".", added)
-	if len(errs) > 0 {
-		message += fmt.Sprintf(" %d of %d boards could not be read: see the terminal.", len(errs), len(boards))
-	}
-	web.finish(w, r, message, err)
+	added, err := web.addJobs(r.Context(), vacancy.Fitting(jobs))
+	web.finish(w, r, fmt.Sprintf("%d new jobs added under \"to apply\".", added), err)
 }
 
 func (web *Server) addJobs(ctx context.Context, jobs []vacancy.Job) (added int, err error) {

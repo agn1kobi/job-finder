@@ -17,7 +17,7 @@ var checks = []struct {
 	canShrink bool // finding much less than last time is normal
 }{
 	{Sync, "Email", day, true}, // most of the time there is little new
-	{Jobs, "Jobs", 2 * day, false},
+	{Fetch, "Jobs", 2 * day, false},
 	{Register, "Sponsor register", 31 * day, false},
 }
 
