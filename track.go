@@ -14,15 +14,17 @@ const applicationSearch = `-in:sent -from:jobalerts-noreply@linkedin.com {applic
 // trackMail is the mail command: read Gmail, work out what each email means,
 // and show what would change in the log. Only save writes it.
 func trackMail(since time.Time, save bool) error {
-	log, err := OpenLog(logPath)
-	if err != nil {
-		return err
-	}
 	client, err := SignIn(context.Background())
 	if err != nil {
 		return err
 	}
 	emails, err := FetchEmails(client, gmailURL, "after:"+since.Format("2006/01/02")+" "+applicationSearch)
+	if err != nil {
+		return err
+	}
+	// Open the log only now: signing in and reading email is slow, and saving
+	// an older copy would undo what you clicked on the page in the meantime.
+	log, err := OpenLog(logPath)
 	if err != nil {
 		return err
 	}

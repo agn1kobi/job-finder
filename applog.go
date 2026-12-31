@@ -64,7 +64,8 @@ func OpenLog(path string) (*LogFile, error) {
 }
 
 // Save writes the log. It writes a new file first and then swaps it in,
-// so a crash halfway never leaves a broken log. The old one stays as .bak.
+// so a crash halfway never leaves a broken or missing log. The previous one is
+// copied to .bak.
 func (log *LogFile) Save(path string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
@@ -91,10 +92,20 @@ func (log *LogFile) Save(path string) error {
 	if err := file.Close(); err != nil {
 		return err
 	}
-	if err := os.Rename(path, path+".bak"); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	// Copy, not rename: after a rename there would be no log for a moment, and
+	// a missing log counts as an empty one.
+	if err := copyFile(path, path+".bak"); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	return os.Rename(path+".new", path)
+}
+
+func copyFile(from, to string) error {
+	content, err := os.ReadFile(from)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(to, content, 0o600)
 }
 
 // Entries returns the part of each row that IsSeen needs.

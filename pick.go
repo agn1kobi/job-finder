@@ -24,6 +24,23 @@ func PickJobs(jobs []Job, log []LogEntry, limit int) []Job {
 	return picked[:min(limit, len(picked))]
 }
 
+// PickMixed is PickJobs with room for jobs without a date. Those come from
+// companies' own pages and sort last, so without this they would never show.
+// They get a third of the list, or more when there are few others.
+func PickMixed(jobs []Job, log []LogEntry, limit int) []Job {
+	var dated, undated []Job
+	for _, job := range PickJobs(jobs, log, len(jobs)) {
+		if job.PostedOn.IsZero() {
+			undated = append(undated, job)
+		} else {
+			dated = append(dated, job)
+		}
+	}
+	room := min(limit/3, len(undated))
+	dated = dated[:min(limit-room, len(dated))]
+	return append(dated, undated[:min(limit-len(dated), len(undated))]...)
+}
+
 // CompanyJobs is a company and how many open jobs it has.
 type CompanyJobs struct {
 	Sponsor  Sponsor

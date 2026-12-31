@@ -47,3 +47,51 @@ func TestOpenLogWithoutFile(t *testing.T) {
 		t.Errorf("got %v and %v, want an empty log", log, err)
 	}
 }
+
+// A crash can happen at any moment, so the log must exist at every moment.
+func TestLogIsNeverMissingDuringSave(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "log.csv")
+	log := &LogFile{Columns: logColumns, Rows: []Row{{"company": "Example"}}}
+	if err := log.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	saved := make(chan error, 1)
+	go func() {
+		for range 500 {
+			if err := log.Save(path); err != nil {
+				saved <- err
+				return
+			}
+		}
+		saved <- nil
+	}()
+	for {
+		select {
+		case err := <-saved:
+			if err != nil {
+				t.Fatal(err)
+			}
+			return
+		default:
+			if again, err := OpenLog(path); err != nil || len(again.Rows) != 1 {
+				t.Fatalf("during a save: got %v and %v, want the one row", again, err)
+			}
+		}
+	}
+}
+
+func TestSaveKeepsThePreviousLog(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "log.csv")
+	for _, company := range []string{"First", "Second"} {
+		log := &LogFile{Columns: logColumns, Rows: []Row{{"company": company}}}
+		if err := log.Save(path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for file, want := range map[string]string{path: "Second", path + ".bak": "First"} {
+		log, err := OpenLog(file)
+		if err != nil || len(log.Rows) != 1 || log.Rows[0]["company"] != want {
+			t.Errorf("%s: got %v and %v, want %s", file, log, err, want)
+		}
+	}
+}
