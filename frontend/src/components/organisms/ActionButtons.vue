@@ -54,6 +54,12 @@ const backup = () =>
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+.buttons button {
+  border-color: var(--on-band);
+  background: var(--on-band);
+  color: #fff;
+  font-weight: 600;
+}
 .message {
   flex-basis: 100%;
   margin: 0;

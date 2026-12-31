@@ -5,8 +5,8 @@
 <style scoped>
 h1 {
   margin: 0 0 1rem;
-  font: 600 1.05rem/1.2 var(--mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 1.6rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
 }
 </style>

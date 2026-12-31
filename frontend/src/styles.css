@@ -1,16 +1,20 @@
+/* Looks like a Dutch train timetable: a yellow bar, navy, and dates that stand out like departure times. */
 :root {
   color-scheme: light dark;
-  --background: light-dark(#f1efe9, #131312);
-  --panel: light-dark(#fbfaf7, #1b1b19);
-  --ink: light-dark(#1c1b19, #e9e5dc);
-  --muted: light-dark(#645f56, #a09a8e);
-  --line: light-dark(#d6d1c5, #35332e);
-  --accent: light-dark(#9a4a06, #f5a524);
-  --on-accent: light-dark(#ffffff, #1b1b19);
-  --good: light-dark(#23733b, #5fc27e);
-  --bad: light-dark(#b3261e, #ff8a7d);
-  --busy: light-dark(#1d5fa8, #7fb4ee);
-  --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+  --band: #ffc917;
+  --on-band: #0a1a4f;
+  --background: light-dark(#eef2f9, #080f2e);
+  --panel: light-dark(#ffffff, #101a45);
+  --head: light-dark(#0a1a4f, #1c2a66);
+  --on-head: #ffffff;
+  --ink: light-dark(#0b1533, #eef1fb);
+  --muted: light-dark(#55608a, #a8b2da);
+  --line: light-dark(#d3daea, #26346f);
+  --accent: light-dark(#0a4bb8, #ffd34d);
+  --on-accent: light-dark(#ffffff, #0a1a4f);
+  --good: light-dark(#0a7a3d, #58d68d);
+  --bad: light-dark(#c4122f, #ff8b96);
+  --busy: light-dark(#0a4bb8, #7db4ff);
 }
 
 * {
@@ -22,8 +26,11 @@ body {
   background: var(--background);
   color: var(--ink);
   font:
-    15px/1.45 system-ui,
+    15px/1.45 'Helvetica Neue',
+    Helvetica,
+    Arial,
     sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 a {

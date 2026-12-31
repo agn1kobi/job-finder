@@ -16,27 +16,27 @@ defineProps<{ proposals: number }>()
 nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.2rem;
+  gap: 0.25rem;
 }
 a {
-  color: var(--muted);
+  padding: 0.35rem 0.8rem;
+  border-radius: 4px;
+  color: var(--on-band);
+  font-weight: 600;
   text-decoration: none;
 }
-a:hover,
-a[aria-current] {
-  color: var(--ink);
+a:hover {
+  text-decoration: underline;
 }
 a[aria-current] {
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.4em;
+  background: var(--on-band);
+  color: var(--band);
 }
 strong {
   padding: 0 0.45em;
   border-radius: 1em;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: 700 0.8rem var(--mono);
+  background: var(--bad);
+  color: var(--panel);
+  font-size: 0.8rem;
 }
 </style>

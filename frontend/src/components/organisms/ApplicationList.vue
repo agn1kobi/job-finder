@@ -78,12 +78,13 @@ table {
   border-collapse: collapse;
   background: var(--panel);
 }
+thead {
+  background: var(--head);
+}
 th {
-  padding: 0.5rem;
-  color: var(--muted);
-  font: 600 0.75rem var(--mono);
-  letter-spacing: 0.05em;
+  padding: 0.6rem 0.5rem;
+  color: var(--on-head);
+  font-weight: 600;
   text-align: left;
-  text-transform: uppercase;
 }
 </style>

@@ -21,12 +21,11 @@ defineEmits<{ choose: [name: string] }>()
 nav {
   display: flex;
   flex-wrap: wrap;
-  border-bottom: 1px solid var(--line);
 }
 button {
-  padding: 0.5rem 0.8rem;
+  padding: 0.5rem 0.9rem;
   border: 0;
-  border-bottom: 3px solid transparent;
+  border-radius: 4px 4px 0 0;
   background: none;
   color: var(--muted);
   font: inherit;
@@ -36,12 +35,12 @@ button:hover {
   color: var(--ink);
 }
 button[aria-current] {
-  border-bottom-color: var(--accent);
-  color: var(--ink);
+  background: var(--head);
+  color: var(--on-head);
   font-weight: 600;
 }
 .count {
-  color: var(--muted);
-  font: 0.8rem var(--mono);
+  font-size: 0.8rem;
+  opacity: 0.8;
 }
 </style>

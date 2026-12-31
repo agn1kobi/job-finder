@@ -23,17 +23,17 @@ function turn() {
 
 <style scoped>
 th {
-  padding: 0.5rem;
+  padding: 0.6rem 0.5rem;
   text-align: left;
 }
 button {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--muted);
-  font: 600 0.75rem var(--mono);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  text-transform: capitalize;
+  color: var(--on-head);
+  font: inherit;
+  font-weight: 600;
   cursor: pointer;
 }
 </style>
