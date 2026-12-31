@@ -122,7 +122,7 @@ func askForToken(ctx context.Context, config *oauth2.Config) (*oauth2.Token, err
 		}
 		result := answer{code: query.Get("code")}
 		if result.code == "" {
-			result.err = fmt.Errorf("Google did not allow it: %s", query.Get("error"))
+			result.err = fmt.Errorf("sign-in refused by Google: %s", query.Get("error"))
 		}
 		fmt.Fprintln(w, "Done. You can close this tab and go back to the terminal.")
 		select {
