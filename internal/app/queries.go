@@ -70,7 +70,7 @@ func (a *App) itemOf(row *applog.Application) Item {
 	days := applog.DaysWaiting(row, a.Now())
 	return Item{
 		Row: row, Next: row.NextStages(),
-		Days: days, Long: days >= LongWait, Link: link.FindString(row.Note),
+		Days: days, Long: row.Stage == applog.Applied && days >= LongWait, Link: link.FindString(row.Note),
 	}
 }
 

@@ -17,6 +17,8 @@ func TestDaysWaiting(t *testing.T) {
 		{"two days", &Application{Stage: Applied, DateApplied: "2026-12-28"}, 2},
 		{"today", &Application{Stage: Applied, DateApplied: "2026-12-30"}, 0},
 		{"no date", &Application{Stage: Applied}, -1},
+		{"in progress, since the last news", &Application{Stage: InProgress, StageAt: "2026-12-25T15:00:00Z", DateApplied: "2026-12-01"}, 5},
+		{"in progress, without the date of the news", &Application{Stage: InProgress, DateApplied: "2026-12-20"}, 10},
 		{"has an answer", &Application{Stage: Rejected, DateApplied: "2026-12-28"}, -1},
 	}
 	for _, tt := range tests {

@@ -1,6 +1,7 @@
 package applog
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"time"
@@ -50,13 +51,23 @@ func (row *Application) MoveTo(stage Stage, now time.Time) error {
 }
 
 func DaysWaiting(row *Application, today time.Time) int {
-	applied, err := time.Parse(time.DateOnly, row.DateApplied)
-	if err != nil || row.Stage != Applied {
+	since, err := time.Parse(time.DateOnly, waitingSince(row))
+	if err != nil {
 		return -1
 	}
 	// In UTC, because a change to summer time makes a day too short.
 	date, _ := time.Parse(time.DateOnly, today.Format(time.DateOnly))
-	return int(date.Sub(applied).Hours() / 24)
+	return int(date.Sub(since).Hours() / 24)
+}
+
+func waitingSince(row *Application) string {
+	switch row.Stage {
+	case Applied:
+		return row.DateApplied
+	case InProgress:
+		return cmp.Or(dayOf(row.StageAt), row.DateApplied)
+	}
+	return ""
 }
 
 func stageOf(result mail.Result) Stage {
