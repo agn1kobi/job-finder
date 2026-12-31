@@ -31,11 +31,35 @@ func (log *Log) ApplicationOf(update mail.Update) (row *Application, unsure bool
 	if row := only(fits); row != nil {
 		return row, false
 	}
-	alike := func(row *Application) bool { return resembles(row.Role, update.Role) }
-	if slices.ContainsFunc(atCompany, alike) || slices.ContainsFunc(elsewhere, sameTitle) {
+	if !appliedAgain(atCompany, update) && couldBeAnother(atCompany, elsewhere, update) {
 		return nil, true
 	}
 	return only(withoutRole(atCompany)), false
+}
+
+func couldBeAnother(atCompany, elsewhere []*Application, update mail.Update) bool {
+	return slices.ContainsFunc(atCompany, func(row *Application) bool { return resembles(row.Role, update.Role) }) ||
+		slices.ContainsFunc(elsewhere, func(row *Application) bool { return containsTitle(row.Role, update.Role) })
+}
+
+// A confirmation after a rejection is about another application, when all with such a title are over.
+func appliedAgain(atCompany []*Application, update mail.Update) bool {
+	found := false
+	for _, row := range atCompany {
+		if !resembles(row.Role, update.Role) {
+			continue
+		}
+		if !row.isOverBefore(update) {
+			return false
+		}
+		found = true
+	}
+	return found
+}
+
+func (row *Application) isOverBefore(update mail.Update) bool {
+	return update.Result == mail.Waiting && (row.Stage == Rejected || row.Stage == Closed) &&
+		row.StageAt != "" && dayOf(exactly(update.Email.Date)) > dayOf(row.StageAt)
 }
 
 // You can apply somewhere without writing down the role. The email tells it later,
