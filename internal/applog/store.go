@@ -73,7 +73,12 @@ func load(ctx context.Context, db querier) (*Log, error) {
 	return &Log{Applications: apps}, err
 }
 
-func save(ctx context.Context, tx pgx.Tx, app *Application) error {
+func save(ctx context.Context, tx pgx.Tx, app *Application) (err error) {
+	if app.CompanyID == "" {
+		if app.CompanyID, err = companyNamed(ctx, tx, app.Company); err != nil {
+			return err
+		}
+	}
 	args := pgx.NamedArgs{
 		"id": app.ID, "company": app.Company, "role": app.Role, "company_id": app.CompanyID, "job_id": app.JobID, "first_shown": app.FirstShown,
 		"stage": app.Stage, "stage_at": app.StageAt, "date_applied": app.DateApplied, "note": app.Note,
@@ -85,7 +90,7 @@ func save(ctx context.Context, tx pgx.Tx, app *Application) error {
 				nullif(@stage_at, '')::timestamptz, nullif(@date_applied, '')::date, @note)
 			RETURNING id`, args).Scan(&app.ID)
 	}
-	_, err := tx.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		UPDATE applications SET company = @company, role = @role, company_id = nullif(@company_id, '')::uuid, job_id = nullif(@job_id, '')::uuid,
 			first_shown = nullif(@first_shown, '')::date, stage = @stage, stage_at = nullif(@stage_at, '')::timestamptz,
 			date_applied = nullif(@date_applied, '')::date, note = @note
