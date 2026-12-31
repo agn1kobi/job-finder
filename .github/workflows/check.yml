@@ -28,11 +28,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
+          fetch-depth: 0 # a stack is merged as many commits at once
       - name: Run changed.sh
         id: changed
+        env:
+          # After a merge: main before it. On a pull request: the branch it goes to.
+          BEFORE: ${{ github.event.before || 'HEAD^1' }}
         run: |
-          ./scripts/changed.sh > changed.txt
+          ./scripts/changed.sh "$BEFORE" > changed.txt
           cat changed.txt
           cat changed.txt >> "$GITHUB_OUTPUT"
 

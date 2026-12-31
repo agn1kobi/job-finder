@@ -1,8 +1,7 @@
 #!/bin/sh
-# Says which kinds of files the last commit changed, so that GitHub only checks those.
-# On a pull request, the last commit is GitHub's merge of the whole branch into main.
+# Says which kinds of files changed since a commit, so that GitHub only checks those.
 set -eu
-files=$(git diff --name-only HEAD^1 HEAD)
+files=$(git diff --name-only "$1" HEAD)
 
 changed() {
 	if echo "$files" | grep -qE "$2"; then echo "$1=true"; else echo "$1=false"; fi
