@@ -13,6 +13,7 @@ import (
 	"net/mail"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,8 +22,6 @@ import (
 	"github.com/PuerkitoBio/goquery"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/endpoints"
-
-	"github.com/agn1kobi/job-finder/internal/webpage"
 )
 
 // GmailURL is the address of the Gmail API, for FetchEmails.
@@ -161,6 +160,10 @@ func saveToken(path string, token *oauth2.Token) error {
 	return os.WriteFile(path, content, 0o600) // only you can read it
 }
 
+// Google allows 6,000 units a minute for each user, and one full email costs
+// 60. That is 100 emails a minute, so stay a little below it.
+const emailsPerMinute = 90
+
 // FetchEmails reads every message that matches a Gmail search. The address is
 // a parameter so that a test can use its own server.
 func FetchEmails(client *http.Client, address, search string) ([]Email, error) {
@@ -168,6 +171,22 @@ func FetchEmails(client *http.Client, address, search string) ([]Email, error) {
 	if err != nil {
 		return nil, err
 	}
+	var emails []Email
+	for batch := range slices.Chunk(ids, emailsPerMinute) {
+		if len(emails) > 0 {
+			fmt.Fprintf(os.Stderr, "%d of %d emails read. Waiting a minute, because Google limits how fast we can read.\n", len(emails), len(ids))
+			time.Sleep(time.Minute)
+		}
+		read, err := fetchBatch(client, address, batch)
+		if err != nil {
+			return nil, err
+		}
+		emails = append(emails, read...)
+	}
+	return emails, nil
+}
+
+func fetchBatch(client *http.Client, address string, ids []string) ([]Email, error) {
 	var (
 		wait   sync.WaitGroup
 		slots  = make(chan struct{}, 10) // at most 10 downloads at once
@@ -182,7 +201,12 @@ func FetchEmails(client *http.Client, address, search string) ([]Email, error) {
 		})
 	}
 	wait.Wait()
-	return emails, errors.Join(errs...)
+	for _, err := range errs {
+		if err != nil {
+			return nil, err // one is enough: they mostly fail for the same reason
+		}
+	}
+	return emails, nil
 }
 
 // searchEmails collects the ids page by page.
@@ -211,13 +235,65 @@ func searchEmails(client *http.Client, address, search string) ([]string, error)
 	}
 }
 
+// refusal is an answer from Gmail that is not 200 OK, with Google's reason.
+type refusal struct {
+	status  int
+	reason  string
+	message string
+}
+
+func (r *refusal) Error() string {
+	return fmt.Sprintf("Gmail answered %d %s: %s", r.status, r.reason, r.message)
+}
+
+// tooFast is true when the same question works later. Google uses 403 for this
+// too, and also for real refusals, so the status alone is not enough.
+func (r *refusal) tooFast() bool {
+	return r.status == http.StatusTooManyRequests || r.reason == "rateLimitExceeded" || r.reason == "userRateLimitExceeded"
+}
+
+// getJSON asks Gmail, and asks again later when we went too fast. The waits
+// together are longer than the minute that the limit counts over.
 func getJSON(client *http.Client, address string, into any) error {
-	body, err := webpage.Open(client, address)
+	const tries, pause = 4, 30 * time.Second
+	for try := 1; ; try++ {
+		err := askOnce(client, address, into)
+		var refused *refusal
+		if !errors.As(err, &refused) || !refused.tooFast() || try == tries {
+			return err
+		}
+		time.Sleep(pause)
+	}
+}
+
+func askOnce(client *http.Client, address string, into any) error {
+	response, err := client.Get(address)
 	if err != nil {
 		return err
 	}
-	defer body.Close()
-	return json.NewDecoder(body).Decode(into)
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return readRefusal(response)
+	}
+	return json.NewDecoder(response.Body).Decode(into)
+}
+
+func readRefusal(response *http.Response) error {
+	var body struct {
+		Error struct {
+			Message string
+			Errors  []struct{ Reason string }
+		}
+	}
+	refused := &refusal{status: response.StatusCode, message: "no reason given"}
+	if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
+		return refused // not JSON, so the status is all we know
+	}
+	refused.message = body.Error.Message
+	if len(body.Error.Errors) > 0 {
+		refused.reason = body.Error.Errors[0].Reason
+	}
+	return refused
 }
 
 // part is a piece of an email. An email with a text and an HTML version has

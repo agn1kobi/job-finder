@@ -46,7 +46,7 @@ Start at `cmd/job-finder/main.go`: it reads the command and calls one of these p
 | `webpage` | Reads pages from the internet | |
 | `board` | Reads the jobs on job sites and careers pages | `vacancy`, `webpage` |
 | `search` | Downloads the register and finds the jobs pages of sponsors | `board` |
-| `mail` | Reads Gmail and works out what each email means | `vacancy`, `webpage` |
+| `mail` | Reads Gmail and works out what each email means | `vacancy` |
 | `applog` | The application log: what you saw, applied to, and the result | `vacancy`, `mail` |
 | `web` | The page in the browser | `applog`, `board`, `search` |
 | `fakeweb` | Answers web requests in tests | |
@@ -123,3 +123,5 @@ While the Google project is in testing, the sign-in ends after 7 days. The app t
 
 In `internal/`, `mail/gmail.go` signs in and downloads, `mail/mail.go` works out what an email means, and `applog/track.go`
 puts the result in the log. Emails that name no role or company are listed for you to check.
+
+Google limits how many emails an app can read each minute, so `mail` pauses when there are many.
