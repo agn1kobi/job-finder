@@ -9,7 +9,7 @@ to the final answer.
 | Step | What it does | Command |
 | --- | --- | --- |
 | 1. Sponsors | Goes through the IND register of recognised sponsors and looks for their jobs pages | `register`, `search` |
-| 2. Roles | Keeps the jobs with a role I want | `jobs` |
+| 2. Roles | Downloads the jobs and keeps those with a role I want | `fetch`, `jobs` |
 | 3. Apply | Links to jobs I have not applied to. I apply on the company's site and click Applied, so I never apply twice | `jobs`, `web` |
 | 4. Follow up | Reads my email to keep the status of each application up to date. Check what it found before you add `-save` | `mail` |
 | 5. Overview | Shows my applications, to sort them and change their status | `web` |
@@ -28,6 +28,7 @@ docker compose up -d --wait
 
 ```
 go run ./cmd/job-finder web              # open your applications as a page in the browser
+go run ./cmd/job-finder fetch            # download the jobs of all companies, takes a minute
 go run ./cmd/job-finder jobs             # show 15 new jobs
 go run ./cmd/job-finder jobs -n 5 -save  # show 5 and add them to the log, so they never come back
 go run ./cmd/job-finder register         # store the companies on the sponsor register
@@ -51,12 +52,13 @@ Start at `cmd/job-finder/main.go`: it reads the command and calls one of these p
 | `webpage` | Reads pages from the internet | |
 | `board` | Reads the jobs on job sites and careers pages | `vacancy`, `webpage` |
 | `search` | Downloads the register and finds the jobs pages of sponsors | `board` |
+| `joblist` | Keeps the jobs of all boards in the database | `board` |
 | `mail` | Downloads from Gmail and works out what each email means | `vacancy` |
 | `database` | Connects to Postgres and makes the tables | |
 | `health` | Remembers how each download went, and says when data is old | |
 | `inbox` | Keeps a copy of your email in the database | `mail` |
 | `applog` | Your applications: what you saw, applied to, and the result | `vacancy`, `mail` |
-| `web` | The page in the browser | `applog`, `board`, `search`, `health` |
+| `web` | The page in the browser | `applog`, `search`, `joblist`, `health` |
 | `fakeweb`, `testdb` | A small web and an empty database for tests | |
 
 Run every command from the top folder of the project, because the paths to `data/` and
@@ -75,7 +77,7 @@ what to do next.
 
 `go run ./cmd/job-finder web` prints an address to open, and only this computer can reach it. You can filter
 and sort your applications, open a job, and change its status with a button. "Find new jobs"
-does the same as `jobs -save`. Every button saves to the log straight away.
+does the same as `jobs -save`, from the jobs that `fetch` stored. Every button saves to the log straight away.
 
 The line at the top says how old your data is. It turns red when a download failed, when the data
 is too old, or when it found much less than the time before. `internal/health/health.go` has the limits.
@@ -90,7 +92,7 @@ answers the browser, and `web/web.html` is the page. You can click while another
 
 `register` stores the list of sponsors, and `search` looks for their jobs pages. Each search goes
 on where the last one stopped, technical company names first. The results are in
-the `companies` table, and `jobs` and the page use them straight away.
+the `companies` table, and the next `fetch` reads them.
 
 For each company, `search.go` guesses the web address from the name, follows links such as
 "Vacatures" and "Careers", and looks for a job site it can read (`board.go` and `feeds.go`).
@@ -114,7 +116,9 @@ docker compose exec database psql -U job-finder -c "UPDATE companies SET checked
 ## How a job gets on the list
 
 1. `boards.csv` names the companies and their job boards. Add a line to follow another company.
-2. `internal/board` reads all boards at the same time and turns each format into the same `Job`.
+2. `fetch` reads all boards at the same time (`internal/board`) and stores the jobs
+   (`internal/joblist`). A job closes when it is gone from its board. When a board cannot be
+   read, its jobs stay for a week. `fetch -every 24h` keeps running and does this every day.
 3. `vacancy/place.go` drops jobs outside the Netherlands and jobs that are not technical.
 4. `applog/pick.go` drops jobs that are in the log or whose level does not fit, and sorts the rest.
 
@@ -135,7 +139,7 @@ A button you click on the page still wins over older emails.
 
 ## Where your data is kept
 
-Your applications, the companies and your email are in the database. `internal/database/migrations`
+Your applications, the companies, their jobs and your email are in the database. `internal/database/migrations`
 has the tables. Two things stay in files: `boards.csv` has the boards you chose yourself, and
 `data/` has the Gmail sign-in. Git ignores `data/`.
 

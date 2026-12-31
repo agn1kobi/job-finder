@@ -16,12 +16,14 @@ import (
 	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/database"
 	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/web"
 )
 
 const usage = `Usage: job-finder <command>
 
+  fetch [-every 24h]     download the jobs of all companies; -every keeps it running
   jobs [-n 15] [-save]   show new jobs, newest first; -save adds them to the log
   sync [-since 2026-11-10] [-every 1h]
                          store new emails in the database; -every keeps it running
@@ -59,16 +61,24 @@ func run(args []string) error {
 	command, rest := args[0], args[1:]
 	flags := flag.NewFlagSet(command, flag.ExitOnError)
 	switch command {
+	case "fetch":
+		every := flags.Duration("every", 0, "download again after this time, such as 24h")
+		flags.Parse(rest)
+		return repeat(*every, func() error {
+			return withDatabase(ctx, func(pool *pgxpool.Pool) error { return fetchJobs(ctx, client, pool) })
+		})
 	case "jobs":
 		limit := flags.Int("n", 15, "how many jobs to show")
 		save := flags.Bool("save", false, "add the jobs to the log")
 		flags.Parse(rest)
-		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return showJobs(ctx, client, pool, *limit, *save) })
+		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return showJobs(ctx, pool, *limit, *save) })
 	case "sync":
 		since := dayFlag(flags, firstEmail)
 		every := flags.Duration("every", 0, "look again after this time, such as 1h")
 		flags.Parse(rest)
-		return syncMail(ctx, *since, *every)
+		return repeat(*every, func() error {
+			return withDatabase(ctx, func(pool *pgxpool.Pool) error { return download(ctx, pool, *since) })
+		})
 	case "mail":
 		since := dayFlag(flags, time.Now().AddDate(0, -1, 0).Format(time.DateOnly))
 		save := flags.Bool("save", false, "write the results to the log")
@@ -77,7 +87,7 @@ func run(args []string) error {
 	case "web":
 		port := flags.Int("port", 8080, "port on this computer")
 		flags.Parse(rest)
-		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return openPage(client, pool, *port) })
+		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return openPage(pool, *port) })
 	case "search":
 		limit := flags.Int("n", 500, "how many companies to check")
 		flags.Parse(rest)
@@ -104,13 +114,23 @@ func withDatabase(ctx context.Context, command func(*pgxpool.Pool) error) error 
 	return command(pool)
 }
 
-// openPage is the web command.
-func openPage(client *http.Client, pool *pgxpool.Pool, port int) error {
-	boards, err := board.ReadList(boardsPath)
-	if err != nil {
-		return err
+// repeat runs a command once, or keeps running it with a pause of every.
+func repeat(every time.Duration, command func() error) error {
+	for {
+		err := command()
+		if every == 0 {
+			return err
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "job-finder:", err) // the next round may work again
+		}
+		time.Sleep(every)
 	}
-	return web.New(client, applog.NewStore(pool), search.NewStore(pool), health.NewStore(pool), boards).Serve(port)
+}
+
+// openPage is the web command.
+func openPage(pool *pgxpool.Pool, port int) error {
+	return web.New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool)).Serve(port)
 }
 
 // searchSponsors is the search command.

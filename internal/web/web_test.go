@@ -12,8 +12,8 @@ import (
 
 	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/board"
-	"github.com/agn1kobi/job-finder/internal/fakeweb"
 	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/mail"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/testdb"
@@ -23,7 +23,7 @@ import (
 func testWeb(t *testing.T) *Server {
 	t.Helper()
 	pool := testdb.New(t)
-	web := New(http.DefaultClient, applog.NewStore(pool), search.NewStore(pool), health.NewStore(pool), nil)
+	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
 	web.now = func() time.Time { return time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC) }
 	add(t, web,
 		&applog.Application{Company: "Alpha", Role: "Developer", KvK: "11111111", Status: "to apply", Note: "https://example.com/1"},
@@ -192,7 +192,7 @@ func TestOtherWebsitesAreRefused(t *testing.T) {
 func TestFlag(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
-	web := New(http.DefaultClient, applog.NewStore(pool), search.NewStore(pool), health.NewStore(pool), nil)
+	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
 	add(t, web, &applog.Application{Company: "Delta", Status: "applied", Result: "rejected"})
 
 	send(web, "/flag", idForm("1", "note", " this was a confirmation "))
@@ -211,21 +211,14 @@ func TestFlag(t *testing.T) {
 }
 
 func TestFindAddsNewJobsOnce(t *testing.T) {
-	answer := fakeweb.Func(func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte(`{"jobs": [{"title": "Backend Engineer", "absolute_url": "https://example.com/2",
-			"location": {"name": "Utrecht"}, "first_published": "2026-12-05T03:57:35Z"}]}`))
-	})
-
 	web := testWeb(t)
-	web.client = &http.Client{Transport: answer}
-	web.boards = []board.Board{{Sponsor: vacancy.Sponsor{Name: "New Company", KvK: "1"}, Kind: "greenhouse", Slug: "new"}}
+	job := vacancy.Job{Company: "New Company", KvK: "1", Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/2"}
+	if err := web.jobs.Save(context.Background(), []board.Result{{Jobs: []vacancy.Job{job}}}); err != nil {
+		t.Fatal(err)
+	}
 	send(web, "/find", url.Values{})
 	send(web, "/find", url.Values{})
 	log := load(t, web)
-	web.now = time.Now // the runs have the real time
-	if page := send(web, "/", nil).Body.String(); !strings.Contains(page, "<span>Jobs: just updated</span>") {
-		t.Error("the page does not say that the jobs are fresh")
-	}
 	if len(log.Applications) != 6 {
 		t.Fatalf("got %d applications, want 6", len(log.Applications))
 	}
@@ -236,7 +229,7 @@ func TestFindAddsNewJobsOnce(t *testing.T) {
 
 func TestPageWarnsWhenTheWebsiteIsAGuess(t *testing.T) {
 	pool := testdb.New(t)
-	web := New(http.DefaultClient, applog.NewStore(pool), search.NewStore(pool), health.NewStore(pool), nil)
+	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
 	add(t, web,
 		&applog.Application{Company: "Alpha", KvK: "11111111", Status: "to apply"},
 		&applog.Application{Company: "Beta", KvK: "22222222", Status: "to apply"})
@@ -248,5 +241,18 @@ func TestPageWarnsWhenTheWebsiteIsAGuess(t *testing.T) {
 	page := send(web, "/", nil).Body.String()
 	if !strings.Contains(page, "https://alpha.example") || strings.Contains(page, "https://beta.example") {
 		t.Error("only Alpha needs a check: Beta shows its KvK number")
+	}
+}
+
+func TestPageSaysHowOldTheDataIs(t *testing.T) {
+	web := testWeb(t)
+	web.now = time.Now // the runs have the real time
+	err := web.health.Record(context.Background(), health.Fetch, func() (health.Result, error) { return health.Result{Found: 1}, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := send(web, "/", nil).Body.String()
+	if !strings.Contains(page, "<span>Jobs: just updated</span>") || !strings.Contains(page, `<span class="late">Email: never downloaded`) {
+		t.Error("the page must say that the jobs are fresh and the email is not")
 	}
 }

@@ -171,30 +171,27 @@ func Fetch(client *http.Client, board Board) ([]vacancy.Job, error) {
 
 const boardsAtOnce = 50
 
+// Result is what reading one board gave: its jobs, or an error.
+type Result struct {
+	Board Board
+	Jobs  []vacancy.Job
+	Err   error
+}
+
 // FetchAll reads many boards at the same time. One broken board does not
-// stop the others: its error is returned next to the jobs that did load.
-func FetchAll(client *http.Client, boards []Board) ([]vacancy.Job, []error) {
-	var (
-		wait  sync.WaitGroup
-		slots = make(chan struct{}, boardsAtOnce)
-		lock  sync.Mutex // guards jobs and errs: many goroutines add to them
-		jobs  []vacancy.Job
-		errs  []error
-	)
-	for _, board := range boards {
+// stop the others: its result has the error.
+func FetchAll(client *http.Client, boards []Board) []Result {
+	var wait sync.WaitGroup
+	slots := make(chan struct{}, boardsAtOnce)
+	results := make([]Result, len(boards))
+	for i, board := range boards {
 		wait.Go(func() {
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			found, err := Fetch(client, board)
-			lock.Lock()
-			defer lock.Unlock()
-			if err != nil {
-				errs = append(errs, fmt.Errorf("%s: %w", board.Sponsor.Name, err))
-				return
-			}
-			jobs = append(jobs, found...)
+			jobs, err := Fetch(client, board)
+			results[i] = Result{Board: board, Jobs: jobs, Err: err}
 		})
 	}
 	wait.Wait()
-	return jobs, errs
+	return results
 }

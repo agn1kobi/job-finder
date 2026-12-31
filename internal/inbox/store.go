@@ -3,12 +3,12 @@ package inbox
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/agn1kobi/job-finder/internal/database"
 	"github.com/agn1kobi/job-finder/internal/mail"
 )
 
@@ -35,6 +35,7 @@ func (s *Store) missing(ctx context.Context, ids []string) ([]string, error) {
 }
 
 // save stores all messages or none. One that is stored already stays as it is.
+// The raw column has the original of the texts that CleanText changes.
 func (s *Store) save(ctx context.Context, messages []mail.Message) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		batch := &pgx.Batch{}
@@ -42,17 +43,11 @@ func (s *Store) save(ctx context.Context, messages []mail.Message) error {
 			batch.Queue(`
 				INSERT INTO emails (id, thread_id, sent_at, from_name, from_address, subject, body, raw)
 				VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING`,
-				m.ID, m.ThreadID, m.Email.Date, clean(m.Email.FromName), clean(m.Email.FromAddress),
-				clean(m.Email.Subject), clean(m.Email.Body), m.Raw)
+				m.ID, m.ThreadID, m.Email.Date, database.CleanText(m.Email.FromName), database.CleanText(m.Email.FromAddress),
+				database.CleanText(m.Email.Subject), database.CleanText(m.Email.Body), m.Raw)
 		}
 		return tx.SendBatch(ctx, batch).Close()
 	})
-}
-
-// clean drops what Postgres refuses in a text: zero bytes, and letters in an
-// old encoding. The raw column still has the original.
-func clean(text string) string {
-	return strings.ToValidUTF8(strings.ReplaceAll(text, "\x00", ""), "\uFFFD")
 }
 
 // AboutApplications returns the emails since a day that could be about an
