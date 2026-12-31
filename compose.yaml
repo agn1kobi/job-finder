@@ -1,7 +1,10 @@
 # The database on your own computer. Start it with: docker compose up -d --wait
 services:
   database:
-    image: postgres:19-alpine
+    # A new major version cannot read the data of the old one, and then the
+    # database does not start. To upgrade: make a backup, see the README, and
+    # restore it into the new version.
+    image: postgres:18-alpine
     environment:
       POSTGRES_USER: job-finder
       POSTGRES_PASSWORD: job-finder # fine here: only this computer can connect

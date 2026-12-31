@@ -21,3 +21,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore: # these need a backup and a restore, so never by accident
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
