@@ -1,0 +1,10 @@
+[Unit]
+Description=Job finder: back up the database
+
+[Timer]
+OnCalendar=*-*-* 09:00
+# Do it as soon as possible when the computer was off at that time.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

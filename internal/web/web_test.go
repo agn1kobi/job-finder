@@ -252,7 +252,7 @@ func TestPageSaysHowOldTheDataIs(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := send(web, "/", nil).Body.String()
-	if !strings.Contains(page, "<span>Jobs: just updated</span>") || !strings.Contains(page, `<span class="late">Email: never downloaded`) {
+	if !strings.Contains(page, "<span>Jobs: just updated</span>") || !strings.Contains(page, `<span class="late">Email: never`) {
 		t.Error("the page must say that the jobs are fresh and the email is not")
 	}
 }

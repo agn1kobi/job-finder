@@ -50,13 +50,13 @@ Run this once, and again after you change the code:
 ./automatic/install.sh
 ```
 
-From then on your computer stores new emails every hour and downloads all jobs once a day, while
-you are logged in. When it was off, it catches up after you log in. To see how it went, or to stop it:
+From then on your computer stores new emails every hour, and downloads all jobs and makes a backup
+once a day, while you are logged in. When it was off, it catches up after you log in. To see how it went, or to stop it:
 
 ```
 systemctl --user list-timers 'job-finder-*'
-journalctl --user -u job-finder-sync -u job-finder-fetch --since today
-systemctl --user disable --now job-finder-sync.timer job-finder-fetch.timer
+journalctl --user -u job-finder-sync -u job-finder-fetch -u job-finder-backup --since today
+systemctl --user disable --now job-finder-sync.timer job-finder-fetch.timer job-finder-backup.timer
 ```
 
 Google ends the sign-in after a week, as long as the app is in testing. Then the page says that the email failed,
@@ -76,6 +76,7 @@ Start at `cmd/job-finder/main.go`: it reads the command and calls one of these p
 | `mail` | Downloads from Gmail and works out what each email means | `vacancy` |
 | `database` | Connects to Postgres and makes the tables | |
 | `health` | Remembers how each download went, and says when data is old | |
+| `backup` | Copies the database to a file, and tests that it restores | |
 | `inbox` | Keeps a copy of your email in the database | `mail` |
 | `applog` | Your applications: what you saw, applied to, and the result | `vacancy`, `mail` |
 | `web` | The page in the browser | `applog`, `search`, `joblist`, `health` |
@@ -164,13 +165,24 @@ has the tables. Two things stay in files: `boards.csv` has the boards you chose 
 `data/` has the Gmail sign-in. Git ignores `data/`.
 
 The database runs on your own computer, and only your computer can reach it. It stays when you
-stop it with `docker compose down`. Adding `--volumes` deletes everything in it. To make a copy
-of everything first, and to put it back into an empty database:
+stop it with `docker compose down`. Adding `--volumes` deletes everything in it.
+
+## Backups
+
+`backup` copies the whole database to `~/.local/share/job-finder/backups`. It restores every backup
+into a temporary database first, and only keeps it when every table has the same number of rows.
+It keeps the newest of each recent day, week and month: `internal/backup/old.go` has the numbers.
+The page turns red when a backup fails or is too old.
+
+To put one back, for example on a new computer or after the database was deleted:
 
 ```
-docker compose exec -T database pg_dump -U job-finder -Fc job-finder > data/backup.dump
-docker compose exec -T database pg_restore -U job-finder -d job-finder < data/backup.dump
+docker compose up -d --wait
+go run ./cmd/job-finder restore ~/.local/share/job-finder/backups/<file>
 ```
+
+It refuses when the database still has applications. The backups are not encrypted and contain your
+email, so do not share them. They are on the same disk as the database: they do not help when you lose the computer.
 
 `sync` stores your email in the database, and downloads each one only once. `sync -every 1h`
 keeps running and looks for new ones every hour. `mail` does the same first, and then reads the

@@ -19,6 +19,7 @@ const (
 	Sync     Command = "sync"
 	Fetch    Command = "fetch"
 	Register Command = "register"
+	Backup   Command = "backup"
 )
 
 // Result is what one download gave.

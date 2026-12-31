@@ -19,6 +19,7 @@ var checks = []struct {
 	{Sync, "Email", day, true}, // most of the time there is little new
 	{Fetch, "Jobs", 2 * day, false},
 	{Register, "Sponsor register", 31 * day, false},
+	{Backup, "Backup", 2 * day, false}, // fewer rows than before means that data is gone
 }
 
 // Status is one line about the data. Bad means that you should look at it.
@@ -61,10 +62,10 @@ func problemsOf(last, worked []run, maxAge time.Duration, canShrink bool, now ti
 	return problems
 }
 
-// age says when the data was last downloaded.
+// age says when the command last worked.
 func age(worked []run, now time.Time) string {
 	if len(worked) == 0 {
-		return "never downloaded"
+		return "never"
 	}
 	switch old := now.Sub(worked[0].FinishedAt); {
 	case old < time.Hour:
