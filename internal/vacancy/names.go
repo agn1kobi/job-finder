@@ -22,10 +22,21 @@ func Words(text string) string {
 	return strings.TrimSpace(notWord.ReplaceAllString(strings.ToLower(text), " "))
 }
 
+// otherNames has companies that send email under the name of their parent.
+var otherNames = map[string]string{"relx": "elsevier"}
+
+func usualName(name string) string {
+	if usual, found := otherNames[joined(name)]; found {
+		return usual
+	}
+	return name
+}
+
 // SameCompany is true for equal names, and when one name is the start of the
 // other in whole words: "Example" and "Example Group B.V." are the same.
 // Spaces alone make no difference: an address like @examplegroup.nl has none.
 func SameCompany(a, b string) bool {
+	a, b = usualName(a), usualName(b)
 	if a, b := joined(a), joined(b); a != "" && a == b {
 		return true // before we drop "de", because @devoorbeeld.nl keeps it
 	}

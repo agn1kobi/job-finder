@@ -73,6 +73,7 @@ func (web *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", web.show)
 	mux.HandleFunc("GET /health", web.showHealth)
+	mux.HandleFunc("GET /application", web.showHistory)
 	mux.HandleFunc("POST /mark", web.mark)
 	mux.HandleFunc("POST /flag", web.flag)
 	mux.HandleFunc("POST /find", web.find)
@@ -101,6 +102,7 @@ type item struct {
 	Link    string
 	Guessed string // the website, when only its name says it is this company
 	Actions []applog.Action
+	Emails  int // how many are about this application
 }
 
 type tab struct {
@@ -155,7 +157,15 @@ func (web *Server) items(ctx context.Context) ([]item, error) {
 	if err != nil {
 		return nil, err
 	}
-	return itemsOf(log, guessed, web.now()), nil
+	emails, err := web.log.CountEmails(ctx)
+	if err != nil {
+		return nil, err
+	}
+	items := itemsOf(log, guessed, web.now())
+	for i := range items {
+		items[i].Emails = emails[items[i].Row.ID]
+	}
+	return items, nil
 }
 
 var link = regexp.MustCompile(`https?://\S+`)

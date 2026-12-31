@@ -104,6 +104,9 @@ is too old, or when it found much less than the time before. `internal/health/he
 has the limits, and http://localhost:8080/health shows more, such as
 websites that had jobs before and now have none, and emails that fit no application.
 
+Below a role is a link to its emails. `applog/emails.go` links each email to an application after
+every `sync`, by company and role, or by the conversation it is in.
+
 "This is wrong" saves a note in the `flags` table. Later, ask Claude Code to go through them.
 
 In `internal/`, `applog/status.go` holds the rules (which group a row is in, what each button changes), `web/web.go`

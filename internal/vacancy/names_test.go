@@ -5,6 +5,8 @@ import (
 )
 
 func TestSameCompany(t *testing.T) {
+	otherNames["exampleparent"] = "example"
+	defer delete(otherNames, "exampleparent")
 	tests := []struct {
 		a, b string
 		want bool
@@ -18,6 +20,8 @@ func TestSameCompany(t *testing.T) {
 		{"de Voorbeeld", "devoorbeeld", true},
 		{"Example", "Examples", false}, // only whole words count
 		{"Example One", "Example Two", false},
+		{"Example Parent B.V.", "Example", true},
+		{"Example Parent", "Other", false},
 		{"", "Example", false},
 	}
 	for _, tt := range tests {

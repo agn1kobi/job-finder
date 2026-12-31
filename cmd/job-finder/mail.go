@@ -18,6 +18,9 @@ import (
 func download(ctx context.Context, pool *pgxpool.Pool, since time.Time) error {
 	return health.NewStore(pool).Record(ctx, health.Sync, func() (health.Result, error) {
 		added, err := newEmails(ctx, inbox.NewStore(pool), since)
+		if err == nil {
+			err = linkEmails(ctx, pool)
+		}
 		return health.Result{Found: added}, err
 	})
 }
@@ -30,6 +33,15 @@ func newEmails(ctx context.Context, store *inbox.Store, since time.Time) (int, e
 	added, err := inbox.Sync(ctx, client, mail.GmailURL, store, since)
 	fmt.Printf("%s  %d new emails stored\n", time.Now().Format(time.DateTime), added)
 	return added, err
+}
+
+// linkEmails works out again which application each stored email is about.
+func linkEmails(ctx context.Context, pool *pgxpool.Pool) error {
+	emails, err := inbox.NewStore(pool).AboutApplications(ctx, time.Time{})
+	if err != nil {
+		return err
+	}
+	return applog.NewStore(pool).LinkEmails(ctx, mail.ReadUpdates(emails))
 }
 
 // trackMail is the mail command: get the new emails, work out what each one
@@ -61,8 +73,12 @@ func trackMail(ctx context.Context, pool *pgxpool.Pool, since time.Time, save bo
 		return nil
 	}
 	// Apply them again inside Update, in case something changed in between.
-	return applog.NewStore(pool).Update(ctx, func(log *applog.Log) error {
+	err = applog.NewStore(pool).Update(ctx, func(log *applog.Log) error {
 		log.Apply(updates)
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	return linkEmails(ctx, pool) // some may be about an application that is new in the log
 }
