@@ -36,11 +36,12 @@ func (s *Store) Report(ctx context.Context, now time.Time) ([]Status, error) {
 			return nil, err
 		}
 		problems := problemsOf(last, worked, check.maxAge, check.canShrink, now)
-		text := check.name + ": " + age(worked, now)
-		if len(problems) > 0 {
-			text += ". " + strings.Join(problems, ". ") + fmt.Sprintf(". Run the %s command", check.command)
+		text := check.name + ": " + strings.Join(append([]string{age(worked, now)}, problems...), ". ")
+		bad := len(worked) == 0 || len(problems) > 0
+		if bad {
+			text += fmt.Sprintf(". Run the %s command", check.command)
 		}
-		report = append(report, Status{Text: text, Bad: len(problems) > 0})
+		report = append(report, Status{Text: text, Bad: bad})
 	}
 	return report, nil
 }
@@ -50,7 +51,7 @@ func problemsOf(last, worked []run, maxAge time.Duration, canShrink bool, now ti
 	if len(last) > 0 && last[0].Problem != "" {
 		problems = append(problems, "The last try failed: "+last[0].Problem)
 	}
-	if len(worked) == 0 || now.Sub(worked[0].FinishedAt) > maxAge {
+	if len(worked) > 0 && now.Sub(worked[0].FinishedAt) > maxAge {
 		problems = append(problems, "This is too old")
 	}
 	// Less than half usually means that something broke, not that there is less.
