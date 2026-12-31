@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import * as api from '@/api/applications'
+import * as proposals from '@/api/proposals'
 import { anApplication } from '@/applications/builder'
 import ApplicationList from '@/components/organisms/ApplicationList.vue'
 
@@ -23,6 +24,7 @@ function serverHas(...rows: api.Application[]) {
 
 describe('ApplicationList', () => {
   beforeEach(() => {
+    vi.spyOn(proposals, 'getEmailNews').mockResolvedValue({ proposals: [], unmatched: [] })
     serverHas(
       anApplication({ id: '1', company: 'Old', dateApplied: '2026-11-01' }),
       anApplication({ id: '2', company: 'New', dateApplied: '2026-12-01' }),

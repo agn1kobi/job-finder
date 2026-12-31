@@ -10,11 +10,13 @@ defineEmits<{ accept: []; reject: [] }>()
 
 <template>
   <article>
-    <h2>{{ proposal.company }}: {{ proposal.role || '(no role)' }}</h2>
-    <p v-if="!proposal.before">
-      Add this application, which is not in your list yet: <StageLabel :stage="proposal.after.stage" />
-    </p>
+    <template v-if="!proposal.before">
+      <h2>{{ proposal.company }}: {{ proposal.role || '(no role)' }}</h2>
+      <p>Your email says that you applied here, but it is not in your list yet. Add it?</p>
+      <p><StageLabel :stage="proposal.after.stage" />, {{ proposal.after.dateApplied || 'date unknown' }}</p>
+    </template>
     <template v-else>
+      <p>Your email says that this changed:</p>
       <p v-if="proposal.before.role !== proposal.after.role">Role: unknown → {{ proposal.after.role }}</p>
       <p v-if="proposal.before.stage !== proposal.after.stage">
         <StageLabel :stage="proposal.before.stage" /> → <StageLabel :stage="proposal.after.stage" />
@@ -25,7 +27,10 @@ defineEmits<{ accept: []; reject: [] }>()
     </template>
     <template v-for="email in proposal.emails" :key="email.id">
       <EmailLine :email="email" />
-      <div class="text" tabindex="0" role="region" aria-label="Text of the email">{{ email.text }}</div>
+      <details>
+        <summary>Read it</summary>
+        <div class="text" tabindex="0" role="region" aria-label="Text of the email">{{ email.text }}</div>
+      </details>
     </template>
     <div class="buttons">
       <BaseButton :disabled="saving" @click="$emit('accept')">Accept</BaseButton>

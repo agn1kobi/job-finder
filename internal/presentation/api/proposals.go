@@ -26,17 +26,21 @@ type proposal struct {
 	Emails        []proposalEmail `json:"emails"`
 }
 
-type proposalList struct {
-	Proposals []proposal `json:"proposals"`
+type emailNews struct {
+	Proposals []proposal    `json:"proposals"`
+	Unmatched []linkedEmail `json:"unmatched"`
 }
 
-func (api *API) proposals(r *http.Request) (proposalList, error) {
-	found, err := api.queries.Proposals(r.Context())
-	list := proposalList{Proposals: []proposal{}}
-	for _, one := range found {
-		list.Proposals = append(list.Proposals, toProposal(one))
+func (api *API) proposals(r *http.Request) (emailNews, error) {
+	found, err := api.queries.EmailNews(r.Context())
+	news := emailNews{Proposals: []proposal{}, Unmatched: []linkedEmail{}}
+	for _, one := range found.Proposals {
+		news.Proposals = append(news.Proposals, toProposal(one))
 	}
-	return list, err
+	for _, email := range found.Unmatched {
+		news.Unmatched = append(news.Unmatched, linkedEmail(email))
+	}
+	return news, err
 }
 
 func toProposal(found query.Proposal) proposal {

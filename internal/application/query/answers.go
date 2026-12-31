@@ -95,6 +95,12 @@ func answerProposal(change *application.Change, texts map[string]string) Proposa
 	return shown
 }
 
+// EmailNews is what the emails say. It is not clear which application the unmatched ones are about.
+type EmailNews struct {
+	Proposals []Proposal
+	Unmatched []Email
+}
+
 type Freshness struct {
 	Text          string
 	Bad           bool
@@ -122,16 +128,10 @@ type BrokenPage struct {
 
 type CompanyNote struct{ Company, Note string }
 
-type UnmatchedEmail struct {
-	Email
-	Company string
-}
-
 type Data struct {
-	Health    []Freshness
-	Broken    []BrokenPage
-	Notes     []CompanyNote
-	Unmatched []UnmatchedEmail
+	Health []Freshness
+	Broken []BrokenPage
+	Notes  []CompanyNote
 }
 
 type JobsPage struct {

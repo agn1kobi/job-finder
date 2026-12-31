@@ -3,10 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 
 import * as api from '@/api/data'
 import DataOverview from '@/components/organisms/DataOverview.vue'
-import { anEmail } from '@/proposals/builder'
 
 async function show(part: Partial<api.Data> = {}) {
-  const empty = { data: [], brokenPages: [], companyNotes: [], unmatchedEmails: [] }
+  const empty = { data: [], brokenPages: [], companyNotes: [] }
   vi.spyOn(api, 'getData').mockResolvedValue({ ...empty, ...part })
   const overview = mount(DataOverview)
   await flushPromises()
@@ -43,12 +42,5 @@ describe('DataOverview', () => {
   it('shows the notes about companies', async () => {
     const overview = await show({ companyNotes: [{ company: 'Example', note: 'needs Dutch' }] })
     expect(overview.findAll('td').at(-1)?.text()).toBe('needs Dutch')
-  })
-
-  it('lists the emails that fit no application', async () => {
-    const overview = await show({
-      unmatchedEmails: [{ ...anEmail({ subject: 'News' }), company: 'Example' }],
-    })
-    expect(overview.get('details a').text()).toBe('News')
   })
 })

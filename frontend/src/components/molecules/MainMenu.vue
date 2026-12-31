@@ -4,11 +4,11 @@ defineProps<{ proposals: number }>()
 
 <template>
   <nav aria-label="Pages">
-    <RouterLink to="/">Applications</RouterLink>
-    <RouterLink to="/companies">Companies</RouterLink>
-    <RouterLink to="/proposals"
-      >Proposed changes <strong v-if="proposals">{{ proposals }}</strong></RouterLink
+    <RouterLink to="/"
+      >Applications
+      <strong v-if="proposals" title="Changes from your email">{{ proposals }}</strong></RouterLink
     >
+    <RouterLink to="/companies">Companies</RouterLink>
     <RouterLink to="/data">Data</RouterLink>
   </nav>
 </template>

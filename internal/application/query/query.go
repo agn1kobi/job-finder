@@ -120,10 +120,13 @@ func (q *Queries) readEmails(ctx context.Context) (changes []*application.Change
 	return changes, unmatched, nil
 }
 
-func (q *Queries) Proposals(ctx context.Context) (proposals []Proposal, err error) {
-	changes, _, err := q.readEmails(ctx)
+func (q *Queries) EmailNews(ctx context.Context) (news EmailNews, err error) {
+	changes, unmatched, err := q.readEmails(ctx)
 	if err != nil {
-		return nil, err
+		return news, err
+	}
+	for _, update := range slices.Backward(unmatched) {
+		news.Unmatched = append(news.Unmatched, answerEmail(update))
 	}
 	var ids []string
 	for _, change := range changes {
@@ -133,9 +136,9 @@ func (q *Queries) Proposals(ctx context.Context) (proposals []Proposal, err erro
 	}
 	texts, err := q.Applications.Texts(ctx, ids)
 	for _, change := range changes {
-		proposals = append(proposals, answerProposal(change, texts))
+		news.Proposals = append(news.Proposals, answerProposal(change, texts))
 	}
-	return proposals, err
+	return news, err
 }
 
 func (q *Queries) History(ctx context.Context, id string) (history History, err error) {
@@ -169,9 +172,5 @@ func (q *Queries) Data(ctx context.Context) (data Data, err error) {
 	for _, note := range notes {
 		data.Notes = append(data.Notes, CompanyNote{note.Company, note.Text})
 	}
-	_, unmatched, err := q.readEmails(ctx)
-	for _, update := range slices.Backward(unmatched) {
-		data.Unmatched = append(data.Unmatched, UnmatchedEmail{answerEmail(update), update.Company})
-	}
-	return data, err
+	return data, nil
 }

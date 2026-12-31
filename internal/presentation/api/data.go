@@ -63,31 +63,22 @@ type companyNote struct {
 	Note    string `json:"note"`
 }
 
-type unmatchedEmail struct {
-	linkedEmail
-	Company string `json:"company"`
-}
-
 type data struct {
-	Data            []freshness      `json:"data"`
-	BrokenPages     []brokenPage     `json:"brokenPages"`
-	CompanyNotes    []companyNote    `json:"companyNotes"`
-	UnmatchedEmails []unmatchedEmail `json:"unmatchedEmails"`
+	Data         []freshness   `json:"data"`
+	BrokenPages  []brokenPage  `json:"brokenPages"`
+	CompanyNotes []companyNote `json:"companyNotes"`
 }
 
 func (api *API) data(r *http.Request) (data, error) {
 	found, err := api.queries.Data(r.Context())
 	shown := data{
-		Data: toFreshness(found.Health), BrokenPages: []brokenPage{}, CompanyNotes: []companyNote{}, UnmatchedEmails: []unmatchedEmail{},
+		Data: toFreshness(found.Health), BrokenPages: []brokenPage{}, CompanyNotes: []companyNote{},
 	}
 	for _, page := range found.Broken {
 		shown.BrokenPages = append(shown.BrokenPages, brokenPage(page))
 	}
 	for _, note := range found.Notes {
 		shown.CompanyNotes = append(shown.CompanyNotes, companyNote(note))
-	}
-	for _, email := range found.Unmatched {
-		shown.UnmatchedEmails = append(shown.UnmatchedEmails, unmatchedEmail{linkedEmail(email.Email), email.Company})
 	}
 	return shown, err
 }

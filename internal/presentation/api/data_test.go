@@ -59,7 +59,7 @@ func dataOf(t *testing.T, api *testAPI) data {
 
 func TestDataHasEmptyListsAndNotNull(t *testing.T) {
 	got := dataOf(t, newAPI(t))
-	if got.BrokenPages == nil || got.CompanyNotes == nil || got.UnmatchedEmails == nil {
+	if got.BrokenPages == nil || got.CompanyNotes == nil {
 		t.Errorf("got %+v", got)
 	}
 }

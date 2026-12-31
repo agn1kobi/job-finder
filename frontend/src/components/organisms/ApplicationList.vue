@@ -4,16 +4,21 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { columns, groups, isIn, sorted } from '@/applications/list'
 import { useApplications } from '@/applications/useApplications'
+import { keyOf, useEmailNews } from '@/proposals/useEmailNews'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 import MessageText from '@/components/atoms/MessageText.vue'
 import ApplicationRow from '@/components/molecules/ApplicationRow.vue'
+import EmailLine from '@/components/molecules/EmailLine.vue'
 import ProblemMessage from '@/components/molecules/ProblemMessage.vue'
+import ProposalCard from '@/components/molecules/ProposalCard.vue'
 import SortHeader from '@/components/molecules/SortHeader.vue'
 import TabList from '@/components/molecules/TabList.vue'
 
 const firstRows = 50
 
 const { rows, problem, message, saving, move } = useApplications()
+const news = useEmailNews()
+const { added, changeOf, unmatched, deciding } = news
 const route = useRoute()
 const router = useRouter()
 const showAll = ref(false)
@@ -23,7 +28,13 @@ const order = computed(() => String(route.query.sort ?? '-applied'))
 const tabs = computed(() =>
   groups.map((name) => ({ name, count: rows.value?.filter((row) => isIn(name, row)).length ?? 0 })),
 )
-const found = computed(() => sorted(rows.value?.filter((row) => isIn(group.value, row)) ?? [], order.value))
+const found = computed(() => {
+  const all = sorted(rows.value?.filter((row) => isIn(group.value, row)) ?? [], order.value)
+  return [
+    ...all.filter((row) => changeOf.value.has(row.id)),
+    ...all.filter((row) => !changeOf.value.has(row.id)),
+  ]
+})
 const shown = computed(() => (showAll.value ? found.value : found.value.slice(0, firstRows)))
 
 function look(part: { show?: string; sort?: string }) {
@@ -34,6 +45,23 @@ function look(part: { show?: string; sort?: string }) {
 <template>
   <ProblemMessage v-if="problem" :problem="problem" />
   <MessageText v-if="message">{{ message }}</MessageText>
+  <ProblemMessage v-if="news.problem.value" :problem="news.problem.value" />
+  <MessageText v-if="news.message.value">{{ news.message.value }}</MessageText>
+  <ProposalCard
+    v-for="proposal in added"
+    :key="keyOf(proposal)"
+    :proposal="proposal"
+    :saving="deciding"
+    @accept="news.acceptIt(proposal)"
+    @reject="news.rejectIt(proposal)"
+  />
+  <details v-if="unmatched.length" class="unmatched">
+    <summary>
+      {{ unmatched.length }} {{ unmatched.length === 1 ? 'email' : 'emails' }} about an application, but not
+      clear which one
+    </summary>
+    <EmailLine v-for="email in unmatched" :key="email.id" :email="email" />
+  </details>
   <template v-if="rows">
     <TabList label="Which applications" :tabs="tabs" :current="group" @choose="look({ show: $event })" />
     <div class="scroll">
@@ -51,13 +79,19 @@ function look(part: { show?: string; sort?: string }) {
           </tr>
         </thead>
         <tbody>
-          <ApplicationRow
-            v-for="row in shown"
-            :key="row.id"
-            :row="row"
-            :saving="saving === row.id"
-            @move="move(row, $event)"
-          />
+          <template v-for="row in shown" :key="row.id">
+            <ApplicationRow :row="row" :saving="saving === row.id" @move="move(row, $event)" />
+            <tr v-if="changeOf.get(row.id)" class="news">
+              <td :colspan="columns.length + 1">
+                <ProposalCard
+                  :proposal="changeOf.get(row.id)!"
+                  :saving="deciding"
+                  @accept="news.acceptIt(changeOf.get(row.id)!)"
+                  @reject="news.rejectIt(changeOf.get(row.id)!)"
+                />
+              </td>
+            </tr>
+          </template>
         </tbody>
       </table>
     </div>
@@ -72,6 +106,16 @@ function look(part: { show?: string; sort?: string }) {
 .scroll {
   overflow-x: auto;
   margin-bottom: 1rem;
+}
+.unmatched {
+  margin-bottom: 1rem;
+  color: var(--muted);
+}
+summary {
+  cursor: pointer;
+}
+.news td {
+  padding: 0 0.5rem;
 }
 table {
   width: 100%;
