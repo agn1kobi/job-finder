@@ -36,10 +36,10 @@
   <form method="post" action="/email"><input type="hidden" name="back" value="{{.Back}}"><button>Check email</button></form>
   <form method="post" action="/find"><input type="hidden" name="back" value="/?show=to+apply"><button title="Can take a minute">Find new jobs</button></form>
   <form method="post" action="/backup"><button>Make a backup</button></form>
-  {{with .Connect}}<a href="{{.}}">Connect Gmail</a>{{end}}
   </div>
 </header>
 {{with .Message}}<p class="message" role="status">{{.}}</p>{{end}}
+{{if .Online}}<p class="health">{{if .Connected.IsZero}}<span class="late">Gmail is not connected.</span> <a href="/gmail/connect">Connect Gmail</a>{{else}}<span>✓ Gmail connected since {{.Connected.Format "2 January"}}</span> <a href="/gmail/connect">Connect again</a>{{end}}</p>{{end}}
 <p class="health">{{range .Health}}<span{{if .Bad}} class="late"{{end}}>{{.Text}}</span> {{end}}<a href="/data">More</a> <a href="/health">Health of the code</a></p>
 {{if .Proposed}}<p class="message"><a href="/proposals">{{.Proposed}} proposed change{{if gt .Proposed 1}}s{{end}} from your email</a>, for you to accept or reject</p>{{end}}
 <nav>

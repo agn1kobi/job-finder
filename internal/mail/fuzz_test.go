@@ -1,6 +1,7 @@
 package mail
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -53,7 +54,7 @@ func FuzzFetchMessage(f *testing.F) {
 	f.Add(`{"internalDate": "x", "payload": null}`)
 	f.Fuzz(func(t *testing.T, answer string) {
 		client := &http.Client{Transport: fakeweb.Func(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, answer) })}
-		message, err := fetchMessage(client, "https://gmail.example", "id")
+		message, err := fetchMessage(context.Background(), client, "https://gmail.example", "id")
 		if err == nil && (message.Email.ID != "id" || !json.Valid(message.Raw)) {
 			t.Errorf("got %+v", message)
 		}

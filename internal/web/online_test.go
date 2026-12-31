@@ -70,7 +70,7 @@ func TestTheLogHasNoSecrets(t *testing.T) {
 func TestServeOnlineStops(t *testing.T) {
 	ctx, stop := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- testWeb(t).ServeOnline(ctx, "0", fakeGuard{}, "/connect") }()
+	go func() { done <- testWeb(t).ServeOnline(ctx, "0", fakeGuard{}, fakeGmail{}) }()
 	time.AfterFunc(100*time.Millisecond, stop)
 	select {
 	case err := <-done:
@@ -82,14 +82,37 @@ func TestServeOnlineStops(t *testing.T) {
 	}
 }
 
-func TestOnlyTheServerCanConnectGmail(t *testing.T) {
-	for link, want := range map[string]bool{"": false, "/connect": true} {
-		t.Run("link "+link, func(t *testing.T) {
+type fakeGmail time.Time
+
+func (g fakeGmail) ConnectedSince(context.Context) (time.Time, error) { return time.Time(g), nil }
+
+func TestThePageShowsWhetherGmailIsConnected(t *testing.T) {
+	for name, tt := range map[string]struct {
+		gmail Gmail
+		want  string
+	}{
+		"not yet": {fakeGmail{}, "Gmail is not connected."},
+		"yes":     {fakeGmail(time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)), "Gmail connected since 31 December"},
+	} {
+		t.Run(name, func(t *testing.T) {
 			web := testWeb(t)
-			web.connect = link
-			if got := strings.Contains(send(web, "/", nil).Body.String(), "Connect Gmail"); got != want {
-				t.Errorf("the page has the link: %v, want %v", got, want)
+			web.gmail = tt.gmail
+			if page := send(web, "/", nil).Body.String(); !strings.Contains(page, tt.want) {
+				t.Errorf("the page does not say %q", tt.want)
 			}
 		})
+	}
+}
+
+func TestThePageOnThisComputerCannotConnectGmail(t *testing.T) {
+	if strings.Contains(send(testWeb(t), "/", nil).Body.String(), "/gmail/connect") {
+		t.Error("that only works on the server")
+	}
+}
+
+func TestProgressIsSentAtOnceOnline(t *testing.T) {
+	web := webWithCollector(t, &fakeCollector{emails: 1})
+	if answer := visit(web, fakeGuard{open: true}, http.MethodPost, "/email"); !answer.Flushed {
+		t.Error("the browser shows nothing until everything is done")
 	}
 }

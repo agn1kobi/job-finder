@@ -48,12 +48,12 @@ func TestSyncDownloadsEachEmailOnce(t *testing.T) {
 	gmail := &fakeGmail{subjects: map[string]string{"a": "Your application", "b": "Lunch?"}, downloads: map[string]int{}}
 
 	for _, want := range []int{2, 0} {
-		if added, err := Sync(ctx, gmail.client(), "https://gmail.example", store, time.Time{}); err != nil || added != want {
+		if added, err := Sync(ctx, gmail.client(), "https://gmail.example", store, time.Time{}, func(int, int) {}); err != nil || added != want {
 			t.Fatalf("added %d and %v, want %d", added, err, want)
 		}
 	}
 	gmail.subjects["c"] = "Je sollicitatie"
-	if added, err := Sync(ctx, gmail.client(), "https://gmail.example", store, time.Time{}); err != nil || added != 1 {
+	if added, err := Sync(ctx, gmail.client(), "https://gmail.example", store, time.Time{}, func(int, int) {}); err != nil || added != 1 {
 		t.Fatalf("added %d and %v, want 1", added, err)
 	}
 	for id, times := range gmail.downloads {
@@ -86,5 +86,16 @@ func TestAboutApplications(t *testing.T) {
 	}
 	if len(got) != 2 || got[0].Body != "Thank you for applying." || got[0].FromName != "Example" || got[1].Subject != "Je sollicitatie" {
 		t.Errorf("got %+v, want the email of day 5 and then day 9", got)
+	}
+}
+
+func TestSyncTellsItsProgress(t *testing.T) {
+	gmail := &fakeGmail{subjects: map[string]string{"a": "Your application", "b": "Lunch?"}, downloads: map[string]int{}}
+	var got []int
+	_, err := Sync(context.Background(), gmail.client(), "https://gmail.example", NewStore(testdb.New(t)), time.Time{}, func(done, total int) {
+		got = append(got, done, total)
+	})
+	if err != nil || fmt.Sprint(got) != "[2 2]" {
+		t.Errorf("got %v and %v", got, err)
 	}
 }

@@ -242,7 +242,7 @@ func TestReadConfigRefusesAnAddressWithoutHTTPS(t *testing.T) {
 
 func (s *site) connectGmail(t *testing.T) *httptest.ResponseRecorder {
 	t.Helper()
-	return s.send(http.MethodGet, "/login/callback?code=good&state="+s.start(t, ConnectPath).Get("state"))
+	return s.send(http.MethodGet, "/login/callback?code=good&state="+s.start(t, connectPath).Get("state"))
 }
 
 func TestConnectGmailKeepsTheKey(t *testing.T) {
@@ -255,7 +255,7 @@ func TestConnectGmailKeepsTheKey(t *testing.T) {
 }
 
 func TestConnectGmailOnlyAsksToRead(t *testing.T) {
-	if got := signedInSite(t).start(t, ConnectPath).Get("scope"); got != "openid email "+mail.ReadOnly {
+	if got := signedInSite(t).start(t, connectPath).Get("scope"); got != "openid email "+mail.ReadOnly {
 		t.Errorf("asked for %q", got)
 	}
 }
@@ -283,7 +283,7 @@ func TestConnectGmailRefusesAnotherAddress(t *testing.T) {
 }
 
 func TestAStrangerCannotConnectGmail(t *testing.T) {
-	if got := newSite(me).send(http.MethodGet, ConnectPath).Code; got != http.StatusUnauthorized {
+	if got := newSite(me).send(http.MethodGet, connectPath).Code; got != http.StatusUnauthorized {
 		t.Errorf("got %d", got)
 	}
 }

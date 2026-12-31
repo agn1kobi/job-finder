@@ -28,6 +28,8 @@ func gmailWithOneEmail(w http.ResponseWriter, r *http.Request) {
 		{"name": "Subject", "value": "Your application for Data Engineer"}, {"name": "From", "value": "jobs@example.com"}], "body": {"data": %q}}}`, body)
 }
 
+func ignore(int, int) {}
+
 func newCollector(t *testing.T) *Collector {
 	t.Helper()
 	return &Collector{Pool: testdb.New(t), GmailURL: "https://gmail.example", Gmail: func(context.Context) (*http.Client, error) {
@@ -45,14 +47,14 @@ func emailStatus(t *testing.T, c *Collector) string {
 }
 
 func TestEmailCountsWhatIsNew(t *testing.T) {
-	if added, err := newCollector(t).Email(context.Background()); err != nil || added != 1 {
+	if added, err := newCollector(t).Email(context.Background(), ignore); err != nil || added != 1 {
 		t.Errorf("got %d and %v, want 1", added, err)
 	}
 }
 
 func TestEmailIsRecorded(t *testing.T) {
 	c := newCollector(t)
-	if _, err := c.Email(context.Background()); err != nil {
+	if _, err := c.Email(context.Background(), ignore); err != nil {
 		t.Fatal(err)
 	}
 	if got := emailStatus(t, c); got != "Email: just updated" {
@@ -62,7 +64,7 @@ func TestEmailIsRecorded(t *testing.T) {
 
 func TestEmailIsLinkedToItsApplication(t *testing.T) {
 	c := newCollector(t)
-	if _, err := c.Email(context.Background()); err != nil {
+	if _, err := c.Email(context.Background(), ignore); err != nil {
 		t.Fatal(err)
 	}
 	updates, err := applog.NewStore(c.Pool).Updates(context.Background())
@@ -75,7 +77,7 @@ func TestAnEndedSignInIsRecorded(t *testing.T) {
 	c := newCollector(t)
 	ended := errors.New("sign in again")
 	c.Gmail = func(context.Context) (*http.Client, error) { return nil, ended }
-	if _, err := c.Email(context.Background()); !errors.Is(err, ended) {
+	if _, err := c.Email(context.Background(), ignore); !errors.Is(err, ended) {
 		t.Fatalf("got %v", err)
 	}
 	if got := emailStatus(t, c); !strings.Contains(got, "The last try failed: sign in again") {

@@ -46,7 +46,8 @@ func (s *Store) Record(ctx context.Context, command Command, download func() (Re
 	if err != nil {
 		problem = err.Error()
 	}
-	_, saveErr := s.pool.Exec(ctx, `
+	// Also when the time was up, because then you want to read why.
+	_, saveErr := s.pool.Exec(context.WithoutCancel(ctx), `
 		INSERT INTO runs (command, started_at, finished_at, found, failed, problem)
 		VALUES ($1, $2, $3, $4, $5, $6)`, command, started, time.Now(), result.Found, result.Failed, problem)
 	return errors.Join(err, saveErr)

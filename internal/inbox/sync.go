@@ -13,8 +13,11 @@ import (
 // Promotions, so their subject counts too.
 const search = `-in:sent -in:drafts {category:primary category:updates subject:application subject:sollicitatie subject:gesolliciteerd}`
 
-func Sync(ctx context.Context, client *http.Client, address string, store *Store, since time.Time) (int, error) {
-	ids, err := mail.ListIDs(client, address, fmt.Sprintf("after:%d %s", since.Unix(), search))
+// Progress hears how many of the new emails are stored.
+type Progress func(done, total int)
+
+func Sync(ctx context.Context, client *http.Client, address string, store *Store, since time.Time, progress Progress) (int, error) {
+	ids, err := mail.ListIDs(ctx, client, address, fmt.Sprintf("after:%d %s", since.Unix(), search))
 	if err != nil {
 		return 0, err
 	}
@@ -23,9 +26,13 @@ func Sync(ctx context.Context, client *http.Client, address string, store *Store
 		return 0, err
 	}
 	added := 0
-	err = mail.FetchMessages(client, address, ids, func(messages []mail.Message) error {
+	err = mail.FetchMessages(ctx, client, address, ids, func(messages []mail.Message) error {
+		if err := store.save(ctx, messages); err != nil {
+			return err
+		}
 		added += len(messages)
-		return store.save(ctx, messages)
+		progress(added, len(ids))
+		return nil
 	})
 	return added, err
 }

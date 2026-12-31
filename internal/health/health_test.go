@@ -137,3 +137,19 @@ func TestIsFresh(t *testing.T) {
 		})
 	}
 }
+
+func TestRecordStoresThatTheTimeWasUp(t *testing.T) {
+	store := NewStore(testdb.New(t))
+	ctx, stop := context.WithCancel(context.Background())
+	err := store.Record(ctx, Sync, func() (Result, error) {
+		stop()
+		return Result{}, ctx.Err()
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	report, err := store.Report(context.Background(), time.Now())
+	if err != nil || !strings.Contains(report[0].Text, "The last try failed") {
+		t.Errorf("got %v and %v", report, err)
+	}
+}

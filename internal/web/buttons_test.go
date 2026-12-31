@@ -14,6 +14,7 @@ import (
 	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/inbox"
 	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
@@ -24,7 +25,10 @@ type fakeCollector struct {
 	jobs    func()
 }
 
-func (c *fakeCollector) Email(context.Context) (int, error) { return c.emails, c.err }
+func (c *fakeCollector) Email(_ context.Context, progress inbox.Progress) (int, error) {
+	progress(c.emails, 2*c.emails)
+	return c.emails, c.err
+}
 
 func (c *fakeCollector) Jobs(context.Context) (health.Result, error) {
 	c.fetches++
@@ -77,15 +81,35 @@ func jobsWereFetched(t *testing.T, web *Server, ago time.Duration) {
 	web.now = func() time.Time { return time.Now().Add(ago) }
 }
 
-func TestCheckEmailSaysHowManyAreNew(t *testing.T) {
-	web := webWithCollector(t, &fakeCollector{emails: 3})
-	if got := messageAfter(web, "/email"); got != "3 new emails." {
-		t.Errorf("got %q", got)
+func TestCheckEmailSays(t *testing.T) {
+	for name, tt := range map[string]struct {
+		collector fakeCollector
+		want      string
+	}{
+		"how far it is":        {fakeCollector{emails: 3}, "3 of 6 new emails stored"},
+		"how many are new":     {fakeCollector{emails: 3}, "Done: 3 new emails."},
+		"that there are more":  {fakeCollector{emails: 3, err: context.DeadlineExceeded}, "<button>Go on</button>"},
+		"what went wrong":      {fakeCollector{err: errors.New("no internet")}, "Not done: no internet"},
+		"that nothing arrived": {fakeCollector{err: context.DeadlineExceeded}, "Not done: "},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if page := click(webWithCollector(t, &tt.collector), "/email").Body.String(); !strings.Contains(page, tt.want) {
+				t.Errorf("the page does not say %q:\n%s", tt.want, page)
+			}
+		})
+	}
+}
+
+func TestCheckEmailRefusesASecondClickMeanwhile(t *testing.T) {
+	web := webWithCollector(t, &fakeCollector{})
+	web.working.Lock()
+	if page := click(web, "/email").Body.String(); !strings.Contains(page, errBusy.Error()) {
+		t.Errorf("got %s", page)
 	}
 }
 
 func TestAButtonSaysWhatWentWrong(t *testing.T) {
-	for _, button := range []string{"/email", "/find", "/backup"} {
+	for _, button := range []string{"/find", "/backup"} {
 		t.Run(button, func(t *testing.T) {
 			web := webWithCollector(t, &fakeCollector{err: errors.New("no internet")})
 			if got := messageAfter(web, button); got != "Not done: no internet" {
@@ -96,7 +120,7 @@ func TestAButtonSaysWhatWentWrong(t *testing.T) {
 }
 
 func TestAButtonRefusesASecondClickMeanwhile(t *testing.T) {
-	for _, button := range []string{"/email", "/find", "/backup"} {
+	for _, button := range []string{"/find", "/backup"} {
 		t.Run(button, func(t *testing.T) {
 			web := webWithCollector(t, &fakeCollector{})
 			web.working.Lock()

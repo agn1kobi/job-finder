@@ -32,9 +32,9 @@ type Collector struct {
 	Since    time.Time
 }
 
-func (c *Collector) Email(ctx context.Context) (added int, err error) {
+func (c *Collector) Email(ctx context.Context, progress inbox.Progress) (added int, err error) {
 	err = health.NewStore(c.Pool).Record(ctx, health.Sync, func() (health.Result, error) {
-		if added, err = c.newEmails(ctx); err != nil {
+		if added, err = c.newEmails(ctx, progress); err != nil {
 			return health.Result{Found: added}, err
 		}
 		return health.Result{Found: added}, c.linkEmails(ctx)
@@ -42,12 +42,12 @@ func (c *Collector) Email(ctx context.Context) (added int, err error) {
 	return added, err
 }
 
-func (c *Collector) newEmails(ctx context.Context) (int, error) {
+func (c *Collector) newEmails(ctx context.Context, progress inbox.Progress) (int, error) {
 	client, err := c.Gmail(ctx)
 	if err != nil {
 		return 0, err
 	}
-	return inbox.Sync(ctx, client, c.GmailURL, inbox.NewStore(c.Pool), c.Since)
+	return inbox.Sync(ctx, client, c.GmailURL, inbox.NewStore(c.Pool), c.Since, progress)
 }
 
 func (c *Collector) linkEmails(ctx context.Context) error {
