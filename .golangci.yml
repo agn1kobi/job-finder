@@ -16,8 +16,8 @@ linters:
     - unparam # parameters that always get the same value
   settings:
     depguard:
-      # Packages only use the ones below them, so that no package ends up
-      # knowing everything. A new package needs a decision here.
+      # The layers of docs/design.md. These are for whole folders, so a new package
+      # gets them by itself. Only main.go knows all layers, and connects them.
       rules:
         domain:
           files: ["**/internal/domain/**/*.go", "!$test"]
@@ -35,31 +35,32 @@ linters:
         infrastructure:
           files: ["**/internal/infrastructure/**/*.go", "!$test"]
           deny:
-            - pkg: github.com/agn1kobi/job-finder/internal/app$
-              desc: the commands and queries use infrastructure, and not the other way around
+            - pkg: github.com/agn1kobi/job-finder/internal/application
+              desc: infrastructure does what the commands and queries need, without knowing them
             - pkg: github.com/agn1kobi/job-finder/internal/web$
               desc: infrastructure does not know who shows its data
             - pkg: github.com/agn1kobi/job-finder/internal/api$
               desc: infrastructure does not know who shows its data
-        app:
-          files: ["**/internal/app/*.go", "!$test"]
+        application:
+          files: ["**/internal/application/**/*.go", "!$test"]
+          list-mode: strict
+          allow:
+            - $gostd
+            - github.com/agn1kobi/job-finder/internal/domain
+        application-standard-library:
+          files: ["**/internal/application/**/*.go", "!$test"]
           deny:
             - pkg: net/http
-              desc: app does not know about web pages, so that another frontend can use it too
+              desc: commands and queries know no web pages, so that another frontend can use them too
+            - pkg: database/sql
+              desc: commands and queries say in needs.go what they need, and infrastructure does it
         page:
           files: ["**/internal/web/*.go", "**/internal/api/*.go", "!$test"]
           deny:
             - pkg: github.com/jackc/pgx
-              desc: web and api ask app, and never the database
+              desc: web and api use commands and queries, and never the database
             - pkg: github.com/agn1kobi/job-finder/internal/infrastructure
-              desc: web and api ask app
-        web:
-          files: ["**/internal/app/*.go", "**/internal/collect/*.go", "**/internal/inbox/*.go"]
-          deny:
-            - pkg: github.com/agn1kobi/job-finder/internal/web$
-              desc: web is on top, so only the command uses it
-            - pkg: github.com/agn1kobi/job-finder/internal/api$
-              desc: only web uses api
+              desc: web and api use commands and queries
     funlen:
       lines: 60
       statements: 40

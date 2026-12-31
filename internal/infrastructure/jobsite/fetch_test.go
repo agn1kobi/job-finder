@@ -39,7 +39,7 @@ func TestOneBrokenBoardDoesNotStopTheRest(t *testing.T) {
 		w.Write([]byte(`{"jobs": [{"title": "Backend Engineer", "first_published": "2026-12-05T03:57:35Z"}]}`))
 	})}
 
-	results := FetchAll(client, []company.Board{
+	results := Sites{client}.FetchAll([]company.Board{
 		{Sponsor: vacancy.Sponsor{Name: "Down", KvK: "1"}, Kind: "greenhouse", Slug: "broken"},
 		{Sponsor: vacancy.Sponsor{Name: "Up", KvK: "2"}, Kind: "greenhouse", Slug: "fine"},
 	})

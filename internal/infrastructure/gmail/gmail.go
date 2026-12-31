@@ -27,7 +27,7 @@ const URL = "https://gmail.googleapis.com/gmail/v1/users/me"
 // That is 100 emails a minute, so stay a little below it.
 const emailsPerMinute = 90
 
-func FetchMessages(ctx context.Context, client *http.Client, address string, ids []string, save func([]mail.Message) error) error {
+func fetchMessages(ctx context.Context, client *http.Client, address string, ids []string, save func([]mail.Message) error) error {
 	done := 0
 	for batch := range slices.Chunk(ids, emailsPerMinute) {
 		if done > 0 {
@@ -85,7 +85,7 @@ func fetchBatch(ctx context.Context, client *http.Client, address string, ids []
 	return found, nil
 }
 
-func ListIDs(ctx context.Context, client *http.Client, address, search string) ([]string, error) {
+func listIDs(ctx context.Context, client *http.Client, address, search string) ([]string, error) {
 	var ids []string
 	next := ""
 	for {

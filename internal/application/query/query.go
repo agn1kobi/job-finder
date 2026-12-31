@@ -1,16 +1,27 @@
-package app
+// Package query has everything that you can see. It only reads, and says in needs.go what it
+// needs from the outside.
+package query
 
 import (
 	"context"
 	"slices"
+	"time"
 
 	"github.com/agn1kobi/job-finder/internal/domain/application"
 	"github.com/agn1kobi/job-finder/internal/domain/company"
 	"github.com/agn1kobi/job-finder/internal/domain/health"
 	"github.com/agn1kobi/job-finder/internal/domain/mail"
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
-	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
 )
+
+type Queries struct {
+	Now func() time.Time
+
+	Applications Applications
+	Companies    Companies
+	Jobs         Jobs
+	Runs         Runs
+}
 
 const longWait = 30
 
@@ -29,44 +40,44 @@ type Status struct {
 	Proposed int
 }
 
-func (a *App) Status(ctx context.Context) (status Status, err error) {
-	if status.Health, err = a.health(ctx); err != nil {
+func (q *Queries) Status(ctx context.Context) (status Status, err error) {
+	if status.Health, err = q.health(ctx); err != nil {
 		return status, err
 	}
-	changes, _, err := a.readEmails(ctx)
+	changes, _, err := q.readEmails(ctx)
 	status.Proposed = len(changes)
 	return status, err
 }
 
-func (a *App) health(ctx context.Context) ([]health.Status, error) {
-	histories, err := a.runs.Histories(ctx)
-	return health.Report(histories, a.Now()), err
+func (q *Queries) health(ctx context.Context) ([]health.Status, error) {
+	histories, err := q.Runs.Histories(ctx)
+	return health.Report(histories, q.Now()), err
 }
 
-func (a *App) Applications(ctx context.Context) ([]Item, error) {
-	log, err := a.log.Load(ctx)
+func (q *Queries) AllApplications(ctx context.Context) ([]Item, error) {
+	log, err := q.Applications.Load(ctx)
 	if err != nil {
 		return nil, err
 	}
-	guessed, err := a.companies.GuessedWebsites(ctx)
+	guessed, err := q.Companies.GuessedWebsites(ctx)
 	if err != nil {
 		return nil, err
 	}
-	emails, err := a.log.CountEmails(ctx)
+	emails, err := q.Applications.CountEmails(ctx)
 	if err != nil {
 		return nil, err
 	}
 	var items []Item
 	for _, row := range log.Applications {
-		item := a.itemOf(row)
+		item := q.itemOf(row)
 		item.Guessed, item.Emails = guessed[row.CompanyID], emails[row.ID]
 		items = append(items, item)
 	}
 	return items, nil
 }
 
-func (a *App) Application(ctx context.Context, id string) (Item, error) {
-	items, err := a.Applications(ctx)
+func (q *Queries) Application(ctx context.Context, id string) (Item, error) {
+	items, err := q.AllApplications(ctx)
 	if err != nil {
 		return Item{}, err
 	}
@@ -84,37 +95,37 @@ type Company struct {
 	Similar      []vacancy.Sponsor // on the register, when this one is not
 }
 
-func (a *App) Company(ctx context.Context, id string) (found Company, err error) {
-	if found.Company, err = a.companies.Find(ctx, id); err != nil {
+func (q *Queries) Company(ctx context.Context, id string) (found Company, err error) {
+	if found.Company, err = q.Companies.Find(ctx, id); err != nil {
 		return found, err
 	}
 	if !found.OnRegister {
-		if found.Similar, err = a.companies.Similar(ctx, found.Sponsor.Name); err != nil {
+		if found.Similar, err = q.Companies.Similar(ctx, found.Sponsor.Name); err != nil {
 			return found, err
 		}
 	}
-	if found.Jobs, err = a.jobs.OpenAt(ctx, id); err != nil {
+	if found.Jobs, err = q.Jobs.OpenAt(ctx, id); err != nil {
 		return found, err
 	}
-	items, err := a.Applications(ctx)
+	items, err := q.AllApplications(ctx)
 	found.Applications = slices.DeleteFunc(items, func(item Item) bool { return item.Row.CompanyID != found.Sponsor.ID })
 	return found, err
 }
 
-func (a *App) itemOf(row *application.Application) Item {
-	days := application.DaysWaiting(row, a.Now())
+func (q *Queries) itemOf(row *application.Application) Item {
+	days := application.DaysWaiting(row, q.Now())
 	return Item{
 		Row: row, Next: row.NextStages(),
 		Days: days, Long: row.Stage == application.Applied && days >= longWait, Link: row.Address(),
 	}
 }
 
-func (a *App) readEmails(ctx context.Context) (changes []*application.Change, unmatched []mail.Update, err error) {
-	updates, err := a.log.Updates(ctx)
+func (q *Queries) readEmails(ctx context.Context) (changes []*application.Change, unmatched []mail.Update, err error) {
+	updates, err := q.Applications.Updates(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
-	log, err := a.log.Load(ctx)
+	log, err := q.Applications.Load(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -127,8 +138,8 @@ type Proposals struct {
 	Texts   map[string]string
 }
 
-func (a *App) Proposals(ctx context.Context) (proposals Proposals, err error) {
-	if proposals.Changes, _, err = a.readEmails(ctx); err != nil {
+func (q *Queries) Proposals(ctx context.Context) (proposals Proposals, err error) {
+	if proposals.Changes, _, err = q.readEmails(ctx); err != nil {
 		return proposals, err
 	}
 	var ids []string
@@ -137,24 +148,24 @@ func (a *App) Proposals(ctx context.Context) (proposals Proposals, err error) {
 			ids = append(ids, update.Email.ID)
 		}
 	}
-	proposals.Texts, err = a.log.Texts(ctx, ids)
+	proposals.Texts, err = q.Applications.Texts(ctx, ids)
 	return proposals, err
 }
 
 type History struct {
 	App    *application.Application
-	Emails []repository.LinkedEmail
+	Emails []mail.Linked
 }
 
-func (a *App) History(ctx context.Context, id string) (history History, err error) {
-	log, err := a.log.Load(ctx)
+func (q *Queries) History(ctx context.Context, id string) (history History, err error) {
+	log, err := q.Applications.Load(ctx)
 	if err != nil {
 		return history, err
 	}
 	if history.App, err = log.Find(id); err != nil {
 		return history, err
 	}
-	history.Emails, err = a.log.Emails(ctx, id)
+	history.Emails, err = q.Applications.Emails(ctx, id)
 	return history, err
 }
 
@@ -165,17 +176,17 @@ type Data struct {
 	Notes     []company.Note
 }
 
-func (a *App) Data(ctx context.Context) (data Data, err error) {
-	if data.Health, err = a.health(ctx); err != nil {
+func (q *Queries) Data(ctx context.Context) (data Data, err error) {
+	if data.Health, err = q.health(ctx); err != nil {
 		return data, err
 	}
-	if data.Broken, err = a.jobs.BrokenBoards(ctx); err != nil {
+	if data.Broken, err = q.Jobs.BrokenBoards(ctx); err != nil {
 		return data, err
 	}
-	if data.Notes, err = a.companies.Notes(ctx); err != nil {
+	if data.Notes, err = q.Companies.Notes(ctx); err != nil {
 		return data, err
 	}
-	_, data.Unmatched, err = a.readEmails(ctx)
+	_, data.Unmatched, err = q.readEmails(ctx)
 	slices.Reverse(data.Unmatched)
 	return data, err
 }

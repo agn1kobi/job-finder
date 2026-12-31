@@ -15,20 +15,23 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Temporary makes a backup for somebody who downloads it. The user of the app may
+type Maker struct{ Pool *pgxpool.Pool }
+
+// Make is for a backup for somebody who downloads it. The user of the app may
 // not make a second database, so this cannot try to restore it.
-func Temporary(ctx context.Context, pool *pgxpool.Pool) (file *os.File, rows int, err error) {
+func (m Maker) Make(ctx context.Context) (content io.ReadCloser, rows int, err error) {
 	folder, err := os.MkdirTemp("", "backup")
 	if err != nil {
 		return nil, 0, err
 	}
 	defer os.RemoveAll(folder)
 	path := filepath.Join(folder, "backup.dump")
-	counts, err := dump(ctx, pool, path)
+	counts, err := dump(ctx, m.Pool, path)
 	if err != nil {
 		return nil, 0, fmt.Errorf("make the backup: %w", err)
 	}
-	if file, err = os.Open(path); err != nil {
+	file, err := os.Open(path)
+	if err != nil {
 		return nil, 0, err
 	}
 	if err := postgres(ctx, file, io.Discard, "pg_restore", "--list"); err != nil {

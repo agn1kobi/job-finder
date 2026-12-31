@@ -10,17 +10,19 @@ import (
 
 	"github.com/agn1kobi/job-finder/frontend"
 	"github.com/agn1kobi/job-finder/internal/api"
-	"github.com/agn1kobi/job-finder/internal/app"
+	"github.com/agn1kobi/job-finder/internal/application/command"
+	"github.com/agn1kobi/job-finder/internal/application/query"
 )
 
 type Server struct {
-	app   *app.App
-	gmail api.Gmail
-	files fs.FS
+	commands *command.Commands
+	queries  *query.Queries
+	gmail    api.Gmail
+	files    fs.FS
 }
 
-func New(app *app.App) *Server {
-	return &Server{app: app, files: frontend.Files}
+func New(commands *command.Commands, queries *query.Queries) *Server {
+	return &Server{commands: commands, queries: queries, files: frontend.Files}
 }
 
 func (web *Server) Serve(port int) error {
@@ -41,7 +43,7 @@ func (web *Server) localHandler() http.Handler {
 
 func (web *Server) routes() http.Handler {
 	mux := http.NewServeMux()
-	mux.Handle("/api/", api.New(web.app, web.gmail).Routes())
+	mux.Handle("/api/", api.New(web.commands, web.queries, web.gmail).Routes())
 	mux.HandleFunc("/", serveApp(web.files))
 	return mux
 }

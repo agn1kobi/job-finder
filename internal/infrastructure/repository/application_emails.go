@@ -3,7 +3,6 @@ package repository
 import (
 	"context"
 	"slices"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -110,15 +109,7 @@ func (s *Applications) Reject(ctx context.Context, ids []string) error {
 	return err
 }
 
-type LinkedEmail struct {
-	ID       string
-	SentAt   time.Time
-	FromName string
-	Subject  string
-	Result   string
-}
-
-func (s *Applications) Emails(ctx context.Context, id string) ([]LinkedEmail, error) {
+func (s *Applications) Emails(ctx context.Context, id string) ([]mail.Linked, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT emails.id, sent_at, coalesce(nullif(from_name, ''), from_address) AS from_name, subject, result
 		FROM email_links JOIN emails ON emails.id = email_id
@@ -126,7 +117,7 @@ func (s *Applications) Emails(ctx context.Context, id string) ([]LinkedEmail, er
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowToStructByName[LinkedEmail])
+	return pgx.CollectRows(rows, pgx.RowToStructByName[mail.Linked])
 }
 
 func (s *Applications) CountEmails(ctx context.Context) (map[string]int, error) {

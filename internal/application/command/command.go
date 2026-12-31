@@ -1,0 +1,122 @@
+// Package command has everything that changes something. It only knows the domain, and says in
+// needs.go what it needs from the outside.
+package command
+
+import (
+	"context"
+	"errors"
+	"io"
+	"sync"
+	"time"
+
+	"github.com/agn1kobi/job-finder/internal/domain/application"
+	"github.com/agn1kobi/job-finder/internal/domain/health"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
+)
+
+type Commands struct {
+	Now func() time.Time
+
+	Applications Applications
+	Companies    Companies
+	Jobs         Jobs
+	Emails       Emails
+	Runs         Runs
+
+	Gmail    Gmail
+	JobSites JobSites
+	Backups  Backups
+
+	working sync.Mutex
+}
+
+var ErrBusy = errors.New("the last click is still being worked on")
+
+// one keeps a double click from downloading everything twice.
+func (c *Commands) one(work func() error) error {
+	if !c.working.TryLock() {
+		return ErrBusy
+	}
+	defer c.working.Unlock()
+	return work()
+}
+
+const (
+	newJobs = 15
+	// Downloading all jobs takes a minute, so a second click soon after uses the same ones.
+	jobsStayFresh = 12 * time.Hour
+)
+
+func (c *Commands) CheckEmail(ctx context.Context, progress Progress) (added int, err error) {
+	err = c.one(func() (err error) {
+		added, err = c.downloadEmails(ctx, progress)
+		return err
+	})
+	return added, err
+}
+
+func (c *Commands) FindJobs(ctx context.Context) (ids []string, err error) {
+	err = c.one(func() (err error) {
+		if err := c.refreshJobs(ctx); err != nil {
+			return err
+		}
+		ids, err = c.addJobs(ctx)
+		return err
+	})
+	return ids, err
+}
+
+func (c *Commands) refreshJobs(ctx context.Context) error {
+	history, err := c.Runs.History(ctx, health.Fetch)
+	if err != nil || history.IsFresh(jobsStayFresh, c.Now()) {
+		return err
+	}
+	return c.downloadJobs(ctx)
+}
+
+func (c *Commands) addJobs(ctx context.Context) (ids []string, err error) {
+	jobs, err := c.Jobs.Open(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var added []*application.Application
+	err = c.Applications.Update(ctx, func(log *application.Log) error {
+		before := len(log.Applications)
+		log.AddShown(application.PickMixed(vacancy.Fitting(jobs), log.Entries(), newJobs), c.Now())
+		added = log.Applications[before:]
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, application := range added {
+		ids = append(ids, application.ID)
+	}
+	return ids, nil
+}
+
+func (c *Commands) Backup(ctx context.Context, w io.Writer) error {
+	return c.one(func() error { return c.makeBackup(ctx, w) })
+}
+
+func (c *Commands) MoveTo(ctx context.Context, id string, stage application.Stage) (changed *application.Application, err error) {
+	err = c.Applications.Update(ctx, func(log *application.Log) (err error) {
+		if changed, err = log.Find(id); err != nil {
+			return err
+		}
+		return changed.MoveTo(stage, c.Now())
+	})
+	return changed, err
+}
+
+func (c *Commands) JoinCompany(ctx context.Context, id, into string) error {
+	return c.Companies.Join(ctx, id, into)
+}
+
+func (c *Commands) AcceptEmails(ctx context.Context, ids []string) (*application.Application, error) {
+	return c.Applications.Accept(ctx, ids)
+}
+
+func (c *Commands) RejectEmails(ctx context.Context, ids []string) error {
+	return c.Applications.Reject(ctx, ids)
+}

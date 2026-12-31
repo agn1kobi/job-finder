@@ -36,7 +36,7 @@ type status struct {
 }
 
 func (api *API) status(r *http.Request) (status, error) {
-	found, err := api.app.Status(r.Context())
+	found, err := api.queries.Status(r.Context())
 	if err != nil {
 		return status{}, err
 	}
@@ -77,7 +77,7 @@ type data struct {
 }
 
 func (api *API) data(r *http.Request) (data, error) {
-	found, err := api.app.Data(r.Context())
+	found, err := api.queries.Data(r.Context())
 	shown := data{
 		Data: toFreshness(found.Health), BrokenPages: []brokenPage{}, CompanyNotes: []companyNote{}, UnmatchedEmails: []unmatchedEmail{},
 	}

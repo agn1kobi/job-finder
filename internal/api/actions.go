@@ -16,7 +16,7 @@ type foundJobs struct {
 }
 
 func (api *API) findJobs(r *http.Request) (foundJobs, error) {
-	ids, err := api.app.FindJobs(r.Context())
+	ids, err := api.commands.FindJobs(r.Context())
 	return foundJobs{Added: append([]string{}, ids...)}, err
 }
 
@@ -38,7 +38,7 @@ func (api *API) checkEmail(w http.ResponseWriter, r *http.Request) {
 	ctx, stop := context.WithTimeout(r.Context(), emailTime)
 	defer stop()
 	w.Header().Set("Content-Type", "application/x-ndjson")
-	added, err := api.app.CheckEmail(ctx, func(done, total int) { sendLine(w, emailProgress{done, total}) })
+	added, err := api.commands.CheckEmail(ctx, func(done, total int) { sendLine(w, emailProgress{done, total}) })
 	outOfTime := errors.Is(err, context.DeadlineExceeded) && added > 0
 	if err != nil && !outOfTime {
 		slog.Error("email not checked", "error", err)
@@ -59,11 +59,11 @@ func sendLine(w http.ResponseWriter, line any) {
 
 func (api *API) backup(w http.ResponseWriter, r *http.Request) {
 	var file bytes.Buffer
-	if err := api.app.Backup(r.Context(), &file); err != nil {
+	if err := api.commands.Backup(r.Context(), &file); err != nil {
 		sendProblem(w, r, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/octet-stream")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="job-finder-%s.dump"`, api.app.Now().Format(time.DateOnly)))
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="job-finder-%s.dump"`, api.commands.Now().Format(time.DateOnly)))
 	w.Write(file.Bytes())
 }
