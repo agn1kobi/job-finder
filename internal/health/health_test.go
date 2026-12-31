@@ -51,7 +51,7 @@ func TestReportWhenAllIsWell(t *testing.T) {
 		want string
 	}{
 		{"fresh", history{}.worked(time.Minute, 100), "Jobs: just updated"},
-		{"exactly at the limit", history{}.worked(48*time.Hour, 100), "Jobs: updated 2 days ago"},
+		{"exactly at the limit", history{}.worked(7*24*time.Hour, 100), "Jobs: updated 7 days ago"},
 		{"works again after a failure", history{}.failed(5*time.Hour, "no internet").worked(time.Hour, 100), "Jobs: updated an hour ago"},
 		{"half is still normal", history{}.worked(5*time.Hour, 100).worked(time.Hour, 50), "Jobs: updated an hour ago"},
 	}
@@ -71,13 +71,13 @@ func TestReportWarns(t *testing.T) {
 		want string
 	}{
 		{"never", nil, "Jobs: never"},
-		{"too old", history{}.worked(73*time.Hour, 100), "Jobs: updated 3 days ago. This is too old"},
+		{"too old", history{}.worked(8*24*time.Hour, 100), "Jobs: updated 8 days ago. This is too old"},
 		{"failed after it worked", history{}.worked(5*time.Hour, 100).failed(time.Hour, "no internet"), "Jobs: updated 5 hours ago. The last try failed: no internet"},
 		{"much less than before", history{}.worked(5*time.Hour, 100).worked(time.Hour, 49), "Jobs: updated an hour ago. It found only 49, and 100 the time before"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			want := tt.want + ". Run the fetch command"
+			want := tt.want + `. Click "Find new jobs"`
 			if got := tt.runs.status(t); !got.Bad || got.Text != want {
 				t.Errorf("\n got %+v\nwant %q, and bad", got, want)
 			}
@@ -115,5 +115,25 @@ func TestRecordStoresASuccess(t *testing.T) {
 	report, err := store.Report(context.Background(), time.Now())
 	if err != nil || report[0].Found != 3 || !strings.Contains(report[0].Text, "just updated") {
 		t.Errorf("got %v and %v", report, err)
+	}
+}
+
+func TestIsFresh(t *testing.T) {
+	tests := []struct {
+		name string
+		runs history
+		want bool
+	}{
+		{"never", nil, false},
+		{"exactly at the limit", history{}.worked(12*time.Hour, 100), true},
+		{"older", history{}.worked(13*time.Hour, 100), false},
+		{"only a failure", history{}.failed(time.Hour, "no internet"), false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got, err := tt.runs.save(t).IsFresh(context.Background(), Fetch, 12*time.Hour, now); err != nil || got != tt.want {
+				t.Errorf("got %v and %v, want %v", got, err, tt.want)
+			}
+		})
 	}
 }

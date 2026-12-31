@@ -36,10 +36,39 @@ func Make(ctx context.Context, pool *pgxpool.Pool, folder string, now time.Time)
 	if err := os.Rename(partial, path); err != nil {
 		return 0, err
 	}
+	return total(counts), removeOld(folder)
+}
+
+// Temporary makes a backup for somebody who downloads it. The user of the app may
+// not make a second database, so unlike Make it only checks that the file is readable.
+func Temporary(ctx context.Context, pool *pgxpool.Pool) (file *os.File, rows int, err error) {
+	folder, err := os.MkdirTemp("", "backup")
+	if err != nil {
+		return nil, 0, err
+	}
+	defer os.RemoveAll(folder)
+	path := filepath.Join(folder, "backup.dump")
+	counts, err := dump(ctx, pool, path)
+	if err != nil {
+		return nil, 0, fmt.Errorf("make the backup: %w", err)
+	}
+	if file, err = os.Open(path); err != nil {
+		return nil, 0, err
+	}
+	if err := postgres(ctx, file, io.Discard, "pg_restore", "--list"); err != nil {
+		return nil, 0, errors.Join(fmt.Errorf("read the backup: %w", err), file.Close())
+	}
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		return nil, 0, errors.Join(err, file.Close())
+	}
+	return file, total(counts), nil
+}
+
+func total(counts map[string]int) (rows int) {
 	for _, count := range counts {
 		rows += count
 	}
-	return rows, removeOld(folder)
+	return rows
 }
 
 func dump(ctx context.Context, pool *pgxpool.Pool, path string) (counts map[string]int, err error) {
@@ -156,9 +185,14 @@ func load(ctx context.Context, address, path string) error {
 	return postgres(ctx, file, nil, "pg_restore", "--single-transaction", "--exit-on-error", "--dbname="+address)
 }
 
-// Runs inside the container, where the version always matches the database.
+// On your computer the programs run in the container of the database, because their
+// version must fit. In the container of the app they are already there.
 func postgres(ctx context.Context, in io.Reader, out io.Writer, program string, args ...string) error {
 	command := exec.CommandContext(ctx, "docker", append([]string{"compose", "exec", "-T", "database", program}, args...)...) //nolint:gosec // our own arguments
+	if _, err := exec.LookPath("docker"); err != nil {
+		command = exec.CommandContext(ctx, program, args...) //nolint:gosec // our own arguments
+		command.Env = append(os.Environ(), "PGSSLROOTCERT=system")
+	}
 	var problem bytes.Buffer
 	command.Stdin, command.Stdout, command.Stderr = in, out, &problem
 	if err := command.Run(); err != nil {

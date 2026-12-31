@@ -46,7 +46,7 @@ func newCommands(t *testing.T) *commands {
 }
 
 func (c *commands) fetch() error {
-	return fetchJobs(context.Background(), &http.Client{Transport: fakeweb.Func(c.site.answer)}, c.pool)
+	return fetchJobs(context.Background(), newCollector(c.pool, &http.Client{Transport: fakeweb.Func(c.site.answer)}))
 }
 
 func (c *commands) saveJobs() error {

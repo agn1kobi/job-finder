@@ -34,7 +34,7 @@ linters:
             - pkg: github.com/jackc/pgx
               desc: mail only reads and understands email, inbox stores it
         web:
-          files: ["**/internal/applog/*.go", "**/internal/board/*.go", "**/internal/inbox/*.go", "**/internal/joblist/*.go", "**/internal/mail/*.go", "**/internal/search/*.go"]
+          files: ["**/internal/applog/*.go", "**/internal/backup/*.go", "**/internal/board/*.go", "**/internal/collect/*.go", "**/internal/inbox/*.go", "**/internal/joblist/*.go", "**/internal/mail/*.go", "**/internal/search/*.go"]
           deny:
             - pkg: github.com/agn1kobi/job-finder/internal/web$
               desc: web is on top, so only the command uses it

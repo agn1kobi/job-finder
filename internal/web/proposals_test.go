@@ -10,11 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
-	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/inbox"
-	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/mail"
-	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
 
@@ -32,7 +29,7 @@ func linkEmails(t *testing.T, web *Server, pool *pgxpool.Pool) {
 func webWithProposals(t *testing.T) *Server {
 	t.Helper()
 	pool := testdb.New(t)
-	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
+	web := New(pool, &fakeCollector{})
 	add(t, web, &applog.Application{Company: "Example", Role: "Data Engineer", Status: "applied", DateApplied: "2026-12-01", Result: "waiting"})
 	_, err := pool.Exec(context.Background(), `INSERT INTO emails (id, thread_id, sent_at, from_name, from_address, subject, body, raw) VALUES
 		('invite', '', '2026-12-05', '', 'jobs@example.com', 'Your application for Data Engineer', 'We invite you to an interview. <b>Hi</b>', '{}'),

@@ -11,8 +11,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/health"
-	"github.com/agn1kobi/job-finder/internal/joblist"
-	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/testdb"
 	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
@@ -20,7 +18,7 @@ import (
 func TestDataPage(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
-	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
+	web := New(pool, &fakeCollector{})
 	web.now = time.Now
 	if page := send(web, "/data", nil); page.Code != http.StatusOK {
 		t.Errorf("without data: got %d", page.Code)
@@ -54,7 +52,7 @@ func TestDataPage(t *testing.T) {
 func TestDataPageShowsUnmatchedEmails(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
-	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
+	web := New(pool, &fakeCollector{})
 	add(t, web,
 		&applog.Application{Company: "Example", Role: "Backend Developer", Status: "applied"},
 		&applog.Application{Company: "Example", Role: "Data Engineer", Status: "applied"})

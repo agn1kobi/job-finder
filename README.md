@@ -72,6 +72,7 @@ Start at `cmd/job-finder/main.go`: it reads the command and calls one of these p
 | `search` | Downloads the register and finds the jobs pages of sponsors | `board` |
 | `joblist` | Keeps the jobs of all boards in the database | `board` |
 | `mail` | Downloads from Gmail and works out what each email means | `vacancy` |
+| `collect` | The work behind the buttons: check email, find jobs, make a backup | `inbox`, `applog`, `search`, `joblist`, `backup`, `health` |
 | `database` | Connects to Postgres and makes the tables | |
 | `health` | Remembers how each download went, and says when data is old | |
 | `codehealth` | Measures the code and its tests | |
@@ -125,6 +126,10 @@ every browser out. `internal/login` has the rules.
 `sslmode=verify-full`, so that nobody in between can read along. `serve` does not change tables: run
 `migrate` first, as the owner of the database. `Dockerfile` puts all of it in a container.
 
+Nothing runs by itself there: you click "Check email", "Find new jobs" or "Make a backup" on the page. It
+reads Gmail with `GMAIL_CREDENTIALS` and `GMAIL_TOKEN`, the contents of the two files in `data/`. The backup
+is a file for you to save. `restore` puts it into an empty database.
+
 ## Search the whole register
 
 `register` stores the list of sponsors, and `search` looks for their jobs pages. Each search goes
@@ -155,7 +160,7 @@ docker compose exec database psql -U job-finder -c "UPDATE companies SET checked
 1. `boards.csv` names the companies and their job boards. Add a line to follow another company.
 2. `fetch` reads all boards at the same time (`internal/board`) and stores the jobs
    (`internal/joblist`). A job closes when it is gone from its board. When a board cannot be
-   read, its jobs stay for a week. `fetch -every 24h` keeps running and does this every day.
+   read, its jobs stay for a week.
 3. `vacancy/place.go` drops jobs outside the Netherlands and jobs that are not technical.
 4. `applog/pick.go` drops jobs that are in the log or whose level does not fit, and sorts the rest.
 
@@ -200,8 +205,7 @@ go run ./cmd/job-finder restore ~/.local/share/job-finder/backups/<file>
 It refuses when the database still has applications. The backups are not encrypted and contain your
 email, so do not share them. They are on the same disk as the database: they do not help when you lose the computer.
 
-`sync` stores your email in the database, and downloads each one only once. `sync -every 1h`
-keeps running and looks for new ones every hour.
+`sync` stores your email in the database, and downloads each one only once.
 
 It takes the Primary and Updates tabs of Gmail, and any email with a word such as "application"
 in the subject, because some answers land in Promotions. `internal/inbox/sync.go` has the rule.

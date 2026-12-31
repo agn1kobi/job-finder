@@ -11,19 +11,15 @@ import (
 	"time"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
-	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/health"
-	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/mail"
-	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/testdb"
-	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
 func testWeb(t *testing.T) *Server {
 	t.Helper()
 	pool := testdb.New(t)
-	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
+	web := New(pool, &fakeCollector{})
 	web.now = func() time.Time { return time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC) }
 	add(t, web,
 		&applog.Application{Company: "Alpha", Role: "Developer", KvK: "11111111", Status: "to apply", Note: "https://example.com/1"},
@@ -209,7 +205,7 @@ func TestOtherWebsitesAreRefused(t *testing.T) {
 func TestFlag(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
-	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
+	web := New(pool, &fakeCollector{})
 	add(t, web, &applog.Application{Company: "Delta", Status: "applied", Result: "rejected"})
 
 	send(web, "/flag", idForm("1", "note", " this was a confirmation "))
@@ -227,26 +223,9 @@ func TestFlag(t *testing.T) {
 	}
 }
 
-func TestFindAddsNewJobsOnce(t *testing.T) {
-	web := testWeb(t)
-	job := vacancy.Job{Company: "New Company", KvK: "1", Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/2"}
-	if err := web.jobs.Save(context.Background(), []board.Result{{Jobs: []vacancy.Job{job}}}); err != nil {
-		t.Fatal(err)
-	}
-	send(web, "/find", url.Values{})
-	send(web, "/find", url.Values{})
-	log := load(t, web)
-	if len(log.Applications) != 6 {
-		t.Fatalf("got %d applications, want 6", len(log.Applications))
-	}
-	if row := log.Applications[5]; row.Company != "New Company" || applog.GroupOf(row) != applog.ToApply {
-		t.Errorf("new application = %+v", row)
-	}
-}
-
 func TestPageWarnsWhenTheWebsiteIsAGuess(t *testing.T) {
 	pool := testdb.New(t)
-	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
+	web := New(pool, &fakeCollector{})
 	add(t, web,
 		&applog.Application{Company: "Alpha", KvK: "11111111", Status: "to apply"},
 		&applog.Application{Company: "Beta", KvK: "22222222", Status: "to apply"})

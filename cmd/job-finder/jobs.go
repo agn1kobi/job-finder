@@ -4,51 +4,22 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
-	"os"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
-	"github.com/agn1kobi/job-finder/internal/board"
-	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/collect"
 	"github.com/agn1kobi/job-finder/internal/joblist"
-	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
-func fetchJobs(ctx context.Context, client *http.Client, pool *pgxpool.Pool) error {
-	boards, err := board.ReadList(boardsPath)
-	if err != nil {
-		return err
+func fetchJobs(ctx context.Context, collector *collect.Collector) error {
+	counts, err := collector.Jobs(ctx)
+	if err == nil {
+		fmt.Printf("%s  %d jobs stored, %d boards could not be read\n", time.Now().Format(time.DateTime), counts.Found, counts.Failed)
 	}
-	found, err := search.NewStore(pool).Boards(ctx)
-	if err != nil {
-		return err
-	}
-	boards = append(boards, found...)
-	return health.NewStore(pool).Record(ctx, health.Fetch, func() (health.Result, error) {
-		results := board.FetchAll(client, boards)
-		counts := countJobs(results)
-		if counts.Failed == len(boards) {
-			return counts, errors.New("no board could be read: does the internet work?")
-		}
-		fmt.Printf("%s  %d jobs on %d boards stored, %d boards could not be read\n",
-			time.Now().Format(time.DateTime), counts.Found, len(boards)-counts.Failed, counts.Failed)
-		return counts, joblist.NewStore(pool).Save(ctx, results)
-	})
-}
-
-func countJobs(results []board.Result) (counts health.Result) {
-	for _, result := range results {
-		counts.Found += len(result.Jobs)
-		if result.Err != nil {
-			counts.Failed++
-			fmt.Fprintf(os.Stderr, "skipped %s: %v\n", result.Board.Sponsor.Name, result.Err)
-		}
-	}
-	return counts
+	return err
 }
 
 func showJobs(ctx context.Context, pool *pgxpool.Pool, limit int, save bool) error {

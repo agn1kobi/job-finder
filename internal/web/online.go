@@ -16,7 +16,8 @@ type Guard interface {
 func (web *Server) ServeOnline(ctx context.Context, port string, guard Guard) error {
 	server := &http.Server{
 		Addr: ":" + port, Handler: web.onlineHandler(guard),
-		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: 2 * time.Minute,
+		// No limit on a whole request: finding jobs takes longer than a minute.
+		ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute,
 	}
 	stopped := make(chan error, 1)
 	go func() {

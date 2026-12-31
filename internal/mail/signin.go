@@ -31,10 +31,7 @@ func signIn(ctx context.Context, credentialsPath, tokenPath string, showLink fun
 		if err == nil {
 			return config.Client(ctx, fresh), saveToken(tokenPath, fresh)
 		}
-		// Only this refusal means "sign in again". Being offline does not, and neither
-		// does a problem at Google.
-		var refused *oauth2.RetrieveError
-		if !errors.As(err, &refused) || refused.ErrorCode != "invalid_grant" {
+		if !hasEnded(err) {
 			return nil, err
 		}
 		fmt.Println("Your Gmail sign-in has ended.")
@@ -48,11 +45,48 @@ func signIn(ctx context.Context, credentialsPath, tokenPath string, showLink fun
 	return config.Client(ctx, token), saveToken(tokenPath, token)
 }
 
+// Only this refusal means "sign in again". Being offline does not, and neither
+// does a problem at Google.
+func hasEnded(err error) bool {
+	var refused *oauth2.RetrieveError
+	return errors.As(err, &refused) && refused.ErrorCode == "invalid_grant"
+}
+
+var ErrSignInEnded = errors.New("the Gmail sign-in has ended, so sign in again")
+
+// NewClient uses an earlier sign-in, for a server where nobody can answer a question.
+func NewClient(ctx context.Context, credentials, savedToken []byte) (*http.Client, error) {
+	config, err := parseCredentials(credentials)
+	if err != nil {
+		return nil, err
+	}
+	token := new(oauth2.Token)
+	if err := json.Unmarshal(savedToken, token); err != nil {
+		return nil, fmt.Errorf("the saved Gmail sign-in: %w", err)
+	}
+	fresh, err := config.TokenSource(ctx, token).Token()
+	if hasEnded(err) {
+		return nil, ErrSignInEnded
+	}
+	if err != nil {
+		return nil, err
+	}
+	return config.Client(ctx, fresh), nil
+}
+
 func readCredentials(path string) (*oauth2.Config, error) {
 	content, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("%w (the README explains how to get this file)", err)
 	}
+	config, err := parseCredentials(content)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return config, nil
+}
+
+func parseCredentials(content []byte) (*oauth2.Config, error) {
 	var file struct {
 		Installed struct {
 			ID     string `json:"client_id"`
@@ -60,10 +94,10 @@ func readCredentials(path string) (*oauth2.Config, error) {
 		}
 	}
 	if err := json.Unmarshal(content, &file); err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
+		return nil, err
 	}
 	if file.Installed.ID == "" {
-		return nil, fmt.Errorf("%s is not for a desktop app", path)
+		return nil, errors.New("this is not for a desktop app")
 	}
 	return &oauth2.Config{
 		ClientID:     file.Installed.ID,

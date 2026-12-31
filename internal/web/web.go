@@ -18,18 +18,16 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/codehealth"
 	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/search"
-	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
-const (
-	longWait = 30
-	newJobs  = 15
-)
+const longWait = 30
 
 //go:embed web.html
 var pageHTML string
@@ -44,14 +42,18 @@ type Server struct {
 	now       func() time.Time
 	code      codehealth.Code
 	measuring chan struct{}
+	collector Collector
+	working   sync.Mutex
 
 	lock    sync.Mutex
 	message string
 }
 
-func New(log *applog.Store, companies *search.Store, jobs *joblist.Store, runs *health.Store) *Server {
-	return &Server{log: log, companies: companies, jobs: jobs, health: runs, now: time.Now,
-		code: codehealth.Code{Dir: "."}, measuring: make(chan struct{}, 1)}
+func New(pool *pgxpool.Pool, collector Collector) *Server {
+	return &Server{
+		log: applog.NewStore(pool), companies: search.NewStore(pool), jobs: joblist.NewStore(pool), health: health.NewStore(pool),
+		collector: collector, now: time.Now, code: codehealth.Code{Dir: "."}, measuring: make(chan struct{}, 1),
+	}
 }
 
 func (web *Server) Serve(port int) error {
@@ -82,6 +84,8 @@ func (web *Server) routes() http.Handler {
 	mux.HandleFunc("POST /mark", web.mark)
 	mux.HandleFunc("POST /flag", web.flag)
 	mux.HandleFunc("POST /find", web.find)
+	mux.HandleFunc("POST /email", web.checkEmail)
+	mux.HandleFunc("POST /backup", web.downloadBackup)
 	return mux
 }
 
@@ -308,26 +312,6 @@ func (web *Server) saveFlag(r *http.Request) error {
 		return err
 	}
 	return web.log.Flag(r.Context(), id, note)
-}
-
-func (web *Server) find(w http.ResponseWriter, r *http.Request) {
-	jobs, err := web.jobs.Open(r.Context())
-	if err != nil {
-		web.finish(w, r, "", err)
-		return
-	}
-	added, err := web.addJobs(r.Context(), vacancy.Fitting(jobs))
-	web.finish(w, r, fmt.Sprintf("%d new jobs added under \"to apply\".", added), err)
-}
-
-func (web *Server) addJobs(ctx context.Context, jobs []vacancy.Job) (added int, err error) {
-	err = web.log.Update(ctx, func(log *applog.Log) error {
-		picked := applog.PickMixed(jobs, log.Entries(), newJobs)
-		log.AddShown(picked, web.now())
-		added = len(picked)
-		return nil
-	})
-	return added, err
 }
 
 func (web *Server) finish(w http.ResponseWriter, r *http.Request, message string, err error) {
