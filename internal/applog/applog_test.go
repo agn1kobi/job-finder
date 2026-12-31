@@ -8,21 +8,17 @@ import (
 
 func TestIsSeen(t *testing.T) {
 	log := []Entry{
-		{"Demcon", "Junior Software Engineer", "applied"},
-		{"Portbase", "", "skip"},
-		{"Closed Company", "", "exclude"},
-		{"Finished Company", "(company)", "already applied"},
+		{"Example", "Junior Software Engineer"},
+		{"Unknown Role", ""},
 	}
 	tests := []struct {
 		name, company, role string
 		want                bool
 	}{
-		{"same company and role", "Demcon", "Junior Software Engineer", true},
-		{"other case and outer spaces", " DEMCON", "junior software engineer ", true},
-		{"new role at a known company", "Demcon", "Backend Developer", false},
-		{"skip row does not block the company", "Portbase", "Python Developer", false},
-		{"excluded company", "Closed Company", "Backend Developer", true},
-		{"company already applied to", "Finished Company", "Backend Developer", true},
+		{"same company and role", "Example", "Junior Software Engineer", true},
+		{"other case and outer spaces", " EXAMPLE", "junior software engineer ", true},
+		{"new role at a known company", "Example", "Backend Developer", false},
+		{"an unknown role does not block the company", "Unknown Role", "Python Developer", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

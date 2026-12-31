@@ -39,6 +39,14 @@ with only a few jobs may just have filled them. When the jobs page moved, search
   {{end}}
 </table>
 
+<h2>What did I write about companies?</h2>
+<table>
+  <tr><th>Company</th><th>Note</th><th></th></tr>
+  {{range .Notes}}<tr><td>{{.Company}}</td><td class="long">{{.Text}}</td><td>{{if .Avoid}}never suggested{{end}}</td></tr>
+  {{else}}<tr><td colspan="3">Nothing yet.</td></tr>
+  {{end}}
+</table>
+
 <h2>Which emails could not be matched? ({{len .Unmatched}})</h2>
 <p>These say something about an application, but not clearly which one. Read them, and change the
 application yourself when needed. Many of these mean that the rules for reading email need work.</p>

@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/health"
@@ -44,7 +46,11 @@ func newApp(t *testing.T) (*App, *fakeCollector) {
 
 func appWithJob(t *testing.T) *App {
 	t.Helper()
-	pool := testdb.New(t)
+	return appWithJobIn(t, testdb.New(t))
+}
+
+func appWithJobIn(t *testing.T, pool *pgxpool.Pool) *App {
+	t.Helper()
 	a := New(pool, &fakeCollector{})
 	company := testdb.AddCompany(t, pool, board.Board{Sponsor: vacancy.Sponsor{Name: "Example", KvK: "1"}})
 	job := vacancy.Job{Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/1"}
@@ -133,5 +139,15 @@ func TestOverviewSaysWhatYouCanDo(t *testing.T) {
 	must(t, err)
 	if got := overview.Items[0].Actions; !slices.Equal(got, []applog.Action{applog.MarkApplied, applog.MarkSkip}) {
 		t.Errorf("got %v", got)
+	}
+}
+
+func TestFindJobsSkipsACompanyToAvoid(t *testing.T) {
+	pool := testdb.New(t)
+	a := appWithJobIn(t, pool)
+	_, err := pool.Exec(ctx, "UPDATE companies SET avoid = true")
+	must(t, err)
+	if ids := findJobs(t, a); len(ids) != 0 {
+		t.Errorf("got %v, want nothing", ids)
 	}
 }

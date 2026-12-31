@@ -58,6 +58,20 @@ func (s *Store) saveFound(ctx context.Context, found []Found) error {
 	})
 }
 
+type Note struct {
+	Company string
+	Avoid   bool
+	Text    string
+}
+
+func (s *Store) Notes(ctx context.Context) ([]Note, error) {
+	rows, err := s.pool.Query(ctx, "SELECT name, avoid, note FROM companies WHERE avoid OR note <> '' ORDER BY lower(name)")
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Note])
+}
+
 type progress struct {
 	Checked, Websites, Boards int
 }

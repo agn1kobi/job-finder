@@ -31,7 +31,7 @@ func TestPickJobs(t *testing.T) {
 		{"stops at the limit", []vacancy.Job{oldBackend, newData, newBackend}, nil, 2,
 			[]vacancy.Job{newBackend, newData}},
 		{"skips seen jobs before counting", []vacancy.Job{oldBackend, newData, newBackend},
-			[]Entry{{"C", "Backend Developer", "applied"}}, 2, []vacancy.Job{newData, oldBackend}},
+			[]Entry{{"C", "Backend Developer"}}, 2, []vacancy.Job{newData, oldBackend}},
 		{"skips a level that does not fit", []vacancy.Job{seniorData, oldBackend}, nil, 15,
 			[]vacancy.Job{oldBackend}},
 	}
