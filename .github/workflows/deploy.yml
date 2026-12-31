@@ -8,15 +8,30 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    name: Check
-    uses: ./.github/workflows/check.yml
+  changed:
+    name: Find out whether the app changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      online: ${{ steps.changed.outputs.online }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # a stack is merged as many commits at once
+      - name: Run changed.sh
+        id: changed
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          ./scripts/changed.sh "$BEFORE" > changed.txt
+          cat changed.txt
+          cat changed.txt >> "$GITHUB_OUTPUT"
 
+  # The checks do not run again here: main only takes a pull request whose checks passed on top of the newest main.
   deploy:
     name: Put the new version online
-    needs: check
-    # Without !cancelled(), GitHub can skip this because a check before it was skipped.
-    if: ${{ !cancelled() && needs.check.result == 'success' && needs.check.outputs.online == 'true' }}
+    needs: changed
+    if: needs.changed.outputs.online == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency: # one at a time, and never stop halfway

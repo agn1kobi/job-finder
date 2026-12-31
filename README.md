@@ -80,8 +80,8 @@ When something surprises you:
 
 ## How it runs online
 
-The app runs on Google Cloud Run, with the database on Neon. After every merge, GitHub runs the checks, and
-when the app changed it runs `scripts/deploy.sh`: that brings the tables up to date, puts the new version
+The app runs on Google Cloud Run, with the database on Neon. GitHub runs the checks on every pull request.
+After a merge that changes the app it runs `scripts/deploy.sh`: that brings the tables up to date, puts the new version
 online, and goes back to the old one when a page does not work.
 
 To go back by hand, until the next merge:
