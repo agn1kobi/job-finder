@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { get } from '@/api/client'
+import { get, put } from '@/api/client'
 
 function serverAnswers(body: string, status = 200) {
   vi.stubGlobal(
@@ -13,7 +13,7 @@ describe('get', () => {
   it('asks the API', async () => {
     serverAnswers('{}')
     await get('/status')
-    expect(fetch).toHaveBeenCalledWith('/api/status')
+    expect(fetch).toHaveBeenCalledWith('/api/status', { method: 'GET' })
   })
 
   it('gives the answer', async () => {
@@ -29,5 +29,16 @@ describe('get', () => {
   ])('fails with %s', async (_, body, status, message) => {
     serverAnswers(body, status)
     await expect(get('/status')).rejects.toMatchObject({ status, message })
+  })
+})
+
+describe('put', () => {
+  it('sends JSON', async () => {
+    serverAnswers('{}')
+    await put('/applications/1/stage', { stage: 'applied' })
+    expect(fetch).toHaveBeenCalledWith('/api/applications/1/stage', {
+      method: 'PUT',
+      body: '{"stage":"applied"}',
+    })
   })
 })

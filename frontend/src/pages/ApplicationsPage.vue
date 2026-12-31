@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import ApplicationList from '@/components/organisms/ApplicationList.vue'
 import MainTemplate from '@/components/templates/MainTemplate.vue'
 </script>
 
 <template>
-  <MainTemplate title="Applications">
-    <p>The list comes here. Until then it is on <a href="/">the current page</a>.</p>
+  <MainTemplate title="My applications">
+    <ApplicationList />
   </MainTemplate>
 </template>

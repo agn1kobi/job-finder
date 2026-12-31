@@ -1,5 +1,5 @@
 <script setup lang="ts">
-type Signal = 'good' | 'bad' | 'busy' | 'waiting' | 'off'
+export type Signal = 'good' | 'bad' | 'busy' | 'waiting' | 'off'
 
 defineProps<{ signal: Signal }>()
 </script>
