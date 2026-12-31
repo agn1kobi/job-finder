@@ -26,12 +26,12 @@ func TestPickJobs(t *testing.T) {
 		limit int
 		want  []vacancy.Job
 	}{
-		{"newest first, then best role", []vacancy.Job{oldBackend, newData, newBackend}, nil, 15,
-			[]vacancy.Job{newBackend, newData, oldBackend}},
+		{"best role first, then newest", []vacancy.Job{oldBackend, newData, newBackend}, nil, 15,
+			[]vacancy.Job{newBackend, oldBackend, newData}},
 		{"stops at the limit", []vacancy.Job{oldBackend, newData, newBackend}, nil, 2,
-			[]vacancy.Job{newBackend, newData}},
+			[]vacancy.Job{newBackend, oldBackend}},
 		{"skips seen jobs before counting", []vacancy.Job{oldBackend, newData, newBackend},
-			[]Entry{{"C", "Backend Developer"}}, 2, []vacancy.Job{newData, oldBackend}},
+			[]Entry{{"C", "Backend Developer"}}, 2, []vacancy.Job{oldBackend, newData}},
 		{"skips a level that does not fit", []vacancy.Job{seniorData, oldBackend}, nil, 15,
 			[]vacancy.Job{oldBackend}},
 	}
