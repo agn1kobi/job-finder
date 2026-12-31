@@ -59,9 +59,6 @@ Start at `cmd/job-finder/main.go`: it reads the command and calls one of these p
 | `web` | The pages in the browser. It asks `app`, and never the database | `app` |
 | `fakeweb`, `testdb` | A small web and an empty database for tests | |
 
-Run every command from the top folder of the project, because the path to `boards.csv`
-starts there.
-
 GitHub checks every pull request: `scripts/check.sh`, golangci-lint with the rules in `.golangci.yml`,
 known security bugs with govulncheck, and passwords or keys with gitleaks. The rules also say
 which package may use which, and how long a function or file may get.
@@ -149,7 +146,7 @@ To check a company again, make its `checked_on` empty in the `companies` table a
 
 ## How a job gets on the list
 
-1. `boards.csv` names the companies and their job boards. Add a line to follow another company.
+1. The `companies` table has the companies and their job boards.
 2. "Find new jobs" reads all boards at the same time (`internal/board`) and stores the jobs
    (`internal/joblist`). A job closes when it is gone from its board. When a board cannot be
    read, its jobs stay for a week.
@@ -173,7 +170,7 @@ A button you click on the page still wins over older emails.
 ## Where your data is kept
 
 Your applications, the companies, their jobs and your email are in the database at Neon.
-`internal/database/migrations` has the tables. `boards.csv` has the boards you chose yourself. `data/` has
+`internal/database/migrations` has the tables. `data/` has
 old files with real applications, and Git ignores it.
 
 "Check email" stores your email in the database, and downloads each one only once.

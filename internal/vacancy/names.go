@@ -22,7 +22,7 @@ func Words(text string) string {
 	}), " ")
 }
 
-var otherNames = map[string]string{"relx": "elsevier"}
+var otherNames = map[string]string{"relx": "elsevier", "elasticsearch": "elastic"}
 
 type CompanyName struct {
 	joined string

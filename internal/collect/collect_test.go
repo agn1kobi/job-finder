@@ -7,9 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"os"
 	"path"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -102,8 +100,7 @@ func collectorWithSite(t *testing.T) (*Collector, *jobSite) {
 	t.Helper()
 	c, site := newCollector(t), &jobSite{}
 	c.Internet = &http.Client{Transport: fakeweb.Func(site.answer)}
-	c.Boards = filepath.Join(t.TempDir(), "boards.csv")
-	if err := os.WriteFile(c.Boards, []byte("company,kvk,board,slug\nExample,1,greenhouse,example\n"), 0o600); err != nil {
+	if _, err := c.Pool.Exec(context.Background(), "INSERT INTO companies (name, kvk, board, slug) VALUES ('Example', '1', 'greenhouse', 'example')"); err != nil {
 		t.Fatal(err)
 	}
 	return c, site

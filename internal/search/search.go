@@ -27,11 +27,12 @@ const (
 	maxPages  = 8
 )
 
-func Sponsors(ctx context.Context, client *http.Client, store *Store, chosen []board.Board, limit int) error {
-	todo, err := sponsorsToCheck(ctx, store, chosen)
+func Sponsors(ctx context.Context, client *http.Client, store *Store, limit int) error {
+	todo, err := store.unchecked(ctx)
 	if err != nil {
 		return err
 	}
+	techFirst(todo)
 	left := len(todo)
 	todo = todo[:min(limit, left)]
 	for batch := range slices.Chunk(todo, saveEvery) {
@@ -46,20 +47,6 @@ func Sponsors(ctx context.Context, client *http.Client, store *Store, chosen []b
 		fmt.Printf("%d checked, %d websites, %d with a jobs page, %d companies left\n", done.Checked, done.Websites, done.Boards, left)
 	}
 	return nil
-}
-
-func sponsorsToCheck(ctx context.Context, store *Store, chosen []board.Board) ([]vacancy.Sponsor, error) {
-	todo, err := store.unchecked(ctx)
-	if err != nil {
-		return nil, err
-	}
-	known := map[string]bool{}
-	for _, b := range chosen {
-		known[b.Sponsor.KvK] = true
-	}
-	todo = slices.DeleteFunc(todo, func(s vacancy.Sponsor) bool { return known[s.KvK] })
-	techFirst(todo)
-	return todo, nil
 }
 
 var techName = regexp.MustCompile(`(?i)tech|soft|data|digital|robot|system|cloud|cyber|automat|electron|\b(ai|it|ict|labs?)\b`)

@@ -52,9 +52,3 @@ func TestOneBrokenBoardDoesNotStopTheRest(t *testing.T) {
 		t.Errorf("the good board = %+v", up)
 	}
 }
-
-func TestBoardsFileIsValid(t *testing.T) {
-	if _, err := ReadList("../../boards.csv"); err != nil {
-		t.Error(err)
-	}
-}

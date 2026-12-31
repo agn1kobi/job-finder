@@ -28,7 +28,6 @@ type Collector struct {
 	Internet *http.Client
 	Gmail    func(context.Context) (*http.Client, error)
 	GmailURL string
-	Boards   string
 	Since    time.Time
 }
 
@@ -59,15 +58,10 @@ func (c *Collector) linkEmails(ctx context.Context) error {
 }
 
 func (c *Collector) Jobs(ctx context.Context) (counts health.Result, err error) {
-	boards, err := board.ReadList(c.Boards)
+	boards, err := search.NewStore(c.Pool).Boards(ctx)
 	if err != nil {
 		return counts, err
 	}
-	found, err := search.NewStore(c.Pool).Boards(ctx)
-	if err != nil {
-		return counts, err
-	}
-	boards = append(boards, found...)
 	err = health.NewStore(c.Pool).Record(ctx, health.Fetch, func() (health.Result, error) {
 		results := board.FetchAll(c.Internet, boards)
 		counts = countJobs(results)
