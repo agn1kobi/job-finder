@@ -4,15 +4,15 @@ Finds and tracks jobs in the Netherlands at companies that can sponsor a highly 
 migrant (HSM) visa. The goal is one tool for the whole search, from the list of sponsors
 to the final answer.
 
-## The plan
+## The steps
 
-| Step | What it should do | Today |
+| Step | What it does | Command |
 | --- | --- | --- |
-| 1. Sponsors | Go through the companies on the IND register of recognised sponsors | Works for part of the list: `search` finds the jobs pages it can. In a trial, about 1 in 4 companies had one |
-| 2. Roles | Pick the companies that have a role I want | Works for `boards.csv` and the companies that `search` found |
-| 3. Apply | Give me links to jobs I have not applied to, and mark them so I never apply twice | Works with links: the page links to each job, I apply on the company's site and click Applied |
-| 4. Follow up | Read my email to keep the status of each application up to date | Works: `mail`. Read what it found before you add `-save` |
-| 5. Overview | An interface to see and sort my applications, and act on them, such as marking one as rejected when no answer comes | Works: `web`. Asking an AI for a fix from the page itself is not built yet |
+| 1. Sponsors | Goes through the IND register of recognised sponsors and looks for their jobs pages | `register`, `search` |
+| 2. Roles | Keeps the jobs with a role I want | `jobs` |
+| 3. Apply | Links to jobs I have not applied to. I apply on the company's site and click Applied, so I never apply twice | `jobs`, `web` |
+| 4. Follow up | Reads my email to keep the status of each application up to date. Check what it found before you add `-save` | `mail` |
+| 5. Overview | Shows my applications, to sort them and change their status | `web` |
 
 The roles I want, best match first: software, frontend and DevOps, data, embedded,
 PLC and SCADA. `internal/vacancy/roles.go` holds the exact rules, including which levels fit.
@@ -98,8 +98,17 @@ To check a company again, remove its line from `data/companies.csv`.
 `roles.go` decides the kind and level of a role from its title. `names.go` decides when two
 company names mean the same company. Most surprises on the list start in one of those two.
 
-`PickCompany` is not used yet: 34 boards load in seconds, so there is no need to choose.
-It is for when the list is too long to read every time.
+## When the log and an email disagree
+
+Email is the best source of truth. Applications made on LinkedIn from the middle of November
+were all marked as applied on 29 December 2026, so that date in the log is the day of the click.
+For those rows, `mail` accepts results from 15 November on, and a confirmation email replaces the
+date with the real one. The rule is in `internal/applog/track.go`.
+
+`mail` reads one month back unless you say otherwise. To include all of those emails, run
+`go run ./cmd/job-finder mail -since 2026-11-15`.
+
+A button you click on the page still wins over older emails.
 
 ## Let it read your Gmail
 
