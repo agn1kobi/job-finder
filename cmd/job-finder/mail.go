@@ -3,27 +3,66 @@ package main
 import (
 	"context"
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/database"
+	"github.com/agn1kobi/job-finder/internal/inbox"
 	"github.com/agn1kobi/job-finder/internal/mail"
 )
 
-// Everything that could be about an application. ReadResult decides later.
-const applicationSearch = `-in:sent -from:jobalerts-noreply@linkedin.com {application applying applied interview sollicitatie gesolliciteerd kandidaten}`
+// syncMail is the sync command: store the emails that we do not have yet. With
+// every it keeps running and looks again after that time.
+func syncMail(ctx context.Context, since time.Time, every time.Duration) error {
+	for {
+		err := syncOnce(ctx, since)
+		if every == 0 {
+			return err
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "sync:", err) // the next round may work again
+		}
+		time.Sleep(every)
+	}
+}
 
-// trackMail is the mail command: read Gmail, work out what each email means,
-// and show what would change in the log. Only save writes it.
-func trackMail(since time.Time, save bool) error {
-	client, err := mail.SignIn(context.Background(), credentialsPath, tokenPath)
+func syncOnce(ctx context.Context, since time.Time) error {
+	pool, err := database.Open(ctx, database.URL())
 	if err != nil {
 		return err
 	}
-	emails, err := mail.FetchEmails(client, mail.GmailURL, "after:"+since.Format("2006/01/02")+" "+applicationSearch)
+	defer pool.Close()
+	return download(ctx, inbox.NewStore(pool), since)
+}
+
+func download(ctx context.Context, store *inbox.Store, since time.Time) error {
+	client, err := mail.SignIn(ctx, credentialsPath, tokenPath)
 	if err != nil {
 		return err
 	}
-	// Open the log only now: signing in and reading email is slow, and saving
+	added, err := inbox.Sync(ctx, client, mail.GmailURL, store, since)
+	fmt.Printf("%s  %d new emails stored\n", time.Now().Format(time.DateTime), added)
+	return err
+}
+
+// trackMail is the mail command: get the new emails, work out what each one
+// means, and show what would change in the log. Only save writes it.
+func trackMail(ctx context.Context, since time.Time, save bool) error {
+	pool, err := database.Open(ctx, database.URL())
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	store := inbox.NewStore(pool)
+	if err := download(ctx, store, since); err != nil {
+		return err
+	}
+	emails, err := store.AboutApplications(ctx, since)
+	if err != nil {
+		return err
+	}
+	// Open the log only now: downloading email is slow, and saving
 	// an older copy would undo what you clicked on the page in the meantime.
 	log, err := applog.Open(logPath)
 	if err != nil {
@@ -31,7 +70,7 @@ func trackMail(since time.Time, save bool) error {
 	}
 
 	changes, unclear := log.Apply(mail.ReadUpdates(emails))
-	fmt.Printf("%d emails read\n\n%d changes\n", len(emails), len(changes))
+	fmt.Printf("%d emails about applications\n\n%d changes\n", len(emails), len(changes))
 	for _, change := range changes {
 		fmt.Println(" ", change)
 	}

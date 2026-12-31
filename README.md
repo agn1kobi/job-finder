@@ -19,7 +19,12 @@ PLC and SCADA. `internal/vacancy/roles.go` holds the exact rules, including whic
 
 ## Use it
 
-You need Go 1.27 or newer.
+You need Go 1.27 or newer, and Docker for the database. Start the database once, and again after
+a restart of your computer:
+
+```
+docker compose up -d --wait
+```
 
 ```
 go run ./cmd/job-finder web              # open your applications as a page in the browser
@@ -27,6 +32,7 @@ go run ./cmd/job-finder jobs             # show 15 new jobs
 go run ./cmd/job-finder jobs -n 5 -save  # show 5 and add them to the log, so they never come back
 go run ./cmd/job-finder register         # save the sponsor register to data/register.csv
 go run ./cmd/job-finder search -n 500    # look for the jobs pages of the next 500 sponsors
+go run ./cmd/job-finder sync             # store your new emails in the database
 go run ./cmd/job-finder mail             # show what your email says about your applications
 go run ./cmd/job-finder mail -save       # write that to the log
 go test ./...                 # run all tests
@@ -46,10 +52,12 @@ Start at `cmd/job-finder/main.go`: it reads the command and calls one of these p
 | `webpage` | Reads pages from the internet | |
 | `board` | Reads the jobs on job sites and careers pages | `vacancy`, `webpage` |
 | `search` | Downloads the register and finds the jobs pages of sponsors | `board` |
-| `mail` | Reads Gmail and works out what each email means | `vacancy` |
+| `mail` | Downloads from Gmail and works out what each email means | `vacancy` |
+| `database` | Connects to Postgres and makes the tables | |
+| `inbox` | Keeps a copy of your email in the database | `mail` |
 | `applog` | The application log: what you saw, applied to, and the result | `vacancy`, `mail` |
 | `web` | The page in the browser | `applog`, `board`, `search` |
-| `fakeweb` | Answers web requests in tests | |
+| `fakeweb`, `testdb` | A small web and an empty database for tests | |
 
 Run every command from the top folder of the project, because the paths to `data/` and
 `boards.csv` start there.
@@ -109,9 +117,21 @@ For those rows, `mail` accepts results from 15 November on, and a confirmation e
 date with the real one. The rule is in `internal/applog/track.go`.
 
 `mail` reads one month back unless you say otherwise. To include all of those emails, run
-`go run ./cmd/job-finder mail -since 2026-11-15`.
+`go run ./cmd/job-finder mail -since 2026-11-10`.
 
 A button you click on the page still wins over older emails.
+
+## Where your email is kept
+
+`sync` stores your email in the database, and downloads each one only once. `sync -every 1h`
+keeps running and looks for new ones every hour. `mail` does the same first, and then reads the
+results from the stored emails.
+
+It takes the Primary and Updates tabs of Gmail, and any email with a word such as "application"
+in the subject, because some answers land in Promotions. `internal/inbox/sync.go` has the rule.
+
+The database runs on your own computer, and only your computer can reach it. It stays when you
+stop it with `docker compose down`. Adding `--volumes` deletes everything in it.
 
 ## Let it read your Gmail
 
@@ -124,8 +144,8 @@ The app only asks for permission to read. You set this up once:
 
 While the Google project is in testing, the sign-in ends after 7 days. The app then asks again.
 
-In `internal/`, `mail/gmail.go` signs in and downloads, `mail/mail.go` works out what an email means, and `applog/track.go`
+In `internal/`, `mail/signin.go` signs in, `mail/gmail.go` downloads, `mail/mail.go` works out what an email means, and `applog/track.go`
 puts the result in the log. When it is not clear which application
 an email is about, `mail` lists it for you to check instead of guessing. `applog/match.go` decides that.
 
-Google limits how many emails an app can read each minute, so `mail` pauses when there are many.
+Google limits how many emails an app can read each minute, so `sync` pauses when there are many.

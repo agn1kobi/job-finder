@@ -111,7 +111,7 @@ func TestFindCompany(t *testing.T) {
 	}
 }
 
-func TestFetchEmailsReadsEveryPage(t *testing.T) {
+func TestFetchReadsEveryPage(t *testing.T) {
 	html := base64.URLEncoding.EncodeToString([]byte("<style>p {}</style><p>Hello</p><p>Thanks</p>"))
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
@@ -127,7 +127,7 @@ func TestFetchEmailsReadsEveryPage(t *testing.T) {
 	}))
 	defer server.Close()
 
-	emails, err := FetchEmails(server.Client(), server.URL, "anything")
+	emails, err := fetchAll(server.Client(), server.URL)
 	if err != nil {
 		t.Fatal(err)
 	}

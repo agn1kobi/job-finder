@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"net/http"
@@ -17,8 +18,10 @@ import (
 const usage = `Usage: job-finder <command>
 
   jobs [-n 15] [-save]   show new jobs, newest first; -save adds them to the log
+  sync [-since 2026-11-10] [-every 1h]
+                         store new emails in the database; -every keeps it running
   mail [-since 2026-12-01] [-save]
-                         read results from Gmail; -save writes them to the log
+                         read results from your email; -save writes them to the log
   web [-port 8080]       open your applications as a page in the browser
   register               download the sponsor register to data/register.csv
   search [-n 500]        look for the jobs pages of the next companies on the register
@@ -35,6 +38,9 @@ const (
 	tokenPath       = "data/token.json" //nolint:gosec // a path, not the token
 )
 
+// firstEmail is the day from which we keep your email.
+const firstEmail = "2026-11-10"
+
 func main() {
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "job-finder:", err)
@@ -47,6 +53,7 @@ func run(args []string) error {
 		fmt.Print(usage)
 		return nil
 	}
+	ctx := context.Background()
 	client := &http.Client{Timeout: 30 * time.Second}
 	command, rest := args[0], args[1:]
 	flags := flag.NewFlagSet(command, flag.ExitOnError)
@@ -56,15 +63,16 @@ func run(args []string) error {
 		save := flags.Bool("save", false, "add the jobs to the log")
 		flags.Parse(rest)
 		return showJobs(client, *limit, *save)
+	case "sync":
+		since := dayFlag(flags, firstEmail)
+		every := flags.Duration("every", 0, "look again after this time, such as 1h")
+		flags.Parse(rest)
+		return syncMail(ctx, *since, *every)
 	case "mail":
-		since := flags.String("since", time.Now().AddDate(0, -1, 0).Format(time.DateOnly), "first day to read")
+		since := dayFlag(flags, time.Now().AddDate(0, -1, 0).Format(time.DateOnly))
 		save := flags.Bool("save", false, "write the results to the log")
 		flags.Parse(rest)
-		first, err := time.Parse(time.DateOnly, *since)
-		if err != nil {
-			return fmt.Errorf("-since: %w", err)
-		}
-		return trackMail(first, *save)
+		return trackMail(ctx, *since, *save)
 	case "web":
 		port := flags.Int("port", 8080, "port on this computer")
 		flags.Parse(rest)
@@ -88,4 +96,18 @@ func run(args []string) error {
 		return search.DownloadRegister(client, registerPath)
 	}
 	return fmt.Errorf("unknown command %q\n\n%s", command, usage)
+}
+
+// dayFlag adds -since, a day like 2026-12-31 that starts at midnight here.
+func dayFlag(flags *flag.FlagSet, day string) *time.Time {
+	since := new(time.Time)
+	read := func(text string) (err error) {
+		*since, err = time.ParseInLocation(time.DateOnly, text, time.Local)
+		return err
+	}
+	if err := read(day); err != nil {
+		panic(err) // the default is ours, so this is a mistake in the code
+	}
+	flags.Func("since", "first day to read, such as "+day, read)
+	return since
 }
