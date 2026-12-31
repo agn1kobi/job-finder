@@ -15,7 +15,7 @@ func TestReadsTheLog(t *testing.T) {
 	}
 	defer file.Close()
 
-	got, err := ParseEntries(file)
+	log, err := Read(file)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,7 +26,7 @@ func TestReadsTheLog(t *testing.T) {
 		{"Closed Company", "", "exclude"},
 		{"Finished Company", "(company)", "already applied"},
 	}
-	if !slices.Equal(got, want) {
+	if got := log.Entries(); !slices.Equal(got, want) {
 		t.Errorf("\n got %v\nwant %v", got, want)
 	}
 }

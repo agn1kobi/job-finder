@@ -2,7 +2,6 @@ package applog
 
 import (
 	"cmp"
-	"math/rand/v2"
 	"slices"
 
 	"github.com/agn1kobi/job-finder/internal/vacancy"
@@ -41,33 +40,4 @@ func PickMixed(jobs []vacancy.Job, log []Entry, limit int) []vacancy.Job {
 	room := min(limit/3, len(undated))
 	dated = dated[:min(limit-room, len(dated))]
 	return append(dated, undated[:min(limit-len(dated), len(undated))]...)
-}
-
-// CompanyJobs is a company and how many open jobs it has.
-type CompanyJobs struct {
-	Sponsor  vacancy.Sponsor
-	OpenJobs int
-}
-
-// PickCompany picks one company at random. A company with 30 open jobs is
-// picked 3 times as often as one with 10, and one with 0 is never picked.
-//
-// Think of every open job as one lottery ticket: draw a ticket, then walk
-// along the companies until you reach the one that holds it.
-func PickCompany(companies []CompanyJobs, random *rand.Rand) vacancy.Sponsor {
-	total := 0
-	for _, company := range companies {
-		total += company.OpenJobs
-	}
-	if total == 0 {
-		return vacancy.Sponsor{}
-	}
-	ticket := random.IntN(total)
-	for _, company := range companies {
-		if ticket < company.OpenJobs {
-			return company.Sponsor
-		}
-		ticket -= company.OpenJobs
-	}
-	return vacancy.Sponsor{} // never reached: the ticket is always below the total
 }
