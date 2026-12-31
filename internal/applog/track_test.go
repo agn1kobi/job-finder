@@ -7,6 +7,38 @@ import (
 	"github.com/agn1kobi/job-finder/internal/mail"
 )
 
+// Applications from LinkedIn were all marked on one day, long after the real
+// date. For those, the emails know better.
+func TestEmailBeatsTheLinkedInDate(t *testing.T) {
+	tests := []struct {
+		name        string
+		note        string
+		result      mail.Result
+		emailDate   string
+		wantResult  string
+		wantApplied string
+	}{
+		{"a rejection from before that day counts", "list 2", mail.Rejected, "2026-11-20", "rejected", "2026-12-29"},
+		{"a confirmation gives the real date", "list 2", mail.Waiting, "2026-11-20", "waiting", "2026-11-20"},
+		{"a rejection from before the first of them does not count", "list 2", mail.Rejected, "2026-11-10", "waiting", "2026-12-29"},
+		{"a row that came from an email already has the real date", "from Gmail", mail.Rejected, "2026-11-20", "waiting", "2026-12-29"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			date, err := time.Parse(time.DateOnly, tt.emailDate)
+			if err != nil {
+				t.Fatal(err)
+			}
+			row := Row{"company": "Example", "role": "Developer", "status": "applied", "date_applied": "2026-12-29", "result": "waiting", "note": tt.note}
+			log := &Log{Rows: []Row{row}}
+			log.Apply([]mail.Update{{Company: "Example", Role: "Developer", Result: tt.result, Email: mail.Email{Date: date}}})
+			if row["result"] != tt.wantResult || row["date_applied"] != tt.wantApplied {
+				t.Errorf("got %s, applied %s; want %s, applied %s", row["result"], row["date_applied"], tt.wantResult, tt.wantApplied)
+			}
+		})
+	}
+}
+
 func TestApply(t *testing.T) {
 	on := func(day int, company, role string, result mail.Result) mail.Update {
 		return mail.Update{Company: company, Role: role, Result: result, Email: mail.Email{Date: time.Date(2026, 12, day, 12, 0, 0, 0, time.UTC)}}

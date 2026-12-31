@@ -97,6 +97,18 @@ To check a company again, remove its line from `data/companies.csv`.
 `roles.go` decides the kind and level of a role from its title. `names.go` decides when two
 company names mean the same company. Most surprises on the list start in one of those two.
 
+## When the log and an email disagree
+
+Email is the best source of truth. Applications made on LinkedIn from the middle of November
+were all marked as applied on 29 December 2026, so that date in the log is the day of the click.
+For those rows, `mail` accepts results from 15 November on, and a confirmation email replaces the
+date with the real one. The rule is in `internal/applog/track.go`.
+
+`mail` reads one month back unless you say otherwise. To include all of those emails, run
+`go run ./cmd/job-finder mail -since 2026-11-15`.
+
+A button you click on the page still wins over older emails.
+
 ## Let it read your Gmail
 
 The app only asks for permission to read. You set this up once:
