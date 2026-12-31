@@ -17,8 +17,11 @@ import (
 //go:embed web.html
 var listHTML string
 
+const firstRows = 50
+
 type listPage struct {
 	app.Overview
+	All       string
 	Tabs      []tab
 	Columns   []column
 	Message   string
@@ -48,6 +51,10 @@ func (web *Server) list(r *http.Request) (any, error) {
 	}
 	page.Items = filterItems(overview.Items, group)
 	sortItems(page.Items, order)
+	if len(page.Items) > firstRows && r.FormValue("rows") != "all" {
+		page.All = fmt.Sprintf("Show all %d", len(page.Items))
+		page.Items = page.Items[:firstRows]
+	}
 	if page.Online {
 		if page.Connected, err = web.gmail.ConnectedSince(r.Context()); err != nil {
 			return nil, err

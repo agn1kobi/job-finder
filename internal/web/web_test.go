@@ -1,7 +1,9 @@
 package web
 
 import (
+	"compress/gzip"
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -269,5 +271,49 @@ func TestPageSaysHowOldTheDataIs(t *testing.T) {
 	page := send(web, "/", nil).Body.String()
 	if !strings.Contains(page, "<span>Jobs: just updated</span>") || !strings.Contains(page, `<span class="late">Email: never`) {
 		t.Error("the page must say that the jobs are fresh and the email is not")
+	}
+}
+
+func webWithManyRows(t *testing.T) *testSite {
+	t.Helper()
+	web := newSite(testdb.New(t), &fakeCollector{})
+	var apps []*applog.Application
+	for range firstRows + 1 {
+		apps = append(apps, &applog.Application{Company: "Example", Status: "to apply"})
+	}
+	add(t, web, apps...)
+	return web
+}
+
+func TestPageStartsWithTheFirstRows(t *testing.T) {
+	page := send(webWithManyRows(t), "/", nil).Body.String()
+	if got := strings.Count(page, `<td class="company">`); got != firstRows {
+		t.Errorf("got %d rows, want %d", got, firstRows)
+	}
+}
+
+func TestPageLinksToAllRows(t *testing.T) {
+	page := send(webWithManyRows(t), "/", nil).Body.String()
+	if !strings.Contains(page, `<a href="/?show=all&amp;sort=-applied&amp;rows=all">Show all 51</a>`) {
+		t.Error("the other rows cannot be reached")
+	}
+}
+
+func TestPageShowsAllRows(t *testing.T) {
+	page := send(webWithManyRows(t), "/?rows=all", nil).Body.String()
+	if got := strings.Count(page, `<td class="company">`); got != firstRows+1 {
+		t.Errorf("got %d rows, want %d", got, firstRows+1)
+	}
+}
+
+func TestPageIsCompressed(t *testing.T) {
+	web := testWeb(t)
+	small, err := gzip.NewReader(send(web, "/", nil, "Accept-Encoding", "gzip").Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := io.ReadAll(small)
+	if err != nil || string(page) != send(web, "/", nil).Body.String() {
+		t.Errorf("the compressed page is not the same: %v", err)
 	}
 }
