@@ -22,7 +22,7 @@ func TestReadsTheRegister(t *testing.T) {
 	}
 	want := []vacancy.Sponsor{
 		{Name: `"AAE" Advanced Automated Equipment B.V.`, KvK: "17037842"},
-		{Name: "Jansen & Zoon B.V.", KvK: "08013836"}, // keeps the 0, drops the spaces
+		{Name: "Jansen & Zoon B.V.", KvK: "08013836"},
 		{Name: "073 Meeting Company B.V.", KvK: "61829420"},
 	}
 	if !slices.Equal(got, want) {

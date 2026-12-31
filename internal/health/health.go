@@ -9,28 +9,25 @@ import (
 
 const day = 24 * time.Hour
 
-// checks says how old the data of each command may get.
 var checks = []struct {
 	command   Command
 	name      string
 	maxAge    time.Duration
-	canShrink bool // finding much less than last time is normal
+	canShrink bool
 }{
-	{Sync, "Email", day, true}, // most of the time there is little new
+	{Sync, "Email", day, true},
 	{Fetch, "Jobs", 2 * day, false},
 	{Register, "Sponsor register", 31 * day, false},
-	{Backup, "Backup", 2 * day, false}, // fewer rows than before means that data is gone
+	{Backup, "Backup", 2 * day, false},
 }
 
-// Status is one line about the data. Bad means that you should look at it.
 type Status struct {
 	Text   string
 	Bad    bool
-	Found  int // by the last run that worked
-	Failed int // pages that this run could not read
+	Found  int
+	Failed int
 }
 
-// Report returns a line for each kind of data.
 func (s *Store) Report(ctx context.Context, now time.Time) ([]Status, error) {
 	var report []Status
 	for _, check := range checks {
@@ -61,14 +58,12 @@ func problemsOf(last, worked []run, maxAge time.Duration, canShrink bool, now ti
 	if len(worked) > 0 && now.Sub(worked[0].FinishedAt) > maxAge {
 		problems = append(problems, "This is too old")
 	}
-	// Less than half usually means that something broke, not that there is less.
 	if !canShrink && len(worked) == 2 && worked[0].Found*2 < worked[1].Found {
 		problems = append(problems, fmt.Sprintf("It found only %d, and %d the time before", worked[0].Found, worked[1].Found))
 	}
 	return problems
 }
 
-// age says when the command last worked.
 func age(worked []run, now time.Time) string {
 	if len(worked) == 0 {
 		return "never"

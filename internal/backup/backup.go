@@ -1,5 +1,3 @@
-// Package backup copies the whole database to a file, and proves that the file
-// can be restored.
 package backup
 
 import (
@@ -21,16 +19,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Make writes a backup into the folder, tests it, and removes old ones that
-// are no longer needed. It returns how many rows are in the backup. A backup
-// that fails the test is not kept, and then the old ones stay.
 func Make(ctx context.Context, pool *pgxpool.Pool, folder string, now time.Time) (rows int, err error) {
 	if err := os.MkdirAll(folder, 0o700); err != nil {
 		return 0, err
 	}
 	path := filepath.Join(folder, now.Format(nameLayout))
 	partial := path + ".partial"
-	defer os.Remove(partial) // does nothing after the rename below
+	defer os.Remove(partial)
 	counts, err := dump(ctx, pool, partial)
 	if err != nil {
 		return 0, fmt.Errorf("make the backup: %w", err)
@@ -47,17 +42,15 @@ func Make(ctx context.Context, pool *pgxpool.Pool, folder string, now time.Time)
 	return rows, removeOld(folder)
 }
 
-// dump writes the database to a file, and returns the rows of each table at
-// that same moment. Other programs can go on saving in the meantime.
 func dump(ctx context.Context, pool *pgxpool.Pool, path string) (counts map[string]int, err error) {
-	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600) // only you can read it
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
 		return nil, err
 	}
 	defer file.Close()
 	options := pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}
 	err = pgx.BeginTxFunc(ctx, pool, options, func(tx pgx.Tx) error {
-		// The snapshot lets pg_dump see exactly what we count here.
+		// The snapshot lets pg_dump see exactly the rows that we count here.
 		var snapshot string
 		if err := tx.QueryRow(ctx, "SELECT pg_export_snapshot()").Scan(&snapshot); err != nil {
 			return err
@@ -73,8 +66,6 @@ func dump(ctx context.Context, pool *pgxpool.Pool, path string) (counts map[stri
 	return counts, errors.Join(file.Sync(), file.Close())
 }
 
-// check restores a backup into a new, temporary database, and compares the
-// number of rows in every table.
 func check(ctx context.Context, pool *pgxpool.Pool, path string, want map[string]int) error {
 	name := "backup_test_" + strings.ToLower(rand.Text())
 	if _, err := pool.Exec(ctx, "CREATE DATABASE "+name); err != nil {
@@ -109,13 +100,11 @@ func restoreAndCompare(ctx context.Context, pool *pgxpool.Pool, name, path strin
 	return nil
 }
 
-// querier is a connection or a transaction.
 type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// countRows returns the number of rows of every table.
 func countRows(ctx context.Context, db querier) (map[string]int, error) {
 	rows, err := db.Query(ctx, "SELECT tablename::text FROM pg_tables WHERE schemaname = 'public'")
 	if err != nil {
@@ -136,11 +125,9 @@ func countRows(ctx context.Context, db querier) (map[string]int, error) {
 	return counts, nil
 }
 
-// Restore puts a backup back. It refuses when the database has applications,
-// because it replaces everything that is there.
 func Restore(ctx context.Context, address, path string) error {
 	if _, err := os.Stat(path); err != nil {
-		return err // before we empty anything
+		return err
 	}
 	db, err := pgx.Connect(ctx, address)
 	if err != nil {
@@ -154,14 +141,12 @@ func Restore(ctx context.Context, address, path string) error {
 	if counts["applications"] > 0 {
 		return fmt.Errorf("the database still has %d applications, so nothing was changed: restore only into an empty one", counts["applications"])
 	}
-	// A new database can have empty tables already, and those are in the way.
 	if _, err := db.Exec(ctx, "DROP SCHEMA public CASCADE; CREATE SCHEMA public"); err != nil {
 		return err
 	}
 	return load(ctx, address, path)
 }
 
-// load reads a backup into a database without tables: all of it, or nothing.
 func load(ctx context.Context, address, path string) error {
 	file, err := os.Open(path)
 	if err != nil {
@@ -171,9 +156,7 @@ func load(ctx context.Context, address, path string) error {
 	return postgres(ctx, file, nil, "pg_restore", "--single-transaction", "--exit-on-error", "--dbname="+address)
 }
 
-// postgres runs a Postgres program inside the container. There it always has
-// the version of the database, and you do not need to install it. The address
-// of the local database is the same inside the container.
+// Runs inside the container, where the version always matches the database.
 func postgres(ctx context.Context, in io.Reader, out io.Writer, program string, args ...string) error {
 	command := exec.CommandContext(ctx, "docker", append([]string{"compose", "exec", "-T", "database", program}, args...)...) //nolint:gosec // our own arguments
 	var problem bytes.Buffer

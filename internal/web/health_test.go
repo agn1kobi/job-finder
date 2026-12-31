@@ -37,7 +37,7 @@ func TestHealthPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	example := board.Board{Sponsor: vacancy.Sponsor{Name: "Example"}, Kind: "page", Slug: "https://example.com/jobs"}
-	for _, jobs := range [][]vacancy.Job{{{Company: "Example", Role: "Developer"}}, nil} { // one job, and then none
+	for _, jobs := range [][]vacancy.Job{{{Company: "Example", Role: "Developer"}}, nil} {
 		if err := web.jobs.Save(ctx, []board.Result{{Board: example, Jobs: jobs}}); err != nil {
 			t.Fatal(err)
 		}
@@ -45,7 +45,7 @@ func TestHealthPage(t *testing.T) {
 	page := send(web, "/health", nil).Body.String()
 	for _, want := range []string{
 		`<td>Jobs: just updated</td><td class="number">1234</td><td class="number">56</td>`,
-		`<td class="late">Email: never. The last try failed: &lt;b&gt;down&lt;/b&gt;`, // an error can hold text from a website
+		`<td class="late">Email: never. The last try failed: &lt;b&gt;down&lt;/b&gt;`,
 		`<a href="https://example.com/jobs" target="_blank" rel="noopener noreferrer">Example</a></td><td class="number">1</td><td class="long">no jobs on the page</td>`,
 		`<td class="number">81%</td><td class="number">70%</td><td>just updated, version b</td>`,
 	} {

@@ -19,7 +19,6 @@ var (
 	beta  = board.Board{Sponsor: vacancy.Sponsor{Name: "Beta", KvK: "2"}, Kind: "page", Slug: "b"}
 )
 
-// read is a board that could be read, with these roles on it.
 func read(b board.Board, roles ...string) board.Result {
 	result := board.Result{Board: b}
 	for _, role := range roles {
@@ -53,7 +52,6 @@ func openRoles(t *testing.T, store *Store) []string {
 	return roles
 }
 
-// daysPass makes everything in the table older.
 func daysPass(t *testing.T, pool *pgxpool.Pool, days int) {
 	t.Helper()
 	_, err := pool.Exec(context.Background(), `UPDATE jobs SET first_seen = first_seen - make_interval(days => $1),
@@ -66,7 +64,7 @@ func daysPass(t *testing.T, pool *pgxpool.Pool, days int) {
 func TestWhichJobsStayOpen(t *testing.T) {
 	tests := []struct {
 		name string
-		days int // since the first time
+		days int
 		then []board.Result
 		want []string
 	}{
@@ -99,7 +97,7 @@ func TestFirstSeenStaysWhenAJobComesBack(t *testing.T) {
 	store := NewStore(pool)
 	save(t, store, read(alpha, "Developer"))
 	daysPass(t, pool, 3)
-	save(t, store, read(alpha)) // the website shows nothing for a day
+	save(t, store, read(alpha))
 	daysPass(t, pool, 1)
 	save(t, store, read(alpha, "Developer"))
 
@@ -118,7 +116,7 @@ func TestSaveKeepsEveryDetail(t *testing.T) {
 	dated := vacancy.Job{Company: "Alpha", KvK: "1", Role: "Developer", URL: "https://example.com/1", Location: "Utrecht",
 		PostedOn: time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)}
 	undated := vacancy.Job{Company: "Alpha", KvK: "1", Role: "Zero \x00 and old \xe9"}
-	save(t, store, board.Result{Board: alpha, Jobs: []vacancy.Job{dated, undated, dated}}) // one is there twice
+	save(t, store, board.Result{Board: alpha, Jobs: []vacancy.Job{dated, undated, dated}})
 
 	got, err := store.Open(context.Background())
 	undated.Role = "Zero  and old \uFFFD"

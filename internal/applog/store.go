@@ -9,27 +9,20 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Store keeps the applications in the database.
 type Store struct {
 	pool *pgxpool.Pool
 }
 
-// NewStore returns the applications in a database.
 func NewStore(pool *pgxpool.Pool) *Store {
 	return &Store{pool: pool}
 }
 
-// Load reads all applications, to look at. To change them, use Update.
 func (s *Store) Load(ctx context.Context) (*Log, error) {
 	return load(ctx, s.pool)
 }
 
-// Update reads all applications, lets change work on them, and saves what is
-// different. Another Update waits until this one is done, so two programs
-// never undo each other's changes. Nothing is saved when change fails.
 func (s *Store) Update(ctx context.Context, change func(*Log) error) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		// This lock still lets others read.
 		if _, err := tx.Exec(ctx, "LOCK TABLE applications IN SHARE ROW EXCLUSIVE MODE"); err != nil {
 			return err
 		}
@@ -56,7 +49,6 @@ func (s *Store) Update(ctx context.Context, change func(*Log) error) error {
 	})
 }
 
-// querier is the database itself or a transaction in it.
 type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
@@ -97,8 +89,6 @@ func save(ctx context.Context, tx pgx.Tx, app *Application) error {
 	return err
 }
 
-// Flag saves a note about something in the log that is wrong, with how the
-// application looked at that moment.
 func (s *Store) Flag(ctx context.Context, id int64, problem string) error {
 	added, err := s.pool.Exec(ctx, `
 		INSERT INTO flags (application_id, status, result, problem)
@@ -109,10 +99,8 @@ func (s *Store) Flag(ctx context.Context, id int64, problem string) error {
 	return err
 }
 
-// ErrNotFound means that there is no application with that id.
 var ErrNotFound = errors.New("this application does not exist")
 
-// Find returns the application with an id.
 func (log *Log) Find(id int64) (*Application, error) {
 	for _, app := range log.Applications {
 		if app.ID == id {

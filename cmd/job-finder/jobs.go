@@ -18,9 +18,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
-// fetchJobs is the fetch command: read all boards and store their jobs. The
-// other commands only look at what is stored, because this takes a minute. It
-// then adds the best new ones to the log, at most add.
 func fetchJobs(ctx context.Context, client *http.Client, pool *pgxpool.Pool, add int) error {
 	if err := storeJobs(ctx, client, pool); err != nil || add == 0 {
 		return err
@@ -56,7 +53,6 @@ func storeJobs(ctx context.Context, client *http.Client, pool *pgxpool.Pool) err
 	})
 }
 
-// countJobs also prints which boards failed.
 func countJobs(results []board.Result) (counts health.Result) {
 	for _, result := range results {
 		counts.Found += len(result.Jobs)
@@ -68,8 +64,6 @@ func countJobs(results []board.Result) (counts health.Result) {
 	return counts
 }
 
-// showJobs is the jobs command: take the stored jobs, drop what does not fit,
-// print the best ones, and add them to the log when save is on.
 func showJobs(ctx context.Context, pool *pgxpool.Pool, limit int, save bool) error {
 	if limit < 1 {
 		return fmt.Errorf("-n must be at least 1")
@@ -97,7 +91,6 @@ func showJobs(ctx context.Context, pool *pgxpool.Pool, limit int, save bool) err
 	return nil
 }
 
-// pickJobs chooses the jobs to show, and adds them to the log when save is on.
 func pickJobs(ctx context.Context, store *applog.Store, fits []vacancy.Job, limit int, save bool) (picked []vacancy.Job, err error) {
 	if !save {
 		log, err := store.Load(ctx)

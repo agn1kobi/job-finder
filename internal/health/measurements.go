@@ -7,16 +7,14 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Measurement is how good the tests are, in percent.
 type Measurement struct {
-	Name    string // "coverage", or the package of a mutation test
+	Name    string
 	Percent float64
-	Before  float64 // the time before, 0 when there was none
+	Before  float64
 	Commit  string
 	Age     string
 }
 
-// Measurements returns the newest of each kind. automatic/measure.sh adds them.
 func (s *Store) Measurements(ctx context.Context, now time.Time) ([]Measurement, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT DISTINCT ON (name) name, percent,

@@ -1,4 +1,3 @@
-// Package testdb gives each test its own empty database.
 package testdb
 
 import (
@@ -15,9 +14,7 @@ import (
 	"github.com/agn1kobi/job-finder/internal/database"
 )
 
-// New makes a database with our tables, and drops it after the test. It never
-// touches your real one. Without Postgres the test is skipped, except on
-// GitHub, where that must not go unnoticed.
+// Without Postgres the test is skipped, except on GitHub, where that must not go unnoticed.
 func New(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	ctx := context.Background()
@@ -49,6 +46,6 @@ func New(t *testing.T) *pgxpool.Pool {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(pool.Close) // runs before the drop: the last cleanup goes first
+	t.Cleanup(pool.Close)
 	return pool
 }

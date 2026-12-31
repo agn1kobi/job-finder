@@ -24,15 +24,12 @@ const (
 	oldToken   = `{"access_token": "saved", "refresh_token": "refresh", "expiry": "2020-01-01T00:00:00Z"}`
 )
 
-// signInTest is one sign-in: the files on this computer, and how Google and
-// you behave.
 type signInTest struct {
-	token   string                          // the saved one, empty for none
-	google  fakeweb.Func                    // answers when the app asks for a token
-	browser func(t *testing.T, link string) // what you do with the link, nil when there should be none
+	token   string
+	google  fakeweb.Func
+	browser func(t *testing.T, link string)
 }
 
-// run signs in, and returns the client and what is in the token file after.
 func (st signInTest) run(t *testing.T) (client *http.Client, saved string, err error) {
 	t.Helper()
 	folder := t.TempDir()
@@ -42,7 +39,7 @@ func (st signInTest) run(t *testing.T) (client *http.Client, saved string, err e
 		writeFile(t, token, st.token)
 	}
 	google := fakeweb.Func(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Host == "gmail.example" { // show which token the client uses
+		if r.URL.Host == "gmail.example" {
 			fmt.Fprint(w, r.Header.Get("Authorization"))
 			return
 		}
@@ -53,16 +50,15 @@ func (st signInTest) run(t *testing.T) (client *http.Client, saved string, err e
 		w.Header().Set("Content-Type", "application/json")
 		st.google(w, r)
 	})
-	// The oauth2 package takes its web client from the context.
 	ctx, stop := context.WithCancel(context.WithValue(context.Background(), oauth2.HTTPClient, &http.Client{Transport: google}))
 	defer stop()
 	client, err = signIn(ctx, credentials, token, func(link string) {
 		if st.browser == nil {
 			t.Error("asked you to sign in, but that was not needed")
-			stop() // or it waits minutes for you
+			stop()
 			return
 		}
-		go st.browser(t, link) // the app answers the browser only after this returns
+		go st.browser(t, link)
 	})
 	content, readErr := os.ReadFile(token)
 	if readErr != nil && !errors.Is(readErr, os.ErrNotExist) {
@@ -82,7 +78,6 @@ func giveToken(w http.ResponseWriter, _ *http.Request) {
 	fmt.Fprint(w, `{"access_token": "new", "refresh_token": "refresh", "token_type": "Bearer", "expires_in": 3600}`)
 }
 
-// agree clicks Continue on Google's page, which sends the browser back.
 func agree(t *testing.T, link string) {
 	answer := url.Values{"state": {questionIn(t, link).Get("state")}, "code": {"the-code"}}
 	visit(t, link, answer, http.StatusOK)
@@ -97,7 +92,6 @@ func questionIn(t *testing.T, link string) url.Values {
 	return address.Query()
 }
 
-// visit opens the address that Google sends the browser back to.
 func visit(t *testing.T, link string, answer url.Values, want int) {
 	response, err := http.Get(questionIn(t, link).Get("redirect_uri") + "/?" + answer.Encode())
 	if err != nil {
@@ -129,7 +123,6 @@ func TestFirstSignIn(t *testing.T) {
 	client, saved, err := signInTest{
 		browser: func(t *testing.T, link string) {
 			asked = questionIn(t, link)
-			// Another website can guess the address, but not the state.
 			visit(t, link, url.Values{"state": {"wrong"}, "code": {"stolen"}}, http.StatusBadRequest)
 			agree(t, link)
 		},
@@ -201,7 +194,6 @@ func TestSignInFails(t *testing.T) {
 			t.Errorf("got %v, and saved %d bytes", err, len(saved))
 		}
 	})
-	// That says nothing about the sign-in, so keep it.
 	t.Run("Google is down", func(t *testing.T) {
 		_, saved, err := signInTest{token: oldToken, google: func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusServiceUnavailable)

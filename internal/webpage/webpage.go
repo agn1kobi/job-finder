@@ -1,4 +1,3 @@
-// Package webpage reads pages from the internet.
 package webpage
 
 import (
@@ -12,7 +11,6 @@ import (
 	"golang.org/x/net/html"
 )
 
-// Open asks for a page and gives an error for anything but 200 OK.
 func Open(client *http.Client, url string) (io.ReadCloser, error) {
 	response, err := client.Get(url)
 	if err != nil {
@@ -25,17 +23,15 @@ func Open(client *http.Client, url string) (io.ReadCloser, error) {
 	return response.Body, nil
 }
 
-// Page is a web page that was read.
 type Page struct {
-	URL  *url.URL // after redirects
+	URL  *url.URL
 	HTML string
 	Doc  *goquery.Document
 }
 
-const maxPage = 3 << 20 // 3 MB: more than any normal page
+const maxPage = 3 << 20
 
-// Read gets a web page and its links. Many websites refuse programs that do not say
-// what they are, so it sends a name.
+// Many websites refuse programs that do not say what they are.
 func Read(client *http.Client, address string) (*Page, error) {
 	request, err := http.NewRequest(http.MethodGet, address, nil)
 	if err != nil {
@@ -61,14 +57,12 @@ func Read(client *http.Client, address string) (*Page, error) {
 	return &Page{URL: response.Request.URL, HTML: string(content), Doc: doc}, nil
 }
 
-// Link is a link on a page, with its full address.
 type Link struct {
 	URL  *url.URL
 	Text string
 	Node *goquery.Selection
 }
 
-// Links returns the links to other web pages.
 func (page *Page) Links() []Link {
 	var links []Link
 	page.Doc.Find("a[href]").Each(func(_ int, node *goquery.Selection) {
@@ -82,8 +76,6 @@ func (page *Page) Links() []Link {
 	return links
 }
 
-// Clean returns the text with single spaces, also between the elements:
-// "<b>Engineer</b><i>Utrecht</i>" must not become "EngineerUtrecht".
 func Clean(selection *goquery.Selection) string {
 	var parts []string
 	for _, node := range selection.Nodes {

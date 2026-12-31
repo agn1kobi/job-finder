@@ -18,7 +18,7 @@ func TestBrokenBoards(t *testing.T) {
 	tests := []struct {
 		name string
 		runs []board.Result
-		want string // empty when it is not broken
+		want string
 	}{
 		{"has jobs", []board.Result{good, good}, ""},
 		{"never had jobs", []board.Result{empty, empty}, ""},
@@ -44,7 +44,6 @@ func TestBrokenBoards(t *testing.T) {
 	}
 }
 
-// describe is what BrokenBoards says, as one line of text.
 func describe(t *testing.T, store *Store) string {
 	t.Helper()
 	broken, err := store.BrokenBoards(context.Background())
@@ -68,7 +67,7 @@ func TestBrokenBoardsWithTheMostJobsFirst(t *testing.T) {
 	if got, want := describe(t, store), "Beta: 2 before, empty at b; Alpha: 1 before, empty at a"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
-	save(t, store, read(beta)) // Alpha is no longer followed
+	save(t, store, read(beta))
 	if got, want := describe(t, store), "Beta: 2 before, empty at b"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}

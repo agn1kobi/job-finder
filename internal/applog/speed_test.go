@@ -8,7 +8,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/mail"
 )
 
-// The page does this for every click, so it must stay fast.
 func BenchmarkApply(b *testing.B) {
 	log := &Log{}
 	var updates []mail.Update

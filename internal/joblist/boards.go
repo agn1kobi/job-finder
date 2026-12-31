@@ -10,12 +10,8 @@ import (
 	"github.com/agn1kobi/job-finder/internal/database"
 )
 
-// tooManyFailures is how often in a row a board may fail before we call it
-// broken. One failure is usually a website that is down for a moment.
 const tooManyFailures = 3
 
-// saveBoards remembers for each board how many jobs it had, or that it failed.
-// Boards that we no longer read are forgotten.
 func saveBoards(ctx context.Context, tx pgx.Tx, results []board.Result) error {
 	batch := &pgx.Batch{}
 	for _, result := range results {
@@ -43,18 +39,14 @@ func saveBoards(ctx context.Context, tx pgx.Tx, results []board.Result) error {
 	return tx.SendBatch(ctx, batch).Close()
 }
 
-// Broken is a board that seems to have stopped working.
 type Broken struct {
 	Company string
 	Address string
-	Before  int    // jobs it had when it still worked
-	Problem string // empty when it can be read but has no jobs
+	Before  int
+	Problem string
 	Since   time.Time
 }
 
-// BrokenBoards returns the boards that had jobs and now have none, and those
-// that keep failing. The ones with the most jobs come first: a company with
-// one job may just have filled it.
 func (s *Store) BrokenBoards(ctx context.Context) ([]Broken, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT company, address, last_jobs AS before, problem, coalesce(failing_since, empty_since) AS since FROM boards

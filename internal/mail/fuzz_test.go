@@ -10,8 +10,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/fakeweb"
 )
 
-// Anybody can send you an email, so reading one must never crash, whatever is
-// in it. To search for new problems: go test -fuzz FuzzReadUpdates ./internal/mail
 func FuzzReadUpdates(f *testing.F) {
 	f.Add("Example Jobs", "jobs@example.com", "Your application for Data Engineer", "Thank you for applying.")
 	f.Add("", "x@mail.example.co.uk", "", "Helaas gaan we niet verder met je sollicitatie als Developer (m/v).")
@@ -33,7 +31,6 @@ func FuzzReadUpdates(f *testing.F) {
 	})
 }
 
-// The answer of Gmail, with parts inside parts.
 func FuzzFetchMessage(f *testing.F) {
 	f.Add(`{"internalDate": "1796725434000", "payload": {"mimeType": "text/plain", "body": {"data": "SGVsbG8="}}}`)
 	f.Add(`{"internalDate": "1", "payload": {"parts": [{"mimeType": "text/html", "body": {"data": "PGI-SGk8L2I-"}}, {"parts": [{}]}]}}`)

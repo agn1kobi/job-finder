@@ -9,7 +9,6 @@ import (
 	"time"
 )
 
-// All companies and emails here are made up.
 func TestReadUpdates(t *testing.T) {
 	tests := []struct {
 		name  string

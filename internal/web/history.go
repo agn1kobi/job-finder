@@ -16,7 +16,6 @@ var historyHTML string
 
 var historyTemplate = template.Must(template.New("history").Parse(historyHTML))
 
-// showHistory is the page with all emails about one application.
 func (web *Server) showHistory(w http.ResponseWriter, r *http.Request) {
 	app, emails, err := web.history(r)
 	if errors.Is(err, applog.ErrNotFound) {

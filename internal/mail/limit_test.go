@@ -13,11 +13,9 @@ import (
 	"github.com/agn1kobi/job-finder/internal/fakeweb"
 )
 
-// limitedGmail has the given number of emails and refuses more than 100 in one
-// minute, like Google does. It counts what it refused.
 func limitedGmail(emails int, refused *int) *http.Client {
 	var (
-		lock  sync.Mutex // guards given and refused: requests come at the same time
+		lock  sync.Mutex
 		given []time.Time
 	)
 	return &http.Client{Transport: fakeweb.Func(func(w http.ResponseWriter, r *http.Request) {
@@ -43,7 +41,6 @@ func limitedGmail(emails int, refused *int) *http.Client {
 	})}
 }
 
-// The clock in a synctest is fake, so the minutes of waiting take no time.
 func TestFetchRespectsTheLimit(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		refused := 0
@@ -59,8 +56,6 @@ func TestFetchRespectsTheLimit(t *testing.T) {
 		if refused != 0 {
 			t.Errorf("one run was refused %d times, want 0", refused)
 		}
-		// The limit still counts the end of the first run, so this must wait
-		// and ask again.
 		read()
 		if refused == 0 {
 			t.Error("the second run was never refused, so this does not test the retry")
@@ -84,7 +79,6 @@ func TestARealRefusalIsNotRepeated(t *testing.T) {
 	}
 }
 
-// fetchAll lists every message and downloads it.
 func fetchAll(client *http.Client, address string) ([]Email, error) {
 	ids, err := ListIDs(client, address, "anything")
 	if err != nil {

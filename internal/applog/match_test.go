@@ -13,13 +13,12 @@ func TestFind(t *testing.T) {
 		{Company: "Fictief", Role: "Senior Data Engineer", Status: "applied"},
 		{Company: "Tweeling", Role: "Backend Engineer Payments", Status: "applied"},
 		{Company: "Tweeling", Role: "Backend Engineer Search", Status: "applied"},
-		// These two are notes, not applications, so no email is about them.
 		{Company: "Voorbeeld", Role: "Embedded Tester", Status: "skip"},
 		{Company: "Nieuw", Role: "(company)", Status: "already applied"},
 	}}
 	tests := []struct {
 		name, company, role string
-		want                int // position in the log, or -1
+		want                int
 		unsure              bool
 	}{
 		{"same title", "Voorbeeld", "python developer", 0, false},

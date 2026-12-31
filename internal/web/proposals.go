@@ -20,8 +20,6 @@ var proposalsTemplate = template.Must(template.New("proposals").Parse(proposalsH
 
 const proposalsPath = "/proposals"
 
-// proposals works out what the stored emails would change, and which emails
-// fit no application. It only changes a copy of the log, so nothing is saved.
 func (web *Server) proposals(ctx context.Context) (changes []*applog.Change, unmatched []mail.Update, err error) {
 	updates, err := web.log.Updates(ctx)
 	if err != nil {
@@ -35,7 +33,6 @@ func (web *Server) proposals(ctx context.Context) (changes []*applog.Change, unm
 	return changes, unmatched, nil
 }
 
-// showProposals is the page where you accept or reject each change.
 func (web *Server) showProposals(w http.ResponseWriter, r *http.Request) {
 	changes, _, err := web.proposals(r.Context())
 	if err != nil {
@@ -61,8 +58,8 @@ func (web *Server) showProposals(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// decide handles the accept and reject buttons. The form names the emails that
-// you saw, so an email that came in since then is never accepted unseen.
+// The form names the emails that you saw, so one that came in since then is never
+// accepted unseen.
 func (web *Server) decide(w http.ResponseWriter, r *http.Request) {
 	message, err := web.decideEmails(r)
 	web.finish(w, r, message, err)

@@ -9,7 +9,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/mail"
 )
 
-// storeEmail saves an email of a day in December, and adds it to what we read in it.
 func storeEmail(t *testing.T, store *Store, id, thread string, day int, read mail.Update) mail.Update {
 	t.Helper()
 	sent := time.Date(2026, 12, day, 9, 0, 0, 0, time.UTC)
@@ -48,11 +47,11 @@ func TestLinkEmails(t *testing.T) {
 		storeEmail(t, store, "no role", "", 3, mail.Update{Result: mail.Rejected}),
 		storeEmail(t, store, "no role in a known talk", "talk", 4, mail.Update{Result: mail.Rejected}),
 	}
-	storeEmail(t, store, "says nothing", "talk", 5, mail.Update{}) // not in updates, like the real ones
+	storeEmail(t, store, "says nothing", "talk", 5, mail.Update{})
 	storeEmail(t, store, "which one", "both", 5, mail.Update{})
 	storeEmail(t, store, "newsletter", "", 5, mail.Update{})
 
-	for range 2 { // doing it again gives the same links
+	for range 2 {
 		if err := store.LinkEmails(ctx, updates); err != nil {
 			t.Fatal(err)
 		}

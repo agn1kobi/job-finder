@@ -59,7 +59,7 @@ func TestOnlyASkippedRoleCanComeBack(t *testing.T) {
 		want []Action
 	}{
 		{&Application{Status: "skip", Role: "Developer"}, []Action{MarkToApply}},
-		{&Application{Status: "skip"}, nil}, // a note about a company
+		{&Application{Status: "skip"}, nil},
 		{&Application{Status: "exclude", Role: "Developer"}, nil},
 	}
 	for _, tt := range tests {

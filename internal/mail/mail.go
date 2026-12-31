@@ -1,4 +1,3 @@
-// Package mail reads Gmail and works out what each email says about an application.
 package mail
 
 import (
@@ -8,8 +7,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
-// Result is what an email says about an application. The words are the ones
-// used in the result column of the log.
 type Result string
 
 const (
@@ -19,10 +16,9 @@ const (
 	Rejected  Result = "rejected"
 )
 
-// Update is one email about an application, after reading it.
 type Update struct {
 	Company string
-	Role    string // empty when the email does not name it
+	Role    string
 	Result  Result
 	Email   Email
 }
@@ -57,19 +53,16 @@ var (
 		`sollicitatie .{0,40}(goed )?ontvangen`,
 	}, "|"))
 
-	// Text about what may happen later. "If we decide not to move forward, we
-	// will let you know" is no rejection, so this goes before we look for one.
-	// It stops at the next comma or "and", because the real news can follow it.
+	// "If we decide not to move forward, we will let you know" is no rejection. It
+	// stops at the next comma or "and", because the real news can follow it.
 	maybe = regexp.MustCompile(`(?i)` + strings.Join([]string{
 		`[^.!?]*(not|n['’]t) (hear|heard) [^.!?]*`,
 		`[^.!?]*niets (van ons )?(hoort|hoor|gehoord|horen)[^.!?]*`,
 		`\b(if|whether|in case|should|mocht|mochten|indien|als) (or not )?(we|you|your|wij|je|jij|u|jouw|uw)\b.*?([.,;!?]| and | but | en | maar |$)`,
 	}, "|"))
 
-	// "If your profile fits, we will schedule an interview" is no invitation.
-	// Here the "if" decides about the rest of the sentence, so all of it goes.
-	// "You will hear whether we invite you" and "candidates that we invite" are
-	// not about you either.
+	// "If your profile fits, we will schedule an interview" is no invitation. Here
+	// the "if" decides about the rest of the sentence, so all of it goes.
 	maybeInterview = regexp.MustCompile(`(?i)` + strings.Join([]string{
 		`\b(if|when|once|should) (we|you|your|there) [^.!?]*(\bwill|['’]ll|\bmay)\b[^.!?]*`,
 		`\bwhether (or not )?(we|you) [^.!?]*`,
@@ -77,8 +70,6 @@ var (
 	}, "|"))
 )
 
-// ReadResult says what an email means for the application. A rejection also
-// thanks you for applying, so it must be checked before the confirmation.
 func ReadResult(text string) Result {
 	switch {
 	case rejection.MatchString(maybe.ReplaceAllString(text, " ")):
@@ -91,8 +82,6 @@ func ReadResult(text string) Result {
 	return NoResult
 }
 
-// The role stands between fixed words, such as "for the X position". Inside
-// the role no sentence may end, or the match could run on for a whole page.
 var roleNames = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)(?:position|role|job|function|vacancy) of (?:an? )?([^.!?:]{3,80}?)(?: \(m/[vf]| at | here at | position| role| with | has | and |[.,!?]|$)`),
 	regexp.MustCompile(`(?i)(?:for|to|in) (?:the|our) ([^.!?:]{3,80}?) (?:position|role|vacancy|job opening|job)\b`),
@@ -101,9 +90,6 @@ var roleNames = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)application (?:for|as) (?:an? )?([^.!?:]{3,80}?)(?: at | with | has |[.,!?]|$)`),
 }
 
-// FindRole looks for a job title in the subject first and then in the body.
-// Only a text that looks like a technical role counts, because "the position"
-// or "our open job" match the patterns too.
 func FindRole(email Email) string {
 	for _, text := range []string{email.Subject, email.Body} {
 		for _, pattern := range roleNames {
@@ -119,17 +105,13 @@ func FindRole(email Email) string {
 }
 
 var (
-	// Words around the company's name in the name of the sender.
 	senderNoise = regexp.MustCompile(`(?i)\b(talent acquisition|hiring|recruiting|recruitment|recruiter|careers?|jobs|hr|talent|team|no.?reply|workday|noreply|notifications?|admin)\b`)
 
 	companyName = regexp.MustCompile(`(?:\bat|\bbij|\bjoining|interest in|applying to|application to|application with)(?: de| the)? ([A-Z0-9][\w&.'’-]*(?: (?:[A-Z0-9][\w&.'’-]*|&|van|de|of))*)`)
 
-	// These send email for many companies, so their address says nothing.
 	mailServices = regexp.MustCompile(`(?i)greenhouse|recruitee|ashbyhq|lever\.co|workday|workable|personio|pinpoint|bamboohr|hibob|breezy|carerix|successfactors|talent-soft|broadbean|onecruiter|idibu|starred|\bjoin\.com|yello\.co|smartrecruiters|teamtailor|jobvite|homerun|hroffice|jobylon|linkedin|indeed|gmail`)
 )
 
-// FindCompany tries the places that name the company, the most reliable one
-// first: the address, the text, and last the name of the sender.
 func FindCompany(email Email) string {
 	_, domain, _ := strings.Cut(email.FromAddress, "@")
 	if domain != "" && !mailServices.MatchString(domain) {
@@ -137,36 +119,33 @@ func FindCompany(email Email) string {
 	}
 	for _, text := range []string{email.Subject, email.Body} {
 		if match := companyName.FindStringSubmatch(text); match != nil {
-			name, _, _ := strings.Cut(match[1], ". ") // the next sentence starts there
+			name, _, _ := strings.Cut(match[1], ". ")
 			name = strings.TrimRight(name, ".'’ ")
-			if !vacancy.LooksTechnical(name) { // "applying to Software Engineer"
+			if !vacancy.LooksTechnical(name) {
 				return name
 			}
 		}
 	}
-	name, _, _ := strings.Cut(email.FromName, "/") // some send as "Company/Role"
+	name, _, _ := strings.Cut(email.FromName, "/")
 	if _, company, found := strings.Cut(name, " - "); found {
-		name = company // and recruiters as "Name - Company"
+		name = company
 	}
 	name = senderNoise.ReplaceAllString(name, " ")
 	return strings.Trim(strings.Join(strings.Fields(name), " "), " -|/@")
 }
 
-// domainName takes "example" out of "mail.example.co.uk".
 func domainName(domain string) string {
 	labels := strings.Split(domain, ".")
-	labels = labels[:len(labels)-1] // drop nl or com
+	labels = labels[:len(labels)-1]
 	if last := len(labels) - 1; last > 0 && len(labels[last]) <= 2 {
-		labels = labels[:last] // drop the co of co.uk
+		labels = labels[:last]
 	}
 	if len(labels) == 0 {
 		return ""
 	}
-	// Dutch companies often use a separate "werken bij" (work at) address.
 	return strings.TrimPrefix(labels[len(labels)-1], "werkenbij")
 }
 
-// ReadUpdates keeps the emails that say something about an application.
 func ReadUpdates(emails []Email) []Update {
 	var updates []Update
 	for _, email := range emails {
