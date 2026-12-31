@@ -131,6 +131,22 @@ Nothing runs by itself there: you click "Check email", "Find new jobs" or "Make 
 "Connect Gmail" once to let it read your email. That key is stored in the database, encrypted with
 `SESSION_KEY`, so after a new `SESSION_KEY` you connect again. The backup is a file for you to save. `restore` puts it into an empty database.
 
+### New versions
+
+After every merge, GitHub runs all checks again, which also build and start the app. Only when they pass, it
+runs `deploy.sh`. That brings the tables up to date, puts the new version online and opens a page. When that
+page does not work, it goes back to the old version. Only the `main` branch can do this, and GitHub has no
+key to Google.
+
+To go back to an older version by hand:
+
+```
+gcloud run revisions list --service job-finder --region europe-west3
+gcloud run services update-traffic job-finder --region europe-west3 --to-revisions NAME=100
+```
+
+The next merge sends visitors to the newest version again.
+
 ## Search the whole register
 
 `register` stores the list of sponsors, and `search` looks for their jobs pages. Each search goes

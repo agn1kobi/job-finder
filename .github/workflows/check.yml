@@ -1,4 +1,4 @@
-name: Pull request checks
+name: Check and deploy
 
 on:
   pull_request:
@@ -8,14 +8,18 @@ on:
 permissions:
   contents: read
 
+concurrency: # a new push to a pull request stops the checks of the push before it
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     name: Tests pass, enough code is tested, no dead code
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
       - name: Run check.sh
@@ -26,8 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
       - name: Read random emails
@@ -46,10 +50,10 @@ jobs:
     env:
       GITLEAKS: 8.30.1
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # a secret that was removed later is still in the history
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
       - name: Look for known security holes in Go and in the packages we use
@@ -69,22 +73,51 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - name: Build it, and ask for help
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build it
+        run: docker build --tag job-finder .
+      - name: Start it with made-up settings, and open a page
         run: |
-          docker build --tag job-finder .
-          docker run --rm job-finder help 2>&1 | grep "Usage: job-finder"
+          docker run --detach --name app --publish 8080:8080 \
+            --env PUBLIC_URL=https://jobs.example --env ALLOWED_EMAIL=me@example.com \
+            --env GOOGLE_CLIENT_ID=made-up --env GOOGLE_CLIENT_SECRET=made-up \
+            --env SESSION_KEY=made-up-made-up-made-up-made-up-made-up \
+            --env "DATABASE_URL=postgres://nobody@database.example/none?sslmode=verify-full" job-finder
+          ./smoke.sh http://localhost:8080 || { docker logs app; exit 1; }
 
   lint:
     name: No likely bugs, no overly long or complex functions
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v10
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: v2.16.0
+
+  deploy:
+    name: Put the new version online
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, random-input, security, container, lint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: # one at a time, and never stop halfway
+      group: deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # to sign in to Google without a stored key
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Sign in to Google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: projects/647478851672/locations/global/workloadIdentityPools/github/providers/job-finder
+          service_account: job-finder-deploy@job-finder-519412.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Run deploy.sh
+        run: ./deploy.sh
