@@ -1,11 +1,14 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"flag"
 	"fmt"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -16,6 +19,7 @@ import (
 	"github.com/agn1kobi/job-finder/internal/database"
 	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/joblist"
+	"github.com/agn1kobi/job-finder/internal/login"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/web"
 )
@@ -27,6 +31,7 @@ const usage = `Usage: job-finder <command>
   sync [-since 2026-11-10] [-every 1h]
                          store new emails in the database; -every keeps it running
   web [-port 8080]       open your applications as a page in the browser
+  serve                  the same page on a server, only for the owner after a Google sign-in
   register               download the sponsor register
   backup                 copy the database to a file, and test that it restores
   restore <file>         put a backup into an empty database
@@ -94,6 +99,8 @@ func runSimple(ctx context.Context, client *http.Client, command, argument strin
 	switch command {
 	case "backup":
 		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return makeBackup(ctx, pool) })
+	case "serve":
+		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return serveOnline(ctx, client, pool) })
 	case "restore":
 		return backup.Restore(ctx, database.URL(), argument)
 	case "register":
@@ -130,7 +137,21 @@ func repeat(every time.Duration, command func() error) error {
 }
 
 func openPage(pool *pgxpool.Pool, port int) error {
-	return web.New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool)).Serve(port)
+	return newWeb(pool).Serve(port)
+}
+
+func newWeb(pool *pgxpool.Pool) *web.Server {
+	return web.New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
+}
+
+func serveOnline(ctx context.Context, client *http.Client, pool *pgxpool.Pool) error {
+	config, err := login.ReadConfig(os.Getenv)
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return newWeb(pool).ServeOnline(ctx, cmp.Or(os.Getenv("PORT"), "8080"), login.New(config, client))
 }
 
 func searchSponsors(ctx context.Context, client *http.Client, pool *pgxpool.Pool, limit int) error {
