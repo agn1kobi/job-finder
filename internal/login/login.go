@@ -8,14 +8,18 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/endpoints"
+
+	"github.com/agn1kobi/job-finder/internal/mail"
 )
 
 const (
+	ConnectPath  = "/gmail/connect"
 	callbackPath = "/login/callback"
 	whoAmI       = "https://openidconnect.googleapis.com/v1/userinfo"
 
@@ -23,25 +27,37 @@ const (
 	sessionCookie = "__Host-session"
 	attemptCookie = "__Host-login"
 
+	forSession = "session"
+	forGmail   = "gmail"
+
 	sessionTime = 30 * 24 * time.Hour
 	attemptTime = 10 * time.Minute
 )
+
+type GmailKeys interface {
+	Save(ctx context.Context, token *oauth2.Token) error
+}
 
 type Guard struct {
 	config Config
 	oauth  *oauth2.Config
 	client *http.Client
+	keys   GmailKeys
 	now    func() time.Time
 }
 
-func New(config Config, client *http.Client) *Guard {
-	return &Guard{config: config, client: client, now: time.Now, oauth: &oauth2.Config{
+func New(config Config, client *http.Client, keys GmailKeys) *Guard {
+	return &Guard{config: config, client: client, keys: keys, now: time.Now, oauth: config.OAuth()}
+}
+
+func (config Config) OAuth() *oauth2.Config {
+	return &oauth2.Config{
 		ClientID:     config.ClientID,
 		ClientSecret: config.ClientSecret,
 		Endpoint:     endpoints.Google,
 		RedirectURL:  config.PublicURL + callbackPath,
 		Scopes:       []string{"openid", "email"},
-	}}
+	}
 }
 
 func (g *Guard) Protect(next http.Handler) http.Handler {
@@ -49,14 +65,19 @@ func (g *Guard) Protect(next http.Handler) http.Handler {
 	mux.HandleFunc("GET /login", g.start)
 	mux.HandleFunc("GET "+callbackPath, g.finish)
 	mux.HandleFunc("POST /logout", g.logout)
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	mux.Handle("GET "+ConnectPath, g.onlyOwner(http.HandlerFunc(g.connectGmail)))
+	mux.Handle("/", g.onlyOwner(next))
+	return mux
+}
+
+func (g *Guard) onlyOwner(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !g.signedIn(r) {
 			askToSignIn(w, http.StatusUnauthorized, "")
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
-	return mux
 }
 
 func (g *Guard) signedIn(r *http.Request) bool {
@@ -69,23 +90,33 @@ func (g *Guard) isOwner(email string) bool {
 }
 
 func (g *Guard) start(w http.ResponseWriter, r *http.Request) {
+	g.askGoogle(w, r, forSession, oauth2.SetAuthURLParam("prompt", "select_account"))
+}
+
+// Google only gives a key that keeps working when it asks for permission again.
+func (g *Guard) connectGmail(w http.ResponseWriter, r *http.Request) {
+	g.askGoogle(w, r, forGmail, oauth2.AccessTypeOffline, oauth2.ApprovalForce,
+		oauth2.SetAuthURLParam("login_hint", g.config.Email),
+		oauth2.SetAuthURLParam("scope", strings.Join(append(g.oauth.Scopes, mail.ReadOnly), " ")))
+}
+
+func (g *Guard) askGoogle(w http.ResponseWriter, r *http.Request, purpose string, options ...oauth2.AuthCodeOption) {
 	state, verifier := oauth2.GenerateVerifier(), oauth2.GenerateVerifier()
-	if err := g.write(w, attemptCookie, attemptTime, state, verifier); err != nil {
+	if err := g.write(w, attemptCookie, attemptTime, state, verifier, purpose); err != nil {
 		http.Error(w, "The sign-in could not start.", http.StatusInternalServerError)
 		return
 	}
-	address := g.oauth.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier), oauth2.SetAuthURLParam("prompt", "select_account"))
-	http.Redirect(w, r, address, http.StatusSeeOther)
+	http.Redirect(w, r, g.oauth.AuthCodeURL(state, append(options, oauth2.S256ChallengeOption(verifier))...), http.StatusSeeOther)
 }
 
 func (g *Guard) finish(w http.ResponseWriter, r *http.Request) {
 	attempt, ok := g.read(r, attemptCookie)
 	forget(w, attemptCookie)
-	if !ok || len(attempt) != 2 || r.FormValue("state") != attempt[0] {
+	if !ok || len(attempt) != 3 || r.FormValue("state") != attempt[0] {
 		askToSignIn(w, http.StatusBadRequest, "That sign-in was too old or not started here. Try again.")
 		return
 	}
-	email, err := g.ask(r.Context(), r.FormValue("code"), attempt[1])
+	email, token, err := g.ask(r.Context(), r.FormValue("code"), attempt[1])
 	if err != nil {
 		slog.Error("sign-in failed", "error", err)
 		askToSignIn(w, http.StatusBadGateway, "Google did not confirm who you are. Try again.")
@@ -96,23 +127,41 @@ func (g *Guard) finish(w http.ResponseWriter, r *http.Request) {
 		askToSignIn(w, http.StatusForbidden, "This app belongs to somebody else.")
 		return
 	}
-	if err := g.write(w, sessionCookie, sessionTime, email); err != nil {
-		http.Error(w, "The sign-in could not be saved.", http.StatusInternalServerError)
+	if attempt[2] == forGmail {
+		err = g.keepGmailKey(r.Context(), token)
+	} else {
+		err = g.write(w, sessionCookie, sessionTime, email)
+	}
+	if err != nil {
+		slog.Error("sign-in not saved", "error", err)
+		http.Error(w, "The sign-in was not saved: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
-func (g *Guard) ask(ctx context.Context, code, verifier string) (string, error) {
+func (g *Guard) keepGmailKey(ctx context.Context, token *oauth2.Token) error {
+	granted, _ := token.Extra("scope").(string)
+	if !slices.Contains(strings.Fields(granted), mail.ReadOnly) || token.RefreshToken == "" {
+		return errors.New("you did not allow this app to read your Gmail")
+	}
+	return g.keys.Save(ctx, token)
+}
+
+func (g *Guard) ask(ctx context.Context, code, verifier string) (email string, token *oauth2.Token, err error) {
 	if code == "" {
-		return "", errors.New("google sent no code")
+		return "", nil, errors.New("google sent no code")
 	}
 	ctx = context.WithValue(ctx, oauth2.HTTPClient, g.client)
-	token, err := g.oauth.Exchange(ctx, code, oauth2.VerifierOption(verifier))
-	if err != nil {
-		return "", err
+	if token, err = g.oauth.Exchange(ctx, code, oauth2.VerifierOption(verifier)); err != nil {
+		return "", nil, err
 	}
-	response, err := g.oauth.Client(ctx, token).Get(whoAmI)
+	email, err = emailOf(g.oauth.Client(ctx, token))
+	return email, token, err
+}
+
+func emailOf(client *http.Client) (string, error) {
+	response, err := client.Get(whoAmI)
 	if err != nil {
 		return "", err
 	}

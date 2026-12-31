@@ -13,7 +13,8 @@ type Guard interface {
 	Protect(next http.Handler) http.Handler
 }
 
-func (web *Server) ServeOnline(ctx context.Context, port string, guard Guard) error {
+func (web *Server) ServeOnline(ctx context.Context, port string, guard Guard, connectGmail string) error {
+	web.connect = connectGmail
 	server := &http.Server{
 		Addr: ":" + port, Handler: web.onlineHandler(guard),
 		// No limit on a whole request: finding jobs takes longer than a minute.

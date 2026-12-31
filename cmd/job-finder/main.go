@@ -16,8 +16,10 @@ import (
 	"github.com/agn1kobi/job-finder/internal/backup"
 	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/database"
+	"github.com/agn1kobi/job-finder/internal/gmailkey"
 	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/login"
+	"github.com/agn1kobi/job-finder/internal/mail"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/web"
 )
@@ -130,7 +132,20 @@ func serveOnline(ctx context.Context, client *http.Client) error {
 	defer pool.Close()
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	return web.New(pool, newCollector(pool, client)).ServeOnline(ctx, cmp.Or(os.Getenv("PORT"), "8080"), login.New(config, client))
+	keys, err := gmailkey.NewStore(pool, config.Key)
+	if err != nil {
+		return err
+	}
+	collector := newCollector(pool, client)
+	collector.Gmail = func(ctx context.Context) (*http.Client, error) {
+		token, err := keys.Load(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return mail.NewClient(ctx, config.OAuth(), token)
+	}
+	guard := login.New(config, client, keys)
+	return web.New(pool, collector).ServeOnline(ctx, cmp.Or(os.Getenv("PORT"), "8080"), guard, login.ConnectPath)
 }
 
 func searchSponsors(ctx context.Context, client *http.Client, pool *pgxpool.Pool, limit int) error {

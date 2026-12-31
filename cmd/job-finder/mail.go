@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"os"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -30,20 +29,5 @@ func syncEmail(ctx context.Context, collector *collect.Collector) error {
 
 // The page cannot ask you to sign in to Gmail, so it uses the last time you did.
 func savedGmail(ctx context.Context) (*http.Client, error) {
-	credentials, err := setting("GMAIL_CREDENTIALS", credentialsPath)
-	if err != nil {
-		return nil, err
-	}
-	token, err := setting("GMAIL_TOKEN", tokenPath)
-	if err != nil {
-		return nil, err
-	}
-	return mail.NewClient(ctx, credentials, token)
-}
-
-func setting(name, path string) ([]byte, error) {
-	if value := os.Getenv(name); value != "" {
-		return []byte(value), nil
-	}
-	return os.ReadFile(path)
+	return mail.SavedClient(ctx, credentialsPath, tokenPath)
 }

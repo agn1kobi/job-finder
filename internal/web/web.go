@@ -43,6 +43,7 @@ type Server struct {
 	code      codehealth.Code
 	measuring chan struct{}
 	collector Collector
+	connect   string
 	working   sync.Mutex
 
 	lock    sync.Mutex
@@ -143,7 +144,7 @@ func (web *Server) show(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	err = pageTemplate.Execute(w, map[string]any{
 		"Tabs": tabs(items, group, order), "Columns": columns(group, order), "Items": shown,
-		"Message": web.takeMessage(), "Back": pageLink(group, order), "LongWait": longWait, "Health": report, "Proposed": len(changes),
+		"Message": web.takeMessage(), "Back": pageLink(group, order), "LongWait": longWait, "Health": report, "Proposed": len(changes), "Connect": web.connect,
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "page:", err)

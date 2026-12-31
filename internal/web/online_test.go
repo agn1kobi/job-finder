@@ -70,7 +70,7 @@ func TestTheLogHasNoSecrets(t *testing.T) {
 func TestServeOnlineStops(t *testing.T) {
 	ctx, stop := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- testWeb(t).ServeOnline(ctx, "0", fakeGuard{}) }()
+	go func() { done <- testWeb(t).ServeOnline(ctx, "0", fakeGuard{}, "/connect") }()
 	time.AfterFunc(100*time.Millisecond, stop)
 	select {
 	case err := <-done:
@@ -79,5 +79,17 @@ func TestServeOnlineStops(t *testing.T) {
 		}
 	case <-time.After(20 * time.Second):
 		t.Error("the server does not stop")
+	}
+}
+
+func TestOnlyTheServerCanConnectGmail(t *testing.T) {
+	for link, want := range map[string]bool{"": false, "/connect": true} {
+		t.Run("link "+link, func(t *testing.T) {
+			web := testWeb(t)
+			web.connect = link
+			if got := strings.Contains(send(web, "/", nil).Body.String(), "Connect Gmail"); got != want {
+				t.Errorf("the page has the link: %v, want %v", got, want)
+			}
+		})
 	}
 }

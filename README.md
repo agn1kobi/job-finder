@@ -79,7 +79,8 @@ Start at `cmd/job-finder/main.go`: it reads the command and calls one of these p
 | `backup` | Copies the database to a file, and tests that it restores | |
 | `inbox` | Keeps a copy of your email in the database | `mail` |
 | `applog` | Your applications: what you saw, applied to, and the result | `vacancy`, `mail` |
-| `login` | Lets only the owner in, with a Google sign-in | |
+| `login` | Lets only the owner in, with a Google sign-in, and connects Gmail | `mail` |
+| `gmailkey` | Keeps the key to Gmail in the database, encrypted | |
 | `web` | The page in the browser | `applog`, `search`, `joblist`, `health`, `codehealth` |
 | `fakeweb`, `testdb` | A small web and an empty database for tests | |
 
@@ -126,9 +127,9 @@ every browser out. `internal/login` has the rules.
 `sslmode=verify-full`, so that nobody in between can read along. `serve` does not change tables: run
 `migrate` first, as the owner of the database. `Dockerfile` puts all of it in a container.
 
-Nothing runs by itself there: you click "Check email", "Find new jobs" or "Make a backup" on the page. It
-reads Gmail with `GMAIL_CREDENTIALS` and `GMAIL_TOKEN`, the contents of the two files in `data/`. The backup
-is a file for you to save. `restore` puts it into an empty database.
+Nothing runs by itself there: you click "Check email", "Find new jobs" or "Make a backup" on the page. Click
+"Connect Gmail" once to let it read your email. That key is stored in the database, encrypted with
+`SESSION_KEY`, so after a new `SESSION_KEY` you connect again. The backup is a file for you to save. `restore` puts it into an empty database.
 
 ## Search the whole register
 

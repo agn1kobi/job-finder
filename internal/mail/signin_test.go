@@ -279,7 +279,12 @@ func TestWrongCredentials(t *testing.T) {
 	}
 }
 
-func newClient(token string, google fakeweb.Func) (*http.Client, error) {
+func savedClient(t *testing.T, token string, google fakeweb.Func) (*http.Client, error) {
+	t.Helper()
+	folder := t.TempDir()
+	credentials, tokenPath := filepath.Join(folder, "credentials.json"), filepath.Join(folder, "token.json")
+	writeFile(t, credentials, desktopApp)
+	writeFile(t, tokenPath, token)
 	ctx := context.WithValue(context.Background(), oauth2.HTTPClient, &http.Client{Transport: fakeweb.Func(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Host == "gmail.example" {
 			fmt.Fprint(w, r.Header.Get("Authorization"))
@@ -288,11 +293,11 @@ func newClient(token string, google fakeweb.Func) (*http.Client, error) {
 		w.Header().Set("Content-Type", "application/json")
 		google(w, r)
 	})})
-	return NewClient(ctx, []byte(desktopApp), []byte(token))
+	return SavedClient(ctx, credentials, tokenPath)
 }
 
-func TestNewClientRenewsAnOldToken(t *testing.T) {
-	client, err := newClient(oldToken, giveToken)
+func TestSavedClientRenewsAnOldToken(t *testing.T) {
+	client, err := savedClient(t, oldToken, giveToken)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -301,21 +306,21 @@ func TestNewClientRenewsAnOldToken(t *testing.T) {
 	}
 }
 
-func TestNewClientSaysThatTheSignInHasEnded(t *testing.T) {
-	if _, err := newClient(oldToken, refuseOldToken); !errors.Is(err, ErrSignInEnded) {
+func TestSavedClientSaysThatTheSignInHasEnded(t *testing.T) {
+	if _, err := savedClient(t, oldToken, refuseOldToken); !errors.Is(err, ErrSignInEnded) {
 		t.Errorf("got %v", err)
 	}
 }
 
-func TestNewClientDoesNotBlameTheSignInWhenGoogleIsDown(t *testing.T) {
-	_, err := newClient(oldToken, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusServiceUnavailable) })
+func TestSavedClientDoesNotBlameTheSignInWhenGoogleIsDown(t *testing.T) {
+	_, err := savedClient(t, oldToken, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusServiceUnavailable) })
 	if err == nil || errors.Is(err, ErrSignInEnded) {
 		t.Errorf("got %v", err)
 	}
 }
 
-func TestNewClientRefusesABrokenToken(t *testing.T) {
-	if _, err := newClient("not json", giveToken); err == nil {
+func TestSavedClientRefusesABrokenToken(t *testing.T) {
+	if _, err := savedClient(t, "not json", giveToken); err == nil {
 		t.Error("want an error")
 	}
 }
