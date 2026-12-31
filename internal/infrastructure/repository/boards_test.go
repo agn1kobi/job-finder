@@ -41,18 +41,18 @@ func TestBrokenBoards(t *testing.T) {
 	}
 }
 
-func describe(t *testing.T, store *Jobs) string {
+func describe(t *testing.T, jobs *Jobs) string {
 	t.Helper()
-	broken, err := store.BrokenBoards(context.Background())
+	broken, err := NewCompanies(jobs.pool).List(context.Background(), company.Broken, "", 0, 50)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var lines []string
 	for _, b := range broken {
-		if b.Since.IsZero() {
+		if b.Read.Since == nil {
 			t.Errorf("%s has no date", b.Sponsor.Name)
 		}
-		lines = append(lines, fmt.Sprintf("%s: %d before, %s at %s", b.Sponsor.Name, b.Before, cmp.Or(b.Problem, "empty"), b.Address()))
+		lines = append(lines, fmt.Sprintf("%s: %d before, %s at %s", b.Sponsor.Name, b.Read.Jobs, cmp.Or(b.Read.Problem, "empty"), b.Address()))
 	}
 	return strings.Join(lines, "; ")
 }

@@ -13,10 +13,8 @@ type Gmail interface {
 }
 
 type freshness struct {
-	Text   string `json:"text"`
-	Bad    bool   `json:"bad"`
-	Found  int    `json:"found"`
-	Failed int    `json:"failed"`
+	Text string `json:"text"`
+	Bad  bool   `json:"bad"`
 }
 
 func toFreshness(report []query.Freshness) []freshness {
@@ -46,39 +44,6 @@ func (api *API) status(r *http.Request) (status, error) {
 	since, err := api.gmail.ConnectedSince(r.Context())
 	if !since.IsZero() {
 		shown.GmailConnected = &since
-	}
-	return shown, err
-}
-
-type brokenPage struct {
-	Company    string    `json:"company"`
-	Address    string    `json:"address"`
-	JobsBefore int       `json:"jobsBefore"`
-	Problem    string    `json:"problem"`
-	Since      time.Time `json:"since"`
-}
-
-type companyNote struct {
-	Company string `json:"company"`
-	Note    string `json:"note"`
-}
-
-type data struct {
-	Data         []freshness   `json:"data"`
-	BrokenPages  []brokenPage  `json:"brokenPages"`
-	CompanyNotes []companyNote `json:"companyNotes"`
-}
-
-func (api *API) data(r *http.Request) (data, error) {
-	found, err := api.queries.Data(r.Context())
-	shown := data{
-		Data: toFreshness(found.Health), BrokenPages: []brokenPage{}, CompanyNotes: []companyNote{},
-	}
-	for _, page := range found.Broken {
-		shown.BrokenPages = append(shown.BrokenPages, brokenPage(page))
-	}
-	for _, note := range found.Notes {
-		shown.CompanyNotes = append(shown.CompanyNotes, companyNote(note))
 	}
 	return shown, err
 }

@@ -9,7 +9,6 @@ defineProps<{ proposals: number }>()
       <strong v-if="proposals" title="Changes from your email">{{ proposals }}</strong></RouterLink
     >
     <RouterLink to="/companies">Companies</RouterLink>
-    <RouterLink to="/data">Data</RouterLink>
   </nav>
 </template>
 

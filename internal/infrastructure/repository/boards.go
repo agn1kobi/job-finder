@@ -36,18 +36,3 @@ func saveBoards(ctx context.Context, tx pgx.Tx, results []company.Fetched) error
 	batch.Queue("DELETE FROM boards WHERE read_at < now()")
 	return tx.SendBatch(ctx, batch).Close()
 }
-
-func (s *Jobs) BrokenBoards(ctx context.Context) ([]company.BrokenBoard, error) {
-	rows, err := s.pool.Query(ctx, `
-		SELECT id, name, kvk, board, slug, last_jobs, problem, coalesce(failing_since, empty_since)
-		FROM boards JOIN companies ON companies.id = company_id
-		WHERE failures >= $1 OR (failures = 0 AND empty_since IS NOT NULL AND last_jobs > 0)
-		ORDER BY last_jobs DESC, name`, tooManyFailures)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (b company.BrokenBoard, err error) {
-		err = row.Scan(&b.Sponsor.ID, &b.Sponsor.Name, &b.Sponsor.KvK, &b.Kind, &b.Slug, &b.Before, &b.Problem, &b.Since)
-		return b, err
-	})
-}

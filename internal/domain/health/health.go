@@ -57,10 +57,8 @@ var checks = []struct {
 }
 
 type Status struct {
-	Text   string
-	Bad    bool
-	Found  int
-	Failed int
+	Text string
+	Bad  bool
 }
 
 func Report(histories map[Command]History, now time.Time) []Status {
@@ -73,11 +71,7 @@ func Report(histories map[Command]History, now time.Time) []Status {
 		if bad {
 			text += ". " + check.advice
 		}
-		status := Status{Text: text, Bad: bad}
-		if len(history.Worked) > 0 {
-			status.Found, status.Failed = history.Worked[0].Found, history.Worked[0].Failed
-		}
-		report = append(report, status)
+		report = append(report, Status{Text: text, Bad: bad})
 	}
 	return report
 }

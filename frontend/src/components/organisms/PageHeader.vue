@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 import { getStatus } from '@/api/status'
 import { useRequest } from '@/api/useRequest'
 import SignalLamp from '@/components/atoms/SignalLamp.vue'
@@ -8,6 +10,11 @@ import ProblemMessage from '@/components/molecules/ProblemMessage.vue'
 import ActionButtons from '@/components/organisms/ActionButtons.vue'
 
 const { data: status, problem } = useRequest(getStatus)
+
+const warnings = computed(() => status.value?.data.filter((item) => item.bad) ?? [])
+const showGmail = computed(
+  () => status.value?.canUseGmail && (!status.value.gmailConnected || warnings.value.length > 0),
+)
 </script>
 
 <template>
@@ -16,12 +23,12 @@ const { data: status, problem } = useRequest(getStatus)
     <ActionButtons />
   </div>
   <ProblemMessage v-if="problem" :problem="problem" />
-  <ul v-if="status" class="status" aria-label="How fresh the data is">
-    <li v-for="item in status.data" :key="item.text" :class="{ bad: item.bad }">
-      <SignalLamp :signal="item.bad ? 'bad' : 'good'" />
+  <ul v-if="status && (warnings.length || showGmail)" class="status" aria-label="What needs attention">
+    <li v-for="item in warnings" :key="item.text" class="bad">
+      <SignalLamp signal="bad" />
       {{ item.text }}
     </li>
-    <li v-if="status.canUseGmail"><GmailStatus :connected="status.gmailConnected" /></li>
+    <li v-if="showGmail"><GmailStatus :connected="status.gmailConnected" /></li>
   </ul>
 </template>
 

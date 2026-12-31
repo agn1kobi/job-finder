@@ -35,7 +35,7 @@ func visit(web *Server, guard Guard, method, path string, headers ...string) *ht
 
 func TestOnlineEverythingIsBehindTheGuard(t *testing.T) {
 	web := newServer()
-	for _, path := range []string{"/", "/proposals", "/api/applications", "/assets/app-1.js"} {
+	for _, path := range []string{"/", "/companies", "/api/applications", "/assets/app-1.js"} {
 		if got := visit(web, fakeGuard{}, http.MethodGet, path).Code; got != http.StatusUnauthorized {
 			t.Errorf("%s: got %d without signing in", path, got)
 		}

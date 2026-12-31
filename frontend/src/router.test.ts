@@ -10,7 +10,6 @@ it.each([
   ['/applications/7', 'One application'],
   ['/companies', 'Companies'],
   ['/companies/7', 'One company'],
-  ['/data', 'Data'],
   ['/unknown', 'My applications'],
 ])('%s opens "%s"', async (address, title) => {
   vi.stubGlobal(

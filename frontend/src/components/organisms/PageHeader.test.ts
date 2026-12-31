@@ -18,17 +18,16 @@ async function show(...data: api.Freshness[]) {
 }
 
 describe('PageHeader', () => {
-  it('says how old the data is', async () => {
-    const status = await show({ text: 'Jobs: just updated', bad: false, found: 1, failed: 0 })
-    expect(status.get('li').text()).toBe('Jobs: just updated')
+  it('says what needs attention', async () => {
+    const header = await show(
+      { text: 'Jobs: too old', bad: true },
+      { text: 'Email: just updated', bad: false },
+    )
+    expect(header.findAll('li').map((item) => item.text())).toEqual(['Jobs: too old'])
   })
 
-  it.each([
-    [true, 'bad'],
-    [false, 'good'],
-  ])('when bad is %s, the lamp is %s', async (bad, lamp) => {
-    const status = await show({ text: 'Jobs', bad, found: 1, failed: 0 })
-    expect(status.get('.lamp').classes()).toContain(lamp)
+  it('has no bar when all is well', async () => {
+    expect((await show({ text: 'Jobs: just updated', bad: false })).find('.status').exists()).toBe(false)
   })
 
   it('says so when it cannot load', async () => {
@@ -38,18 +37,23 @@ describe('PageHeader', () => {
     expect(status.get('[role=alert]').text()).toBe('It is down.')
   })
 
-  it.each([
-    [null, 'Connect Gmail'],
-    ['2026-12-31T10:00:00Z', 'Connect again'],
-  ])('when Gmail is connected since %s, the link says %s', async (gmailConnected, want) => {
-    vi.spyOn(api, 'getStatus').mockResolvedValue({
-      data: [],
-      proposals: 0,
-      canUseGmail: true,
-      gmailConnected,
-    })
-    const status = mount(PageHeader, { global: { stubs: { RouterLink: RouterLinkStub } } })
+  async function showGmail(gmailConnected: string | null, ...data: api.Freshness[]) {
+    vi.spyOn(api, 'getStatus').mockResolvedValue({ data, proposals: 0, canUseGmail: true, gmailConnected })
+    const header = mount(PageHeader, { global: { stubs: { RouterLink: RouterLinkStub } } })
     await flushPromises()
-    expect(status.get('li a').text()).toBe(want)
+    return header
+  }
+
+  it('asks to connect Gmail', async () => {
+    expect((await showGmail(null)).get('li a').text()).toBe('Connect Gmail')
+  })
+
+  it('says nothing about Gmail when it is connected and all is well', async () => {
+    expect((await showGmail('2026-12-31T10:00:00Z')).find('.status').exists()).toBe(false)
+  })
+
+  it('lets you connect again when something is wrong', async () => {
+    const header = await showGmail('2026-12-31T10:00:00Z', { text: 'Email: failed', bad: true })
+    expect(header.get('li a').text()).toBe('Connect again')
   })
 })

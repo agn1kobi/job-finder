@@ -5,8 +5,6 @@ import (
 	"net/http"
 	"testing"
 	"time"
-
-	"github.com/agn1kobi/job-finder/internal/testdb"
 )
 
 type fakeGmail time.Time
@@ -49,35 +47,5 @@ func TestStatusOfGmail(t *testing.T) {
 				t.Errorf("got %+v", got)
 			}
 		})
-	}
-}
-
-func dataOf(t *testing.T, api *testAPI) data {
-	t.Helper()
-	return decode[data](t, api.ask(http.MethodGet, "/api/data", ""))
-}
-
-func TestDataHasEmptyListsAndNotNull(t *testing.T) {
-	got := dataOf(t, newAPI(t))
-	if got.BrokenPages == nil || got.CompanyNotes == nil {
-		t.Errorf("got %+v", got)
-	}
-}
-
-func TestDataHasTheNotesAboutCompanies(t *testing.T) {
-	api := newAPI(t)
-	api.exec(t, "INSERT INTO companies (name, kvk, note) VALUES ('Example', '', 'needs Dutch')")
-	if got := dataOf(t, api).CompanyNotes; len(got) != 1 || got[0] != (companyNote{"Example", "needs Dutch"}) {
-		t.Errorf("got %+v", got)
-	}
-}
-
-func TestDataHasTheJobsPagesThatBroke(t *testing.T) {
-	api := newAPI(t)
-	api.exec(t, "INSERT INTO companies (id, name, kvk, board, slug) VALUES ($1, 'Example', '', 'page', 'https://example.com/jobs')", testdb.ID(1))
-	api.exec(t, "INSERT INTO boards (company_id, last_jobs, failures, failing_since, problem) VALUES ($1, 3, 9, '2026-12-01', 'down')", testdb.ID(1))
-	got := dataOf(t, api).BrokenPages
-	if len(got) != 1 || got[0].Address != "https://example.com/jobs" || got[0].JobsBefore != 3 || got[0].Problem != "down" {
-		t.Errorf("got %+v", got)
 	}
 }

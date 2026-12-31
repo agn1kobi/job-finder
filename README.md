@@ -13,7 +13,7 @@ applications, from the list of sponsors to the final answer.
 ## Use it
 
 The app is at https://job-finder-647478851672.europe-west3.run.app, and only its owner can sign in. Click
-"Connect Gmail" once. Nothing runs by itself: you click the buttons. The line at the top turns red when a
+"Connect Gmail" once. Nothing runs by itself: you click the buttons. A red line appears at the top when a
 download failed or the data is too old.
 
 "Make a backup" gives you a file with the whole database. It is not encrypted and contains your email, so do

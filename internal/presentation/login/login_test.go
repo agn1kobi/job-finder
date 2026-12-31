@@ -125,7 +125,7 @@ func TestOnlyTheOwnerGetsIn(t *testing.T) {
 
 func TestNothingIsOpenWithoutASession(t *testing.T) {
 	s := newSite(me)
-	for _, path := range []string{"/", "/data", "/proposals", "/anything", "/login/other", "//"} {
+	for _, path := range []string{"/", "/companies", "/anything", "/login/other", "//"} {
 		for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodDelete} {
 			if answer := s.send(method, path); strings.Contains(answer.Body.String(), "private") {
 				t.Errorf("%s %s is open", method, path)
