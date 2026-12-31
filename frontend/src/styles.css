@@ -1,0 +1,36 @@
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#f1efe9, #131312);
+  --panel: light-dark(#fbfaf7, #1b1b19);
+  --ink: light-dark(#1c1b19, #e9e5dc);
+  --muted: light-dark(#645f56, #a09a8e);
+  --line: light-dark(#d6d1c5, #35332e);
+  --accent: light-dark(#9a4a06, #f5a524);
+  --on-accent: light-dark(#ffffff, #1b1b19);
+  --good: light-dark(#23733b, #5fc27e);
+  --bad: light-dark(#b3261e, #ff8a7d);
+  --busy: light-dark(#1d5fa8, #7fb4ee);
+  --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--ink);
+  font:
+    15px/1.45 system-ui,
+    sans-serif;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

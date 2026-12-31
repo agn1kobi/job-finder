@@ -22,6 +22,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       code: ${{ steps.changed.outputs.code }}
+      frontend: ${{ steps.changed.outputs.frontend }}
       readers: ${{ steps.changed.outputs.readers }}
       container: ${{ steps.changed.outputs.container }}
       online: ${{ steps.changed.outputs.online }}
@@ -52,6 +53,37 @@ jobs:
           go-version-file: go.mod
       - name: Run check.sh
         run: ./scripts/check.sh
+
+  frontend:
+    name: The frontend works, has correct types and no unused code
+    needs: changed
+    if: needs.changed.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/package.json
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install the packages
+        run: npm ci --no-fund
+      - name: The code has the same format everywhere
+        run: npm run check:format
+      - name: No likely bugs, no overly long or complex functions
+        run: npm run check:lint
+      - name: Types are correct
+        run: npm run check:types
+      - name: No unused code or packages
+        run: npm run check:unused
+      - name: Tests pass, and enough code is tested
+        run: npm test
+      - name: No known security holes in the packages
+        run: npm audit --audit-level=high
 
   random-input:
     name: Random emails and job pages do not crash the app

@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/agn1kobi/job-finder/frontend"
 	"github.com/agn1kobi/job-finder/internal/api"
 	"github.com/agn1kobi/job-finder/internal/app"
 	"github.com/agn1kobi/job-finder/internal/applog"
@@ -55,6 +56,7 @@ func (web *Server) Handler() http.Handler {
 
 func (web *Server) routes() http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET "+appPath, serveApp(frontend.Files))
 	mux.Handle("/api/", api.New(web.app, web.gmail).Routes())
 	mux.HandleFunc("GET /{$}", web.page(listHTML, web.list))
 	mux.HandleFunc("GET /data", web.page(dataHTML, func(r *http.Request) (any, error) { return web.app.Data(r.Context()) }))
@@ -129,5 +131,5 @@ func (web *Server) finish(w http.ResponseWriter, r *http.Request, message string
 	if r.FormValue("back") == proposalsPath {
 		back = proposalsPath
 	}
-	http.Redirect(w, r, back, http.StatusSeeOther) //nolint:gosec // back is always one of our own pages
+	http.Redirect(w, r, back, http.StatusSeeOther)
 }
