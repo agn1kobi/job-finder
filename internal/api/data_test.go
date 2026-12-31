@@ -66,8 +66,8 @@ func TestDataHasEmptyListsAndNotNull(t *testing.T) {
 
 func TestDataHasTheNotesAboutCompanies(t *testing.T) {
 	api := newAPI(t)
-	api.exec(t, "INSERT INTO companies (name, kvk, avoid, note) VALUES ('Example', '', true, 'needs Dutch')")
-	if got := dataOf(t, api).CompanyNotes; len(got) != 1 || got[0] != (companyNote{"Example", "needs Dutch", true}) {
+	api.exec(t, "INSERT INTO companies (name, kvk, note) VALUES ('Example', '', 'needs Dutch')")
+	if got := dataOf(t, api).CompanyNotes; len(got) != 1 || got[0] != (companyNote{"Example", "needs Dutch"}) {
 		t.Errorf("got %+v", got)
 	}
 }

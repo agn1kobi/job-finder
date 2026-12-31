@@ -40,11 +40,10 @@ const { data, problem } = useRequest(getData)
     <p v-else>None.</p>
 
     <h2>What did I write about companies?</h2>
-    <DataTable v-if="data.companyNotes.length" :columns="['Company', 'Note', 'Suggested']">
+    <DataTable v-if="data.companyNotes.length" :columns="['Company', 'Note']">
       <tr v-for="note in data.companyNotes" :key="note.company">
         <td>{{ note.company }}</td>
         <td>{{ note.note }}</td>
-        <td>{{ note.avoid ? 'never' : 'yes' }}</td>
       </tr>
     </DataTable>
     <p v-else>Nothing yet.</p>

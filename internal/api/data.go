@@ -62,7 +62,6 @@ type brokenPage struct {
 type companyNote struct {
 	Company string `json:"company"`
 	Note    string `json:"note"`
-	Avoid   bool   `json:"avoid"`
 }
 
 type unmatchedEmail struct {
@@ -86,7 +85,7 @@ func (api *API) data(r *http.Request) (data, error) {
 		shown.BrokenPages = append(shown.BrokenPages, brokenPage{page.Sponsor.Name, page.Address(), page.Before, page.Problem, page.Since.UTC()})
 	}
 	for _, note := range found.Notes {
-		shown.CompanyNotes = append(shown.CompanyNotes, companyNote{note.Company, note.Text, note.Avoid})
+		shown.CompanyNotes = append(shown.CompanyNotes, companyNote{note.Company, note.Text})
 	}
 	for _, update := range found.Unmatched {
 		email := update.Email

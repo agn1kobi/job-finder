@@ -40,9 +40,9 @@ describe('DataOverview', () => {
     expect(cells).toEqual(['Example', '3', want, '2026-12-01'])
   })
 
-  it('says which companies are never suggested', async () => {
-    const overview = await show({ companyNotes: [{ company: 'Example', note: 'needs Dutch', avoid: true }] })
-    expect(overview.findAll('td').at(-1)?.text()).toBe('never')
+  it('shows the notes about companies', async () => {
+    const overview = await show({ companyNotes: [{ company: 'Example', note: 'needs Dutch' }] })
+    expect(overview.findAll('td').at(-1)?.text()).toBe('needs Dutch')
   })
 
   it('lists the emails that fit no application', async () => {
