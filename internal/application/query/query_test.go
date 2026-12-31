@@ -26,7 +26,7 @@ func TestApplicationsSayWhatYouCanDo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := items[0].Next; !slices.Equal(got, []application.Stage{application.Applied, application.Skipped}) {
+	if got := items[0].NextStages; !slices.Equal(got, []string{"applied", "skipped"}) {
 		t.Errorf("got %v", got)
 	}
 }

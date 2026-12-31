@@ -51,7 +51,7 @@ func TestNoProposals(t *testing.T) {
 
 func TestAProposalShowsWhatChanges(t *testing.T) {
 	got := proposalsOf(t, apiWithProposals(t))[0]
-	if got.Before == nil || got.Before.Stage != application.Applied || got.After.Stage != application.Rejected {
+	if got.Before == nil || got.Before.Stage != "applied" || got.After.Stage != "rejected" {
 		t.Errorf("got %+v", got)
 	}
 }
@@ -64,7 +64,7 @@ func TestAProposalHasTheTextOfItsEmails(t *testing.T) {
 }
 
 func TestAProposalForANewApplicationHasNoBefore(t *testing.T) {
-	if got := proposalsOf(t, apiWithProposals(t))[1]; got.Before != nil || got.After.Stage != application.Applied {
+	if got := proposalsOf(t, apiWithProposals(t))[1]; got.Before != nil || got.After.Stage != "applied" {
 		t.Errorf("got %+v", got)
 	}
 }
@@ -102,7 +102,7 @@ func TestADecisionAboutEmails(t *testing.T) {
 
 func TestAcceptAnswersWithTheChangedApplication(t *testing.T) {
 	got := decode[applicationJSON](t, apiWithProposals(t).ask(http.MethodPost, "/api/proposals/accept", `{"emails":["new"]}`))
-	if got.Stage != application.Applied || got.Role != "Software Tester" || got.Emails != 1 {
+	if got.Stage != "applied" || got.Role != "Software Tester" || got.Emails != 1 {
 		t.Errorf("got %+v", got)
 	}
 }

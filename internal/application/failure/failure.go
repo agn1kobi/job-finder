@@ -1,0 +1,22 @@
+// Package failure says what kind of error a command or query gave, so that who asked does not
+// need to know the errors of the domain.
+package failure
+
+import (
+	"errors"
+
+	"github.com/agn1kobi/job-finder/internal/application/command"
+	"github.com/agn1kobi/job-finder/internal/domain/application"
+	"github.com/agn1kobi/job-finder/internal/domain/company"
+)
+
+func IsNotFound(err error) bool {
+	return errors.Is(err, application.ErrNotFound) || errors.Is(err, company.ErrNotFound)
+}
+
+// IsRefused is for what the rules do not allow, or not now.
+func IsRefused(err error) bool {
+	var stage *application.StageError
+	return errors.As(err, &stage) || errors.Is(err, application.ErrNothingToChange) ||
+		errors.Is(err, company.ErrCannotJoin) || errors.Is(err, command.ErrBusy)
+}

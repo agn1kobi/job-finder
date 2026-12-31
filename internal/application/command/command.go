@@ -102,22 +102,27 @@ func (c *Commands) Backup(ctx context.Context, w io.Writer) error {
 	return c.one(func() error { return c.makeBackup(ctx, w) })
 }
 
-func (c *Commands) MoveTo(ctx context.Context, id string, stage application.Stage) (changed *application.Application, err error) {
-	err = c.Applications.Update(ctx, func(log *application.Log) (err error) {
-		if changed, err = log.Find(id); err != nil {
+func (c *Commands) MoveTo(ctx context.Context, id, stage string) error {
+	return c.Applications.Update(ctx, func(log *application.Log) error {
+		row, err := log.Find(id)
+		if err != nil {
 			return err
 		}
-		return changed.MoveTo(stage, c.Now())
+		return row.MoveTo(application.Stage(stage), c.Now())
 	})
-	return changed, err
 }
 
 func (c *Commands) JoinCompany(ctx context.Context, id, into string) error {
 	return c.Companies.Join(ctx, id, into)
 }
 
-func (c *Commands) AcceptEmails(ctx context.Context, ids []string) (*application.Application, error) {
-	return c.Applications.Accept(ctx, ids)
+// AcceptEmails gives the id of the application that it changed.
+func (c *Commands) AcceptEmails(ctx context.Context, ids []string) (string, error) {
+	changed, err := c.Applications.Accept(ctx, ids)
+	if err != nil {
+		return "", err
+	}
+	return changed.ID, nil
 }
 
 func (c *Commands) RejectEmails(ctx context.Context, ids []string) error {

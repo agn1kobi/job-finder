@@ -1,0 +1,178 @@
+package query
+
+import (
+	"cmp"
+	"time"
+
+	"github.com/agn1kobi/job-finder/internal/domain/application"
+	"github.com/agn1kobi/job-finder/internal/domain/company"
+	"github.com/agn1kobi/job-finder/internal/domain/health"
+	"github.com/agn1kobi/job-finder/internal/domain/mail"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
+)
+
+// The answers have only plain values, so that who shows them does not need to know the domain.
+
+type Application struct {
+	ID, CompanyID, Company, Role string
+	Link                         string
+	GuessedWebsite               string // not sure to be of this company
+	Note                         string
+	Stage                        string
+	NextStages                   []string
+	FirstShown, DateApplied      string
+	DaysWaiting                  *int // nil when it does not wait for an answer
+	WaitsLong                    bool
+	Emails                       int
+}
+
+const longWait = 30
+
+func answerApplication(row *application.Application, now time.Time) Application {
+	shown := Application{
+		ID: row.ID, CompanyID: row.CompanyID, Company: row.Company, Role: row.Role, Link: row.Address(), Note: row.Note,
+		Stage: string(row.Stage), FirstShown: row.FirstShown, DateApplied: row.DateApplied,
+	}
+	for _, stage := range row.NextStages() {
+		shown.NextStages = append(shown.NextStages, string(stage))
+	}
+	if days := application.DaysWaiting(row, now); days >= 0 {
+		shown.DaysWaiting = &days
+		shown.WaitsLong = row.Stage == application.Applied && days >= longWait
+	}
+	return shown
+}
+
+type Email struct {
+	ID      string
+	SentAt  time.Time
+	From    string
+	Subject string
+	Result  string
+}
+
+func answerEmail(update mail.Update) Email {
+	email := update.Email
+	return Email{email.ID, email.Date.UTC(), cmp.Or(email.FromName, email.FromAddress), email.Subject, string(update.Result)}
+}
+
+type History struct {
+	Application Application
+	Emails      []Email
+}
+
+type State struct {
+	Role        string
+	Stage       string
+	DateApplied string
+}
+
+func answerState(row application.Application) State {
+	return State{row.Role, string(row.Stage), row.DateApplied}
+}
+
+type ProposalEmail struct {
+	Email
+	Text string
+}
+
+type Proposal struct {
+	ApplicationID, Company, Role string
+	Before                       *State // nil for an application that is not in the list yet
+	After                        State
+	Emails                       []ProposalEmail
+}
+
+func answerProposal(change *application.Change, texts map[string]string) Proposal {
+	shown := Proposal{ApplicationID: change.After.ID, Company: change.After.Company, Role: change.After.Role, After: answerState(*change.After)}
+	if !change.IsNew() {
+		before := answerState(change.Before)
+		shown.Before = &before
+	}
+	for _, update := range change.Updates {
+		shown.Emails = append(shown.Emails, ProposalEmail{answerEmail(update), texts[update.Email.ID]})
+	}
+	return shown
+}
+
+type Freshness struct {
+	Text          string
+	Bad           bool
+	Found, Failed int
+}
+
+func answerFreshness(report []health.Status) (shown []Freshness) {
+	for _, status := range report {
+		shown = append(shown, Freshness(status))
+	}
+	return shown
+}
+
+type Status struct {
+	Health   []Freshness
+	Proposed int
+}
+
+type BrokenPage struct {
+	Company, Address string
+	JobsBefore       int
+	Problem          string
+	Since            time.Time
+}
+
+type CompanyNote struct{ Company, Note string }
+
+type UnmatchedEmail struct {
+	Email
+	Company string
+}
+
+type Data struct {
+	Health    []Freshness
+	Broken    []BrokenPage
+	Notes     []CompanyNote
+	Unmatched []UnmatchedEmail
+}
+
+type JobsPage struct {
+	Address string
+	ReadAt  *time.Time // nil when it was never read
+	Jobs    int
+	Problem string
+	Since   *time.Time
+}
+
+func answerJobsPage(found company.Company) *JobsPage {
+	if !found.HasPage() {
+		return nil
+	}
+	page := &JobsPage{Address: found.Address()}
+	if read := found.Read; read != nil {
+		page.ReadAt, page.Jobs, page.Problem, page.Since = &read.At, read.Jobs, read.Problem, read.Since
+	}
+	return page
+}
+
+type Job struct{ ID, Role, Link, Location, PostedOn string }
+
+func answerJob(job vacancy.Job) Job {
+	posted := ""
+	if !job.PostedOn.IsZero() {
+		posted = job.PostedOn.Format(time.DateOnly)
+	}
+	return Job{job.ID, job.Role, job.URL, job.Location, posted}
+}
+
+type Sponsor struct{ ID, Name, KvK string }
+
+type Company struct {
+	Sponsor
+	OnRegister     bool
+	Website        string
+	WebsiteIsGuess bool
+	Note           string
+	JobsPage       *JobsPage
+	Jobs           []Job
+	Applications   []Application
+	Similar        []Sponsor // on the register, when this one is not
+}

@@ -53,7 +53,8 @@ command or query, and from there to the rules and the database.
 | `presentation/api` | Answers the pages in JSON, with the commands and queries |
 | `presentation/login` | Lets only the owner in |
 | `application/command` | Everything that changes something |
-| `application/query` | Everything that you can see |
+| `application/query` | Everything that you can see. `answers.go` has what it looks like |
+| `application/failure` | What kind of error it was: not found, or refused |
 | `domain/application` | Your applications: the stages, which email belongs to which one, and which jobs to pick |
 | `domain/company` | A company, and where its jobs are |
 | `domain/vacancy` | What a job is, and which roles, companies and places fit |

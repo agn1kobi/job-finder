@@ -3,39 +3,23 @@ package api
 import (
 	"net/http"
 	"time"
-
-	"github.com/agn1kobi/job-finder/internal/application/query"
-	"github.com/agn1kobi/job-finder/internal/domain/application"
 )
 
 type applicationJSON struct {
-	ID             string              `json:"id"`
-	CompanyID      string              `json:"companyId"`
-	Company        string              `json:"company"`
-	Role           string              `json:"role"`
-	Link           string              `json:"link"`
-	GuessedWebsite string              `json:"guessedWebsite"`
-	Note           string              `json:"note"`
-	Stage          application.Stage   `json:"stage"`
-	NextStages     []application.Stage `json:"nextStages"`
-	FirstShown     string              `json:"firstShown"`
-	DateApplied    string              `json:"dateApplied"`
-	DaysWaiting    *int                `json:"daysWaiting"`
-	WaitsLong      bool                `json:"waitsLong"`
-	Emails         int                 `json:"emails"`
-}
-
-func toApplication(item query.Item) applicationJSON {
-	row := item.Row
-	shown := applicationJSON{
-		ID: row.ID, CompanyID: row.CompanyID, Company: row.Company, Role: row.Role, Link: item.Link, GuessedWebsite: item.Guessed, Note: row.Note,
-		Stage: row.Stage, NextStages: item.Next, FirstShown: row.FirstShown, DateApplied: row.DateApplied,
-		WaitsLong: item.Long, Emails: item.Emails,
-	}
-	if item.Days >= 0 {
-		shown.DaysWaiting = &item.Days
-	}
-	return shown
+	ID             string   `json:"id"`
+	CompanyID      string   `json:"companyId"`
+	Company        string   `json:"company"`
+	Role           string   `json:"role"`
+	Link           string   `json:"link"`
+	GuessedWebsite string   `json:"guessedWebsite"`
+	Note           string   `json:"note"`
+	Stage          string   `json:"stage"`
+	NextStages     []string `json:"nextStages"`
+	FirstShown     string   `json:"firstShown"`
+	DateApplied    string   `json:"dateApplied"`
+	DaysWaiting    *int     `json:"daysWaiting"`
+	WaitsLong      bool     `json:"waitsLong"`
+	Emails         int      `json:"emails"`
 }
 
 type applicationList struct {
@@ -46,7 +30,7 @@ func (api *API) applications(r *http.Request) (applicationList, error) {
 	items, err := api.queries.AllApplications(r.Context())
 	list := applicationList{Applications: []applicationJSON{}}
 	for _, item := range items {
-		list.Applications = append(list.Applications, toApplication(item))
+		list.Applications = append(list.Applications, applicationJSON(item))
 	}
 	return list, err
 }
@@ -56,7 +40,7 @@ func (api *API) show(r *http.Request, id string) (applicationJSON, error) {
 	if err != nil {
 		return applicationJSON{}, err
 	}
-	return toApplication(item), nil
+	return applicationJSON(item), nil
 }
 
 type linkedEmail struct {
@@ -73,21 +57,16 @@ type applicationHistory struct {
 }
 
 func (api *API) application(r *http.Request) (applicationHistory, error) {
-	id := r.PathValue("id")
-	row, err := api.show(r, id)
-	if err != nil {
-		return applicationHistory{}, err
-	}
-	history, err := api.queries.History(r.Context(), id)
-	shown := applicationHistory{Application: row, Emails: []linkedEmail{}}
+	history, err := api.queries.History(r.Context(), r.PathValue("id"))
+	shown := applicationHistory{Application: applicationJSON(history.Application), Emails: []linkedEmail{}}
 	for _, email := range history.Emails {
-		shown.Emails = append(shown.Emails, toEmail(email.ID, email.SentAt, email.FromName, email.Subject, email.Result))
+		shown.Emails = append(shown.Emails, linkedEmail(email))
 	}
 	return shown, err
 }
 
 type stageRequest struct {
-	Stage application.Stage `json:"stage"`
+	Stage string `json:"stage"`
 }
 
 func (api *API) moveTo(r *http.Request) (applicationJSON, error) {
@@ -95,9 +74,9 @@ func (api *API) moveTo(r *http.Request) (applicationJSON, error) {
 	if err != nil {
 		return applicationJSON{}, err
 	}
-	changed, err := api.commands.MoveTo(r.Context(), r.PathValue("id"), request.Stage)
-	if err != nil {
+	id := r.PathValue("id")
+	if err := api.commands.MoveTo(r.Context(), id, request.Stage); err != nil {
 		return applicationJSON{}, err
 	}
-	return api.show(r, changed.ID)
+	return api.show(r, id)
 }

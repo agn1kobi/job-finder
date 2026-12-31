@@ -105,17 +105,18 @@ func TestOnlyOneLongJobAtATime(t *testing.T) {
 	}
 }
 
-func TestMoveToReturnsTheChangedApplication(t *testing.T) {
+func TestMoveToChangesTheStage(t *testing.T) {
 	c := commandsWithJob(t)
-	changed, err := c.MoveTo(ctx, findJobs(t, c)[0], application.Applied)
-	if err != nil || changed.Stage != application.Applied {
-		t.Errorf("got %+v and %v", changed, err)
+	id := findJobs(t, c)[0]
+	must(t, c.MoveTo(ctx, id, "applied"))
+	if row, err := loadLog(t, c).Find(id); err != nil || row.Stage != application.Applied {
+		t.Errorf("got %+v and %v", row, err)
 	}
 }
 
 func TestMoveToAnUnknownApplication(t *testing.T) {
 	c := newCommands(t)
-	if _, err := c.MoveTo(ctx, "no id", application.Applied); !errors.Is(err, application.ErrNotFound) {
+	if err := c.MoveTo(ctx, "no id", "applied"); !errors.Is(err, application.ErrNotFound) {
 		t.Errorf("got %v", err)
 	}
 }

@@ -1,18 +1,15 @@
 package api
 
 import (
-	"cmp"
 	"net/http"
-	"time"
 
 	"github.com/agn1kobi/job-finder/internal/application/query"
-	"github.com/agn1kobi/job-finder/internal/domain/application"
 )
 
 type proposedState struct {
-	Role        string            `json:"role"`
-	Stage       application.Stage `json:"stage"`
-	DateApplied string            `json:"dateApplied"`
+	Role        string `json:"role"`
+	Stage       string `json:"stage"`
+	DateApplied string `json:"dateApplied"`
 }
 
 type proposalEmail struct {
@@ -36,31 +33,21 @@ type proposalList struct {
 func (api *API) proposals(r *http.Request) (proposalList, error) {
 	found, err := api.queries.Proposals(r.Context())
 	list := proposalList{Proposals: []proposal{}}
-	for _, change := range found.Changes {
-		list.Proposals = append(list.Proposals, toProposal(change, found))
+	for _, one := range found {
+		list.Proposals = append(list.Proposals, toProposal(one))
 	}
 	return list, err
 }
 
-func toProposal(change *application.Change, found query.Proposals) proposal {
+func toProposal(found query.Proposal) proposal {
 	shown := proposal{
-		ApplicationID: change.After.ID, Company: change.After.Company, Role: change.After.Role,
-		After: proposedState{change.After.Role, change.After.Stage, change.After.DateApplied},
+		ApplicationID: found.ApplicationID, Company: found.Company, Role: found.Role,
+		Before: (*proposedState)(found.Before), After: proposedState(found.After),
 	}
-	if !change.IsNew() {
-		shown.Before = &proposedState{change.Before.Role, change.Before.Stage, change.Before.DateApplied}
-	}
-	for _, update := range change.Updates {
-		email := update.Email
-		shown.Emails = append(shown.Emails, proposalEmail{
-			toEmail(email.ID, email.Date, cmp.Or(email.FromName, email.FromAddress), email.Subject, string(update.Result)), found.Texts[email.ID],
-		})
+	for _, email := range found.Emails {
+		shown.Emails = append(shown.Emails, proposalEmail{linkedEmail(email.Email), email.Text})
 	}
 	return shown
-}
-
-func toEmail(id string, sentAt time.Time, from, subject, result string) linkedEmail {
-	return linkedEmail{ID: id, SentAt: sentAt.UTC(), From: from, Subject: subject, Result: result}
 }
 
 // The request names the emails that you saw, so one that came in since then is never accepted unseen.
@@ -73,11 +60,11 @@ func (api *API) accept(r *http.Request) (applicationJSON, error) {
 	if err != nil {
 		return applicationJSON{}, err
 	}
-	changed, err := api.commands.AcceptEmails(r.Context(), request.Emails)
+	id, err := api.commands.AcceptEmails(r.Context(), request.Emails)
 	if err != nil {
 		return applicationJSON{}, err
 	}
-	return api.show(r, changed.ID)
+	return api.show(r, id)
 }
 
 func (api *API) reject(r *http.Request) (emailsRequest, error) {

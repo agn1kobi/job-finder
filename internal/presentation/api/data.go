@@ -1,12 +1,11 @@
 package api
 
 import (
-	"cmp"
 	"context"
 	"net/http"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/domain/health"
+	"github.com/agn1kobi/job-finder/internal/application/query"
 )
 
 type Gmail interface {
@@ -20,7 +19,7 @@ type freshness struct {
 	Failed int    `json:"failed"`
 }
 
-func toFreshness(report []health.Status) []freshness {
+func toFreshness(report []query.Freshness) []freshness {
 	shown := []freshness{}
 	for _, status := range report {
 		shown = append(shown, freshness(status))
@@ -82,16 +81,13 @@ func (api *API) data(r *http.Request) (data, error) {
 		Data: toFreshness(found.Health), BrokenPages: []brokenPage{}, CompanyNotes: []companyNote{}, UnmatchedEmails: []unmatchedEmail{},
 	}
 	for _, page := range found.Broken {
-		shown.BrokenPages = append(shown.BrokenPages, brokenPage{page.Sponsor.Name, page.Address(), page.Before, page.Problem, page.Since.UTC()})
+		shown.BrokenPages = append(shown.BrokenPages, brokenPage(page))
 	}
 	for _, note := range found.Notes {
-		shown.CompanyNotes = append(shown.CompanyNotes, companyNote{note.Company, note.Text})
+		shown.CompanyNotes = append(shown.CompanyNotes, companyNote(note))
 	}
-	for _, update := range found.Unmatched {
-		email := update.Email
-		shown.UnmatchedEmails = append(shown.UnmatchedEmails, unmatchedEmail{
-			toEmail(email.ID, email.Date, cmp.Or(email.FromName, email.FromAddress), email.Subject, string(update.Result)), update.Company,
-		})
+	for _, email := range found.Unmatched {
+		shown.UnmatchedEmails = append(shown.UnmatchedEmails, unmatchedEmail{linkedEmail(email.Email), email.Company})
 	}
 	return shown, err
 }
