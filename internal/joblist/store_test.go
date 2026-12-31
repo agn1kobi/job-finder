@@ -15,8 +15,8 @@ import (
 )
 
 var (
-	alpha = board.Board{Sponsor: vacancy.Sponsor{Name: "Alpha", KvK: "1"}}
-	beta  = board.Board{Sponsor: vacancy.Sponsor{Name: "Beta", KvK: "2"}}
+	alpha = board.Board{Sponsor: vacancy.Sponsor{Name: "Alpha", KvK: "1"}, Kind: "page", Slug: "a"}
+	beta  = board.Board{Sponsor: vacancy.Sponsor{Name: "Beta", KvK: "2"}, Kind: "page", Slug: "b"}
 )
 
 // read is a board that could be read, with these roles on it.

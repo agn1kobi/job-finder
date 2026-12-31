@@ -33,6 +33,9 @@ func (s *Store) Save(ctx context.Context, results []board.Result) error {
 		if err := addJobs(ctx, tx, results); err != nil {
 			return err
 		}
+		if err := saveBoards(ctx, tx, results); err != nil {
+			return err
+		}
 		var names, numbers []string // of the companies whose board failed
 		for _, result := range results {
 			if result.Err != nil {

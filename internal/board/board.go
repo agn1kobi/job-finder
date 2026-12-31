@@ -156,12 +156,20 @@ func ReadList(path string) ([]Board, error) {
 	return boards, nil
 }
 
+// Address is where we read the jobs of this board.
+func (b Board) Address() string {
+	if b.Kind == "page" {
+		return b.Slug
+	}
+	return fmt.Sprintf(boardKinds[b.Kind].url, b.Slug)
+}
+
 func Fetch(client *http.Client, board Board) ([]vacancy.Job, error) {
 	if board.Kind == "page" {
 		return fetchPageJobs(client, board)
 	}
 	kind := boardKinds[board.Kind]
-	body, err := webpage.Open(client, fmt.Sprintf(kind.url, board.Slug))
+	body, err := webpage.Open(client, board.Address())
 	if err != nil {
 		return nil, err
 	}
