@@ -33,9 +33,18 @@ var nextStages = map[Stage][]Stage{
 
 func (row *Application) NextStages() []Stage { return nextStages[row.Stage] }
 
+type StageError struct {
+	Application Application
+	To          Stage
+}
+
+func (e *StageError) Error() string {
+	return fmt.Sprintf("%s: %s cannot go from %q to %q", e.Application.Company, e.Application.Role, e.Application.Stage, e.To)
+}
+
 func (row *Application) MoveTo(stage Stage, now time.Time) error {
 	if !slices.Contains(row.NextStages(), stage) {
-		return fmt.Errorf("%s: %s cannot go from %q to %q", row.Company, row.Role, row.Stage, stage)
+		return &StageError{*row, stage}
 	}
 	switch {
 	case stage == ToApply:

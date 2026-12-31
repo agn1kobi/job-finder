@@ -39,6 +39,7 @@ Start at `cmd/job-finder/main.go`. A click goes from `web` to `app`, and from th
 | Package in `internal/` | What it does |
 | --- | --- |
 | `web` | The pages in the browser. It asks `app`, and never the database |
+| `api` | The same for the new frontend, in JSON |
 | `app` | Everything you can do and see, as commands and queries |
 | `applog` | Your applications: the stages, which email belongs to which one, and which jobs to pick |
 | `vacancy` | What a job is, and which roles, companies and places fit |

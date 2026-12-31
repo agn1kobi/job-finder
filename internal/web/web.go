@@ -2,7 +2,6 @@ package web
 
 import (
 	"bytes"
-	"compress/gzip"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -14,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/agn1kobi/job-finder/internal/api"
 	"github.com/agn1kobi/job-finder/internal/app"
 	"github.com/agn1kobi/job-finder/internal/applog"
 )
@@ -55,6 +55,7 @@ func (web *Server) Handler() http.Handler {
 
 func (web *Server) routes() http.Handler {
 	mux := http.NewServeMux()
+	mux.Handle("/api/", api.New(web.app).Routes())
 	mux.HandleFunc("GET /{$}", web.page(listHTML, web.list))
 	mux.HandleFunc("GET /data", web.page(dataHTML, func(r *http.Request) (any, error) { return web.app.Data(r.Context()) }))
 	mux.HandleFunc("GET /application", web.page(historyHTML, web.history))
@@ -87,22 +88,8 @@ func (web *Server) page(html string, load func(*http.Request) (any, error)) http
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		sendSmall(w, r, content.Bytes())
+		api.Send(w, r, http.StatusOK, content.Bytes())
 	}
-}
-
-func sendSmall(w http.ResponseWriter, r *http.Request, content []byte) {
-	w.Header().Set("Vary", "Accept-Encoding")
-	if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
-		w.Write(content)
-		return
-	}
-	w.Header().Set("Content-Encoding", "gzip")
-	small := gzip.NewWriter(w)
-	if _, err := small.Write(content); err != nil {
-		slog.Error("page not sent", "path", r.URL.Path, "error", err)
-	}
-	small.Close()
 }
 
 func (web *Server) history(r *http.Request) (any, error) {
