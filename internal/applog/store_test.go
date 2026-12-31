@@ -34,11 +34,16 @@ func loadAll(t *testing.T, store *Store) []*Application {
 }
 
 func TestStoreKeepsEverything(t *testing.T) {
-	full := Application{Company: "Example", Role: "Engineer, Java", KvK: "08013836", FirstShown: "2026-12-01", Stage: Rejected, StageAt: "2026-12-03T14:05:06Z",
+	full := Application{Company: "Example", Role: "Engineer, Java", FirstShown: "2026-12-01", Stage: Rejected, StageAt: "2026-12-03T14:05:06Z",
 		DateApplied: "2026-12-02", Note: "https://example.com/1"}
 	store := storeWith(t, &full, &Application{Company: "Other", Stage: Skipped})
-	job := vacancy.Job{Company: "New", KvK: "1", Role: "Developer", URL: "https://example.com/2"}
-	err := store.Update(context.Background(), func(log *Log) error {
+	job := vacancy.Job{ID: 7, CompanyID: 5, Company: "New", Role: "Developer", URL: "https://example.com/2"}
+	_, err := store.pool.Exec(context.Background(), `INSERT INTO companies (id, name, kvk) OVERRIDING SYSTEM VALUE VALUES (5, 'New', '');
+		INSERT INTO jobs (id, company_id, role, url, location) OVERRIDING SYSTEM VALUE VALUES (7, 5, 'Developer', 'https://example.com/2', '')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = store.Update(context.Background(), func(log *Log) error {
 		log.AddShown([]vacancy.Job{job}, time.Date(2026, 12, 30, 0, 0, 0, 0, time.UTC))
 		return nil
 	})
@@ -46,10 +51,10 @@ func TestStoreKeepsEverything(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []Application{
-		{ID: 1, Company: "Example", Role: "Engineer, Java", KvK: "08013836", FirstShown: "2026-12-01", Stage: Rejected, StageAt: "2026-12-03T14:05:06Z",
+		{ID: 1, Company: "Example", Role: "Engineer, Java", FirstShown: "2026-12-01", Stage: Rejected, StageAt: "2026-12-03T14:05:06Z",
 			DateApplied: "2026-12-02", Note: "https://example.com/1"},
 		{ID: 2, Company: "Other", Stage: Skipped},
-		{ID: 3, Company: "New", Role: "Developer", KvK: "1", FirstShown: "2026-12-30", Stage: ToApply, Note: "https://example.com/2"},
+		{ID: 3, Company: "New", Role: "Developer", CompanyID: 5, JobID: 7, Link: "https://example.com/2", FirstShown: "2026-12-30", Stage: ToApply},
 	}
 	got := loadAll(t, store)
 	if len(got) != len(want) {

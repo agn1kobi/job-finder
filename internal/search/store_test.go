@@ -2,6 +2,7 @@ package search
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"slices"
 	"testing"
@@ -38,8 +39,20 @@ func TestRegisterKeepsWhatWasFound(t *testing.T) {
 	if boards, err := store.Boards(ctx); err != nil || !slices.Equal(boards, []board.Board{page}) {
 		t.Errorf("boards = %v and %v", boards, err)
 	}
-	if guessed, err := store.GuessedWebsites(ctx); err != nil || len(guessed) != 1 || guessed["2"] != "https://labs.example" {
-		t.Errorf("guessed = %v and %v", guessed, err)
+}
+
+func TestGuessedWebsitesAreOnlyThoseOfJobsToApplyTo(t *testing.T) {
+	ctx := context.Background()
+	store := NewStore(testdb.New(t))
+	_, err := store.pool.Exec(ctx, `
+		INSERT INTO companies (name, kvk, website, proof) VALUES ('Guess', '1', 'https://guess.example', 'name'),
+			('Sure', '2', 'https://sure.example', 'kvk'), ('No Job', '3', 'https://nojob.example', 'name');
+		INSERT INTO applications (company, role, company_id, note) VALUES ('Guess', '', 1, ''), ('Sure', '', 2, '')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if guessed, err := store.GuessedWebsites(ctx); err != nil || !maps.Equal(guessed, map[int64]string{1: "https://guess.example"}) {
+		t.Errorf("got %v and %v", guessed, err)
 	}
 }
 

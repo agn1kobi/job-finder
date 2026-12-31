@@ -119,12 +119,15 @@ func TestFirstSeenStaysWhenAJobComesBack(t *testing.T) {
 
 func TestSaveKeepsEveryDetail(t *testing.T) {
 	store, _ := newStore(t)
-	dated := vacancy.Job{Company: "Alpha", KvK: "1", Role: "Developer", URL: "https://example.com/1", Location: "Utrecht",
+	dated := vacancy.Job{CompanyID: 1, Company: "Alpha", KvK: "1", Role: "Developer", URL: "https://example.com/1", Location: "Utrecht",
 		PostedOn: time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)}
-	undated := vacancy.Job{Company: "Alpha", KvK: "1", Role: "Zero \x00 and old \xe9"}
+	undated := vacancy.Job{CompanyID: 1, Company: "Alpha", KvK: "1", Role: "Zero \x00 and old \xe9"}
 	save(t, store, board.Result{Board: alpha, Jobs: []vacancy.Job{dated, undated, dated}})
 
 	got, err := store.Open(context.Background())
+	for i := range got {
+		got[i].ID = 0 // which of the two comes first does not matter
+	}
 	undated.Role = "Zero  and old \uFFFD"
 	if err != nil || len(got) != 2 || !slices.Contains(got, dated) || !slices.Contains(got, undated) {
 		t.Errorf("got %+v and %v", got, err)
