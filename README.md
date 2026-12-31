@@ -49,7 +49,7 @@ Run this once, and again after you change the code:
 
 From then on your applications are always at http://localhost:8080, while you are logged in. Your
 computer stores new emails every hour. Once a day it downloads all jobs and makes a backup. New jobs
-only get on your list when you click "Find new jobs". When it was off, it catches up after you log in. To see how it went, or to stop it all:
+only get on your list when you click "Find new jobs". When the computer was off, it catches up after you log in. To see how it went, or to stop it all:
 
 ```
 systemctl --user list-timers 'job-finder-*'
