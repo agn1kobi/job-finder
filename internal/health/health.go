@@ -24,8 +24,10 @@ var checks = []struct {
 
 // Status is one line about the data. Bad means that you should look at it.
 type Status struct {
-	Text string
-	Bad  bool
+	Text   string
+	Bad    bool
+	Found  int // by the last run that worked
+	Failed int // pages that this run could not read
 }
 
 // Report returns a line for each kind of data.
@@ -42,7 +44,11 @@ func (s *Store) Report(ctx context.Context, now time.Time) ([]Status, error) {
 		if bad {
 			text += fmt.Sprintf(". Run the %s command", check.command)
 		}
-		report = append(report, Status{Text: text, Bad: bad})
+		status := Status{Text: text, Bad: bad}
+		if len(worked) > 0 {
+			status.Found, status.Failed = worked[0].Found, worked[0].Failed
+		}
+		report = append(report, status)
 	}
 	return report, nil
 }
@@ -67,7 +73,11 @@ func age(worked []run, now time.Time) string {
 	if len(worked) == 0 {
 		return "never"
 	}
-	switch old := now.Sub(worked[0].FinishedAt); {
+	return ageOf(worked[0].FinishedAt, now)
+}
+
+func ageOf(moment, now time.Time) string {
+	switch old := now.Sub(moment); {
 	case old < time.Hour:
 		return "just updated"
 	case old < 2*time.Hour:

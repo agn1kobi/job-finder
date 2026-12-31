@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Health</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#ddd, #444); --accent: light-dark(#175cd3, #84b6ff); --late: light-dark(#b42318, #ff9c8f); }
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 1.5rem auto; max-width: 900px; padding: 0 1rem; }
+  h1 { font-size: 1.4rem; }
+  h2 { font-size: 1.1rem; margin-top: 2rem; }
+  a { color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: .5rem; border-bottom: 1px solid var(--line); }
+  .number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .late { color: var(--late); font-weight: 600; }
+</style>
+</head>
+<body>
+<p><a href="/">My applications</a></p>
+<h1>Health</h1>
+
+<h2>Is the data fresh?</h2>
+<p>Websites change without telling us. The app would not crash: jobs would just stop to appear.</p>
+<table>
+  <tr><th>Data</th><th class="number">Found last time</th><th class="number">Could not be read</th></tr>
+  {{range .Data}}<tr><td{{if .Bad}} class="late"{{end}}>{{.Text}}</td><td class="number">{{.Found}}</td><td class="number">{{.Failed}}</td></tr>
+  {{end}}
+</table>
+
+<h2>Do the tests notice mistakes?</h2>
+<p>Coverage is how much of the code the tests run. The other lines are mutation tests of one package:
+they make small mistakes on purpose, and count how many the tests catch. Trust those more, because a
+test can run code without checking what it does.</p>
+<table>
+  <tr><th>Measured</th><th class="number">Now</th><th class="number">Before</th><th>When</th></tr>
+  {{range .Tests}}<tr><td>{{.Name}}</td><td class="number">{{printf "%.0f" .Percent}}%</td><td class="number">{{with .Before}}{{printf "%.0f" .}}%{{end}}</td><td>{{.Age}}, version {{.Commit}}</td></tr>
+  {{else}}<tr><td colspan="4">Nothing measured yet. Run ./automatic/measure.sh</td></tr>
+  {{end}}
+</table>
+</body>
+</html>
