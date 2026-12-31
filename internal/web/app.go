@@ -12,14 +12,17 @@ import (
 )
 
 const (
-	appPath    = "/app/"
 	appPage    = "dist/index.html"
 	assetsPath = "dist/assets/"
 )
 
 func serveApp(files fs.FS) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		name, content, err := readApp(files, path.Join("dist", strings.TrimPrefix(r.URL.Path, appPath)))
+		if r.Method != http.MethodGet {
+			http.Error(w, "This page is from an older version. Load it again.", http.StatusMethodNotAllowed)
+			return
+		}
+		name, content, err := readApp(files, path.Join("dist", r.URL.Path))
 		if err != nil {
 			slog.Error("file not read", "path", r.URL.Path, "error", err)
 			http.Error(w, "Not found. Is the frontend built? Run: npm --prefix frontend run build", http.StatusNotFound)

@@ -13,7 +13,7 @@ import (
 	"github.com/agn1kobi/job-finder/internal/search"
 )
 
-const LongWait = 30
+const longWait = 30
 
 type Item struct {
 	Row     *applog.Application
@@ -37,19 +37,6 @@ func (a *App) Status(ctx context.Context) (status Status, err error) {
 	changes, _, err := a.readEmails(ctx)
 	status.Proposed = len(changes)
 	return status, err
-}
-
-type Overview struct {
-	Status
-	Items []Item
-}
-
-func (a *App) Overview(ctx context.Context) (overview Overview, err error) {
-	if overview.Items, err = a.Applications(ctx); err != nil {
-		return overview, err
-	}
-	overview.Status, err = a.Status(ctx)
-	return overview, err
 }
 
 func (a *App) Applications(ctx context.Context) ([]Item, error) {
@@ -92,7 +79,7 @@ func (a *App) itemOf(row *applog.Application) Item {
 	days := applog.DaysWaiting(row, a.Now())
 	return Item{
 		Row: row, Next: row.NextStages(),
-		Days: days, Long: row.Stage == applog.Applied && days >= LongWait, Link: cmp.Or(row.Link, link.FindString(row.Note)),
+		Days: days, Long: row.Stage == applog.Applied && days >= longWait, Link: cmp.Or(row.Link, link.FindString(row.Note)),
 	}
 }
 

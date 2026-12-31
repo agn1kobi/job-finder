@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/testdb"
 )
 
 func waiting() *applog.Application {
@@ -45,6 +46,20 @@ func TestNoDaysForAnApplicationThatDoesNotWait(t *testing.T) {
 	list := decode[applicationList](t, api.ask(http.MethodGet, "/api/applications", ""))
 	if days := list.Applications[0].DaysWaiting; days != nil {
 		t.Errorf("got %d days", *days)
+	}
+}
+
+func TestAWebsiteIsOnlyAGuessWithoutProof(t *testing.T) {
+	for proof, want := range map[string]string{"name": "https://example.com", "kvk": ""} {
+		t.Run(proof, func(t *testing.T) {
+			api := newAPI(t, &applog.Application{Company: "Example", Stage: applog.ToApply})
+			api.exec(t, "INSERT INTO companies (id, name, kvk, website, proof) VALUES ($1, 'Example', '', 'https://example.com', $2)", testdb.ID(1), proof)
+			api.exec(t, "UPDATE applications SET company_id = $1", testdb.ID(1))
+			list := decode[applicationList](t, api.ask(http.MethodGet, "/api/applications", ""))
+			if got := list.Applications[0].GuessedWebsite; got != want {
+				t.Errorf("got %q, want %q", got, want)
+			}
+		})
 	}
 }
 

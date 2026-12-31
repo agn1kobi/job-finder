@@ -132,12 +132,12 @@ func TestMoveToAnUnknownApplication(t *testing.T) {
 	}
 }
 
-func TestOverviewSaysWhatYouCanDo(t *testing.T) {
+func TestApplicationsSayWhatYouCanDo(t *testing.T) {
 	a := appWithJob(t)
 	findJobs(t, a)
-	overview, err := a.Overview(ctx)
+	items, err := a.Applications(ctx)
 	must(t, err)
-	if got := overview.Items[0].Next; !slices.Equal(got, []applog.Stage{applog.Applied, applog.Skipped}) {
+	if got := items[0].Next; !slices.Equal(got, []applog.Stage{applog.Applied, applog.Skipped}) {
 		t.Errorf("got %v", got)
 	}
 }

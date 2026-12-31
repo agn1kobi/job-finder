@@ -1,41 +1,26 @@
+// Package web is the server: the Vue app, the API behind it, and who may use them.
 package web
 
 import (
-	"bytes"
-	_ "embed"
-	"errors"
 	"fmt"
-	"html/template"
-	"log/slog"
+	"io/fs"
 	"net"
 	"net/http"
-	"strings"
-	"sync"
 	"time"
 
 	"github.com/agn1kobi/job-finder/frontend"
 	"github.com/agn1kobi/job-finder/internal/api"
 	"github.com/agn1kobi/job-finder/internal/app"
-	"github.com/agn1kobi/job-finder/internal/applog"
-)
-
-var (
-	//go:embed data.html
-	dataHTML string
-	//go:embed history.html
-	historyHTML string
 )
 
 type Server struct {
 	app   *app.App
-	gmail Gmail
-
-	lock    sync.Mutex
-	message string
+	gmail api.Gmail
+	files fs.FS
 }
 
 func New(app *app.App) *Server {
-	return &Server{app: app}
+	return &Server{app: app, files: frontend.Files}
 }
 
 func (web *Server) Serve(port int) error {
@@ -44,58 +29,21 @@ func (web *Server) Serve(port int) error {
 		return err
 	}
 	fmt.Printf("Open http://%s in your browser. Press Ctrl+C to stop.\n", listener.Addr())
-	server := &http.Server{Handler: web.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	server := &http.Server{Handler: web.localHandler(), ReadHeaderTimeout: 10 * time.Second}
 	return server.Serve(listener)
 }
 
-func (web *Server) Handler() http.Handler {
-	// Other websites in your browser can send requests to this computer too. These two
-	// checks stop them from changing or reading your log.
+// Other websites in your browser can send requests to this computer too. These two
+// checks stop them from changing or reading your applications.
+func (web *Server) localHandler() http.Handler {
 	return onlyLocal(http.NewCrossOriginProtection().Handler(web.routes()))
 }
 
 func (web *Server) routes() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET "+appPath, serveApp(frontend.Files))
 	mux.Handle("/api/", api.New(web.app, web.gmail).Routes())
-	mux.HandleFunc("GET /{$}", web.page(listHTML, web.list))
-	mux.HandleFunc("GET /data", web.page(dataHTML, func(r *http.Request) (any, error) { return web.app.Data(r.Context()) }))
-	mux.HandleFunc("GET /application", web.page(historyHTML, web.history))
-	mux.HandleFunc("GET "+proposalsPath, web.page(proposalsHTML, web.proposals))
-	mux.HandleFunc("POST "+proposalsPath, web.decide)
-	mux.HandleFunc("POST /mark", web.mark)
-	mux.HandleFunc("POST /find", web.find)
-	mux.HandleFunc("POST /email", web.checkEmail)
-	mux.HandleFunc("POST /backup", web.downloadBackup)
+	mux.HandleFunc("/", serveApp(web.files))
 	return mux
-}
-
-func (web *Server) page(html string, load func(*http.Request) (any, error)) http.HandlerFunc {
-	page := template.Must(template.New("page").Parse(html))
-	return func(w http.ResponseWriter, r *http.Request) {
-		data, err := load(r)
-		if errors.Is(err, applog.ErrNotFound) {
-			http.Error(w, err.Error(), http.StatusNotFound)
-			return
-		}
-		if err != nil {
-			slog.Error("page not loaded", "path", r.URL.Path, "error", err)
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		var content bytes.Buffer
-		if err := page.Execute(&content, data); err != nil {
-			slog.Error("page not made", "path", r.URL.Path, "error", err)
-			http.Error(w, "This page could not be made.", http.StatusInternalServerError)
-			return
-		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		api.Send(w, r, http.StatusOK, content.Bytes())
-	}
-}
-
-func (web *Server) history(r *http.Request) (any, error) {
-	return web.app.History(r.Context(), r.FormValue("id"))
 }
 
 func onlyLocal(next http.Handler) http.Handler {
@@ -107,29 +55,4 @@ func onlyLocal(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
-}
-
-func (web *Server) takeMessage() string {
-	web.lock.Lock()
-	defer web.lock.Unlock()
-	message := web.message
-	web.message = ""
-	return message
-}
-
-func (web *Server) finish(w http.ResponseWriter, r *http.Request, message string, err error) {
-	if err != nil {
-		message = "Not done: " + err.Error()
-	}
-	web.lock.Lock()
-	web.message = message
-	web.lock.Unlock()
-	back := "/"
-	if _, query, found := strings.Cut(r.FormValue("back"), "?"); found {
-		back = "/?" + query
-	}
-	if r.FormValue("back") == proposalsPath {
-		back = proposalsPath
-	}
-	http.Redirect(w, r, back, http.StatusSeeOther)
 }
