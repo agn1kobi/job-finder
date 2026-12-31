@@ -51,7 +51,11 @@ const linkConversations = `
 	WHERE email_links.application_id IS NULL`
 
 func (s *Store) Updates(ctx context.Context) ([]mail.Update, error) {
-	rows, err := s.pool.Query(ctx, `
+	return readUpdates(ctx, s.pool)
+}
+
+func readUpdates(ctx context.Context, db querier) ([]mail.Update, error) {
+	rows, err := db.Query(ctx, `
 		SELECT emails.id, sent_at, from_name, from_address, subject, company, role, result
 		FROM email_links JOIN emails ON emails.id = email_id
 		WHERE result <> '' AND NOT EXISTS (SELECT 1 FROM rejected_emails WHERE rejected_emails.email_id = emails.id)
@@ -81,25 +85,27 @@ func (s *Store) Texts(ctx context.Context, ids []string) (map[string]string, err
 
 var ErrNothingToChange = errors.New("these emails change nothing anymore")
 
-func (s *Store) Accept(ctx context.Context, ids []string) (*Application, error) {
-	updates, err := s.Updates(ctx)
-	if err != nil {
-		return nil, err
-	}
-	updates = slices.DeleteFunc(updates, func(u mail.Update) bool { return !slices.Contains(ids, u.Email.ID) })
-	var changed *Application
-	err = s.Update(ctx, func(log *Log) error {
-		changes, _ := log.Apply(updates)
-		if len(changes) != 1 {
-			return ErrNothingToChange
+func (s *Store) Accept(ctx context.Context, ids []string) (changed *Application, err error) {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		updates, err := readUpdates(ctx, tx)
+		if err != nil {
+			return err
 		}
-		changed = changes[0].After
-		return nil
+		updates = slices.DeleteFunc(updates, func(u mail.Update) bool { return !slices.Contains(ids, u.Email.ID) })
+		err = update(ctx, tx, func(log *Log) error {
+			changes, _ := log.Apply(updates)
+			if len(changes) != 1 {
+				return ErrNothingToChange
+			}
+			changed = changes[0].After
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, "UPDATE email_links SET application_id = $1 WHERE email_id = ANY($2)", changed.ID, ids)
+		return err
 	})
-	if err != nil {
-		return nil, err
-	}
-	_, err = s.pool.Exec(ctx, "UPDATE email_links SET application_id = $1 WHERE email_id = ANY($2)", changed.ID, ids)
 	return changed, err
 }
 

@@ -22,23 +22,25 @@ func (s *Store) Load(ctx context.Context) (*Log, error) {
 }
 
 func (s *Store) Update(ctx context.Context, change func(*Log) error) error {
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, "LOCK TABLE applications IN SHARE ROW EXCLUSIVE MODE"); err != nil {
-			return err
-		}
-		log, err := load(ctx, tx)
-		if err != nil {
-			return err
-		}
-		before := map[int64]Application{}
-		for _, app := range log.Applications {
-			before[app.ID] = *app
-		}
-		if err := change(log); err != nil {
-			return err
-		}
-		return saveChanged(ctx, tx, log, before)
-	})
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return update(ctx, tx, change) })
+}
+
+func update(ctx context.Context, tx pgx.Tx, change func(*Log) error) error {
+	if _, err := tx.Exec(ctx, "LOCK TABLE applications IN SHARE ROW EXCLUSIVE MODE"); err != nil {
+		return err
+	}
+	log, err := load(ctx, tx)
+	if err != nil {
+		return err
+	}
+	before := map[int64]Application{}
+	for _, app := range log.Applications {
+		before[app.ID] = *app
+	}
+	if err := change(log); err != nil {
+		return err
+	}
+	return saveChanged(ctx, tx, log, before)
 }
 
 func saveChanged(ctx context.Context, tx pgx.Tx, log *Log, before map[int64]Application) error {
