@@ -79,12 +79,18 @@ func TestIsNews(t *testing.T) {
 	}{
 		{"on the same day as the last result", &Application{Result: "waiting", ResultDate: "2026-12-10"}, "rejected", "2026-12-10", true},
 		{"on the day you applied", &Application{Result: "waiting", DateApplied: "2026-12-10"}, "rejected", "2026-12-10", true},
+		{"earlier on the same day than the last result", &Application{Result: "interviewing", ResultDate: "2026-12-10", ResultAt: "2026-12-10T15:00:00Z"}, "rejected", "2026-12-10", false},
+		{"later on the same day than the last result", &Application{Result: "interviewing", ResultDate: "2026-12-10", ResultAt: "2026-12-10T09:00:00Z"}, "rejected", "2026-12-10", true},
 		{"a confirmation after a rejection", &Application{Result: "rejected", ResultDate: "2026-12-10"}, "waiting", "2026-12-11", true},
 		{"a confirmation on the day of the rejection", &Application{Result: "rejected", ResultDate: "2026-12-10"}, "waiting", "2026-12-10", false},
 		{"a confirmation after an interview", &Application{Result: "interviewing", ResultDate: "2026-12-10"}, "waiting", "2026-12-11", false},
 	}
 	for _, tt := range tests {
-		if got := isNews(tt.row, mail.Result(tt.result), tt.date); got != tt.want {
+		sent, err := time.Parse(time.DateOnly, tt.date)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := isNews(tt.row, mail.Result(tt.result), sent.Add(12*time.Hour)); got != tt.want {
 			t.Errorf("%s: got %v, want %v", tt.name, got, tt.want)
 		}
 	}

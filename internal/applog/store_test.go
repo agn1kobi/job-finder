@@ -36,7 +36,7 @@ func loadAll(t *testing.T, store *Store) []*Application {
 
 func TestStoreKeepsEverything(t *testing.T) {
 	full := Application{Company: "Example", Role: "Engineer, Java", KvK: "08013836", FirstShown: "2026-12-01", Status: "applied",
-		DateApplied: "2026-12-02", Note: "https://example.com/1", Result: "rejected", ResultDate: "2026-12-03"}
+		DateApplied: "2026-12-02", Note: "https://example.com/1", Result: "rejected", ResultDate: "2026-12-03", ResultAt: "2026-12-03T14:05:06Z"}
 	store := storeWith(t, &full, &Application{Company: "Other", Status: "exclude"}) // almost everything empty
 	job := vacancy.Job{Company: "New", KvK: "1", Role: "Developer", URL: "https://example.com/2"}
 	err := store.Update(context.Background(), func(log *Log) error {
@@ -48,7 +48,7 @@ func TestStoreKeepsEverything(t *testing.T) {
 	}
 	want := []Application{
 		{ID: 1, Company: "Example", Role: "Engineer, Java", KvK: "08013836", FirstShown: "2026-12-01", Status: "applied",
-			DateApplied: "2026-12-02", Note: "https://example.com/1", Result: "rejected", ResultDate: "2026-12-03"},
+			DateApplied: "2026-12-02", Note: "https://example.com/1", Result: "rejected", ResultDate: "2026-12-03", ResultAt: "2026-12-03T14:05:06Z"},
 		{ID: 2, Company: "Other", Status: "exclude"},
 		{ID: 3, Company: "New", Role: "Developer", KvK: "1", FirstShown: "2026-12-30", Status: "to apply", Note: "https://example.com/2"},
 	}
