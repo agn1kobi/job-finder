@@ -8,19 +8,42 @@ import (
 )
 
 func PickJobs(jobs []vacancy.Job, log []Entry, limit int) []vacancy.Job {
-	var picked []vacancy.Job
+	picked := withoutSeen(bestFirst(jobs), log)
+	return picked[:min(limit, len(picked))]
+}
+
+func bestFirst(jobs []vacancy.Job) []vacancy.Job {
+	var fits []vacancy.Job
 	for _, job := range jobs {
-		if vacancy.LevelFits(job.Role, vacancy.TypeOf(job.Role)) && !IsSeen(job, log) {
-			picked = append(picked, job)
+		if vacancy.LevelFits(job.Role, vacancy.TypeOf(job.Role)) {
+			fits = append(fits, job)
 		}
 	}
-	slices.SortStableFunc(picked, func(a, b vacancy.Job) int {
+	slices.SortStableFunc(fits, func(a, b vacancy.Job) int {
 		return cmp.Or(
 			cmp.Compare(vacancy.TypeOf(a.Role), vacancy.TypeOf(b.Role)),
 			b.PostedOn.Compare(a.PostedOn),
 		)
 	})
-	return picked[:min(limit, len(picked))]
+	return fits
+}
+
+// A picked job counts as seen too, so that the same job is not added twice in one click.
+func withoutSeen(jobs []vacancy.Job, log []Entry) (unseen []vacancy.Job) {
+	seen := map[string][]Entry{} // by role, because comparing every job with every other is slow
+	for _, entry := range log {
+		role := vacancy.Words(entry.Role)
+		seen[role] = append(seen[role], entry)
+	}
+	for _, job := range jobs {
+		role := vacancy.Words(job.Role)
+		if IsSeen(job, seen[role]) {
+			continue
+		}
+		unseen = append(unseen, job)
+		seen[role] = append(seen[role], Entry{Company: job.Company, Role: job.Role, Link: job.URL})
+	}
+	return unseen
 }
 
 func PickMixed(jobs []vacancy.Job, log []Entry, limit int) []vacancy.Job {

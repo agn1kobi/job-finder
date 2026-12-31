@@ -8,8 +8,8 @@ import (
 
 func TestIsSeen(t *testing.T) {
 	log := []Entry{
-		{"Example", "Junior Software Engineer"},
-		{"Unknown Role", ""},
+		{Company: "Example", Role: "Junior Software Engineer"},
+		{Company: "Unknown Role"},
 	}
 	tests := []struct {
 		name, company, role string
