@@ -32,7 +32,7 @@ jobs:
       - name: Run changed.sh
         id: changed
         run: |
-          ./changed.sh > changed.txt
+          ./scripts/changed.sh > changed.txt
           cat changed.txt
           cat changed.txt >> "$GITHUB_OUTPUT"
 
@@ -48,7 +48,7 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Run check.sh
-        run: ./check.sh
+        run: ./scripts/check.sh
 
   random-input:
     name: Random emails and job pages do not crash the app
@@ -112,7 +112,7 @@ jobs:
             --env GOOGLE_CLIENT_ID=made-up --env GOOGLE_CLIENT_SECRET=made-up \
             --env SESSION_KEY=made-up-made-up-made-up-made-up-made-up \
             --env "DATABASE_URL=postgres://nobody@database.example/none?sslmode=verify-full" job-finder
-          ./check-online.sh http://localhost:8080 || { docker logs app; exit 1; }
+          ./scripts/check-online.sh http://localhost:8080 || { docker logs app; exit 1; }
 
   lint:
     name: No likely bugs, no overly long or complex functions

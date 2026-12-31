@@ -34,4 +34,4 @@ jobs:
           service_account: job-finder-deploy@job-finder-519412.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
       - name: Run deploy.sh
-        run: ./deploy.sh
+        run: ./scripts/deploy.sh
