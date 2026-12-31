@@ -76,26 +76,36 @@ func run(args []string) error {
 	case "web":
 		port := flags.Int("port", 8080, "port on this computer")
 		flags.Parse(rest)
-		boards, err := board.ReadList(boardsPath)
-		if err != nil {
-			return err
-		}
-		files := web.Files{Log: logPath, Flags: flagsPath, Found: foundPath}
-		return web.Serve(client, files, boards, *port)
+		return openPage(client, *port)
 	case "search":
 		limit := flags.Int("n", 500, "how many companies to check")
 		flags.Parse(rest)
-		if *limit < 1 {
-			return fmt.Errorf("-n must be at least 1")
-		}
-		client.Timeout = 10 * time.Second // most guessed addresses do not exist
-		files := search.Files{Register: registerPath, Boards: boardsPath, Found: foundPath}
-		return search.Sponsors(client, files, *limit)
+		return searchSponsors(client, *limit)
 	case "register":
 		flags.Parse(rest)
 		return search.DownloadRegister(client, registerPath)
 	}
 	return fmt.Errorf("unknown command %q\n\n%s", command, usage)
+}
+
+// openPage is the web command.
+func openPage(client *http.Client, port int) error {
+	boards, err := board.ReadList(boardsPath)
+	if err != nil {
+		return err
+	}
+	files := web.Files{Log: logPath, Flags: flagsPath, Found: foundPath}
+	return web.Serve(client, files, boards, port)
+}
+
+// searchSponsors is the search command.
+func searchSponsors(client *http.Client, limit int) error {
+	if limit < 1 {
+		return fmt.Errorf("-n must be at least 1")
+	}
+	client.Timeout = 10 * time.Second // most guessed addresses do not exist
+	files := search.Files{Register: registerPath, Boards: boardsPath, Found: foundPath}
+	return search.Sponsors(client, files, limit)
 }
 
 // dayFlag adds -since, a day like 2026-12-31 that starts at midnight here.
