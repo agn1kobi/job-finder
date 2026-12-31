@@ -2,6 +2,7 @@ package login
 
 import (
 	"context"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,6 +18,9 @@ import (
 
 	"github.com/agn1kobi/job-finder/internal/mail"
 )
+
+//go:embed privacy.html
+var privacyHTML string
 
 const (
 	ConnectPath  = "/gmail/connect"
@@ -65,6 +69,7 @@ func (g *Guard) Protect(next http.Handler) http.Handler {
 	mux.HandleFunc("GET /login", g.start)
 	mux.HandleFunc("GET "+callbackPath, g.finish)
 	mux.HandleFunc("POST /logout", g.logout)
+	mux.HandleFunc("GET /privacy", showPrivacy)
 	mux.Handle("GET "+ConnectPath, g.onlyOwner(http.HandlerFunc(g.connectGmail)))
 	mux.Handle("/", g.onlyOwner(next))
 	return mux
@@ -212,13 +217,20 @@ func cookie(name, value string, seconds int) *http.Cookie {
 	return &http.Cookie{Name: name, Value: value, Path: "/", MaxAge: seconds, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode}
 }
 
+// Google only lets an app read Gmail for longer than a week when everybody can read this.
+func showPrivacy(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	fmt.Fprint(w, privacyHTML)
+}
+
 func askToSignIn(w http.ResponseWriter, status int, message string) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	fmt.Fprintf(w, `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Sign in</title></head>
-<body><p>%s</p><p><a href="/login">Sign in with Google</a></p></body>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Job Finder</title></head>
+<body><h1>Job Finder</h1><p>A personal app to keep track of job applications.</p><p>%s</p>
+<p><a href="/login">Sign in with Google</a></p><p><a href="/privacy">Privacy</a></p></body>
 </html>
 `, message)
 }
