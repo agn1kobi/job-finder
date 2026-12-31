@@ -20,6 +20,14 @@ import (
 // The credentials come from Google Cloud, see the README. The token is written
 // after you sign in.
 func SignIn(ctx context.Context, credentialsPath, tokenPath string) (*http.Client, error) {
+	return signIn(ctx, credentialsPath, tokenPath, func(link string) {
+		fmt.Printf("Open this link to let the app read your Gmail:\n\n%s\n\n", link)
+	})
+}
+
+// signIn is SignIn with a function that shows you the link, so that a test can
+// open it.
+func signIn(ctx context.Context, credentialsPath, tokenPath string, showLink func(string)) (*http.Client, error) {
 	config, err := readCredentials(credentialsPath)
 	if err != nil {
 		return nil, err
@@ -30,16 +38,17 @@ func SignIn(ctx context.Context, credentialsPath, tokenPath string) (*http.Clien
 		if err == nil {
 			return config.Client(ctx, fresh), saveToken(tokenPath, fresh)
 		}
-		// Only a refusal by Google means "sign in again". Being offline does not.
+		// Only this refusal means "sign in again". Being offline does not, and
+		// neither does a problem at Google.
 		var refused *oauth2.RetrieveError
-		if !errors.As(err, &refused) {
+		if !errors.As(err, &refused) || refused.ErrorCode != "invalid_grant" {
 			return nil, err
 		}
 		fmt.Println("Your Gmail sign-in has ended.")
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
-	token, err := askForToken(ctx, config)
+	token, err := askForToken(ctx, config, showLink)
 	if err != nil {
 		return nil, err
 	}
@@ -74,7 +83,7 @@ func readCredentials(path string) (*oauth2.Config, error) {
 
 // askForToken starts a tiny web server on this computer. After you agree,
 // Google sends your browser back to it with a code that we swap for a token.
-func askForToken(ctx context.Context, config *oauth2.Config) (*oauth2.Token, error) {
+func askForToken(ctx context.Context, config *oauth2.Config, showLink func(string)) (*oauth2.Token, error) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0") // 0: any free port
 	if err != nil {
 		return nil, err
@@ -84,8 +93,7 @@ func askForToken(ctx context.Context, config *oauth2.Config) (*oauth2.Token, err
 	// state proves that the answer belongs to our question, and verifier
 	// proves to Google that the one with the code is also the one who asked.
 	state, verifier := oauth2.GenerateVerifier(), oauth2.GenerateVerifier()
-	fmt.Printf("Open this link to let the app read your Gmail:\n\n%s\n\n",
-		config.AuthCodeURL(state, oauth2.AccessTypeOffline, oauth2.S256ChallengeOption(verifier)))
+	showLink(config.AuthCodeURL(state, oauth2.AccessTypeOffline, oauth2.S256ChallengeOption(verifier)))
 
 	type answer struct {
 		code string
@@ -117,6 +125,8 @@ func askForToken(ctx context.Context, config *oauth2.Config) (*oauth2.Token, err
 			return nil, result.err
 		}
 		return config.Exchange(ctx, result.code, oauth2.VerifierOption(verifier))
+	case <-ctx.Done():
+		return nil, ctx.Err()
 	case <-time.After(5 * time.Minute):
 		return nil, errors.New("nobody signed in within 5 minutes")
 	}
