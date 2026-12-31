@@ -19,8 +19,8 @@ PLC and SCADA. `internal/vacancy/roles.go` holds the exact rules, including whic
 
 ## Use it
 
-You need Go 1.27 or newer, and Docker for the database. Start the database once, and again after
-a restart of your computer:
+You need Go 1.27 or newer, and Docker for the database. Start the database once. After that
+it starts by itself, also after a restart of your computer:
 
 ```
 docker compose up -d --wait

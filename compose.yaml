@@ -5,6 +5,7 @@ services:
     # database does not start. To upgrade: make a backup, see the README, and
     # restore it into the new version.
     image: postgres:18-alpine
+    restart: unless-stopped # start again after a crash, or a restart of the computer
     environment:
       POSTGRES_USER: job-finder
       POSTGRES_PASSWORD: job-finder # fine here: only this computer can connect
