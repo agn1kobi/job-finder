@@ -59,6 +59,7 @@ command or query, and from there to the rules and the database.
 | `domain/vacancy` | What a job is, and which roles, companies and places fit |
 | `domain/mail` | What an email means |
 | `domain/health` | When data is too old or strange |
+| `domain/backup` | What a backup is |
 | `infrastructure/repository` | All SQL: saves and reads what the domain has |
 | `infrastructure/database`, `backup` | Connects to Postgres, makes the tables, and copies them to a file |
 | `infrastructure/gmail`, `gmailkey` | Downloads from Gmail, and keeps the key to it, encrypted |

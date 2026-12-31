@@ -17,7 +17,7 @@ type Progress func(done, total int)
 
 func (c *Commands) downloadEmails(ctx context.Context, progress Progress) (added int, err error) {
 	err = c.Runs.Record(ctx, health.Sync, func() (health.Result, error) {
-		if err := c.Gmail.Download(ctx, c.Emails.Missing, func(part []mail.Message, total int) error {
+		if err := c.Inbox.Download(ctx, c.Emails.Missing, func(part []mail.Message, total int) error {
 			if err := c.Emails.Save(ctx, part); err != nil {
 				return err
 			}

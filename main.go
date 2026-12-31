@@ -96,7 +96,7 @@ func newServer(pool *pgxpool.Pool, client *http.Client, connect func(context.Con
 	jobs, runs := repository.NewJobs(pool), repository.NewRuns(pool)
 	commands := &command.Commands{
 		Now: time.Now, Applications: applications, Companies: companies, Jobs: jobs, Emails: repository.NewEmails(pool), Runs: runs,
-		Gmail:    &gmail.Account{Connect: connect, Address: gmail.URL, Since: firstEmail},
+		Inbox:    &gmail.Account{Connect: connect, Address: gmail.URL, Since: firstEmail},
 		JobSites: jobsite.Sites{Internet: client}, Backups: backup.Maker{Pool: pool},
 	}
 	queries := &query.Queries{Now: time.Now, Applications: applications, Companies: companies, Jobs: jobs, Runs: runs}
