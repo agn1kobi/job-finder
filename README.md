@@ -1,204 +1,96 @@
 # Job finder
 
-Finds and tracks jobs in the Netherlands at companies that can sponsor a highly skilled
-migrant (HSM) visa. The goal is one tool for the whole search, from the list of sponsors
-to the final answer.
-
-## The steps
+Finds jobs in the Netherlands at companies that can sponsor a highly skilled migrant visa, and tracks my
+applications, from the list of sponsors to the final answer.
 
 | Step | What it does | Where |
 | --- | --- | --- |
 | 1. Sponsors | Goes through the IND register of recognised sponsors and looks for their jobs pages | `register`, `search` |
-| 2. Roles | Downloads the jobs and keeps those with a role I want | "Find new jobs" |
-| 3. Apply | Links to jobs I have not applied to. I apply on the company's site and click Applied, so I never apply twice | the page |
-| 4. Follow up | Reads my email and proposes changes to my applications. Nothing changes until I accept it | "Check email" |
-| 5. Overview | Shows my applications, to sort them and change their status | the page |
-
-The roles I want, best match first: software, frontend and DevOps, data, embedded,
-PLC and SCADA. `internal/vacancy/roles.go` holds the exact rules, including which levels fit.
+| 2. Jobs | Downloads the jobs, keeps those with a role I want, and adds the best new ones to my list | "Find new jobs" |
+| 3. Apply | I apply on the company's site and click Applied, so I never apply twice | the page |
+| 4. Follow up | Reads my email and proposes changes. Nothing changes until I accept it | "Check email" |
 
 ## Use it
 
 The app is at https://job-finder-647478851672.europe-west3.run.app, and only its owner can sign in. Click
-"Connect Gmail" once. Nothing runs by itself: you click "Check email", "Find new jobs" or "Make a backup".
+"Connect Gmail" once. Nothing runs by itself: you click the buttons. The line at the top turns red when a
+download failed or the data is too old.
+
+"Make a backup" gives you a file with the whole database. It is not encrypted and contains your email, so do
+not share it, and keep it on more than one computer.
 
 ## Change it
 
-You need Go 1.27 or newer, and Docker for a database to try things with. It is not the real one:
+You need Go and Docker. This uses a database to try things with, not the real one:
 
 ```
 docker compose up -d --wait
 go run ./cmd/job-finder web   # try the app at http://localhost:8080, without a sign-in and without Gmail
 go test ./...                 # run all tests
-./scripts/check.sh            # check the format, vet, tests and dead code
+./scripts/check.sh            # what GitHub checks: format, vet, tests, coverage and dead code
 ```
-
-## Where the code is
 
 [docs/design.md](docs/design.md) says where new code goes, and [docs/testing.md](docs/testing.md) which tests it needs.
 
-Start at `cmd/job-finder/main.go`: it reads the command and calls one of these packages.
+## Where the code is
 
-| Package in `internal/` | What it does | Uses |
-| --- | --- | --- |
-| `vacancy` | What a job is, and which roles, companies and places fit | |
-| `webpage` | Reads pages from the internet | |
-| `board` | Reads the jobs on job sites and careers pages | `vacancy`, `webpage` |
-| `search` | Downloads the register and finds the jobs pages of sponsors | `board` |
-| `joblist` | Keeps the jobs of all boards in the database | `board` |
-| `mail` | Downloads from Gmail and works out what each email means | `vacancy` |
-| `collect` | The work behind the buttons: check email, find jobs, make a backup | `inbox`, `applog`, `search`, `joblist`, `backup`, `health` |
-| `database` | Connects to Postgres and makes the tables | |
-| `health` | Remembers how each download went, and says when data is old | |
-| `backup` | Copies the database to a file, and puts it back | |
-| `inbox` | Keeps a copy of your email in the database | `mail` |
-| `applog` | Your applications: what you saw, applied to, and the result | `vacancy`, `mail` |
-| `login` | Lets only the owner in, with a Google sign-in, and connects Gmail | `mail` |
-| `gmailkey` | Keeps the key to Gmail in the database, encrypted | |
-| `app` | Everything you can do and see: commands change something and return it or its id, queries only read | `applog`, `search`, `joblist`, `health` |
-| `web` | The pages in the browser. It asks `app`, and never the database | `app` |
-| `fakeweb`, `testdb` | A small web and an empty database for tests | |
+Start at `cmd/job-finder/main.go`. A click goes from `web` to `app`, and from there to the rules and the database.
 
-GitHub checks every pull request: `scripts/check.sh`, golangci-lint with the rules in `.golangci.yml`,
-known security bugs with govulncheck, and passwords or keys with gitleaks. The rules also say
-which package may use which, and how long a function or file may get.
+| Package in `internal/` | What it does |
+| --- | --- |
+| `web` | The pages in the browser. It asks `app`, and never the database |
+| `app` | Everything you can do and see, as commands and queries |
+| `applog` | Your applications: the stages, which email belongs to which one, and which jobs to pick |
+| `vacancy` | What a job is, and which roles, companies and places fit |
+| `mail`, `inbox` | Downloads from Gmail, works out what each email means, and keeps a copy |
+| `search` | Downloads the register and finds the jobs pages of sponsors |
+| `board`, `joblist` | Reads the jobs on job sites and careers pages, and keeps them |
+| `collect`, `health` | The work behind the buttons, and how each download went |
+| `login`, `gmailkey` | Lets only the owner in, and keeps the key to Gmail, encrypted |
+| `database`, `backup` | Connects to Postgres, makes the tables, and copies them to a file |
+| `webpage` | Reads pages from the internet |
+| `fakeweb`, `testdb` | A small web and an empty database for tests |
 
-`scripts/check.sh` measures how much of the code the tests run, and fails when it is too little.
+When something surprises you:
 
-## The page
-
-You can filter and sort your applications, open a job, and change its status with a button. Every button
-saves straight away. "Find new jobs" downloads the jobs of all companies and adds the best new ones.
-
-The line at the top says how old your data is. It turns red when a download failed, when the data
-is too old, or when it found much less than the time before. `internal/health/health.go`
-has the limits, and the Data page shows more, such as
-websites that had jobs before and now have none, and emails that fit no application.
-
-Below a role is a link to its emails. `applog/emails.go` links each email to an application after
-every "Check email", by company and role, or by the conversation it is in.
-
-In `internal/`, `applog/stage.go` holds the rules (which stage comes after which, and what each one changes), `web/web.go`
-answers the browser, `web/list.go` filters and sorts, and `web/web.html` is the page. You can click while something else runs:
-`Update` in `applog/store.go` makes them wait for each other, so no change gets lost.
+| You see | Look in |
+| --- | --- |
+| A job that should not be there, or is missing | `vacancy/roles.go`, `vacancy/place.go`, `applog/pick.go` |
+| Two companies taken for one | `vacancy/names.go` |
+| An email at the wrong application | `applog/match.go`, `applog/emails.go` |
+| A strange proposal | `mail/mail.go`, `applog/track.go` |
+| A company without jobs | `search/search.go`, `board/page.go` |
 
 ## How it runs online
 
-`serve` is the app on Google Cloud Run, with the database on Neon. It asks for a Google sign-in and only lets one address in. It refuses to
-start when one of these settings is missing: `PUBLIC_URL`, `ALLOWED_EMAIL`, `GOOGLE_CLIENT_ID`,
-`GOOGLE_CLIENT_SECRET` and `SESSION_KEY`, a random text of 32 characters or more. A new `SESSION_KEY` signs
-every browser out. `internal/login` has the rules.
+The app runs on Google Cloud Run, with the database on Neon. After every merge, GitHub runs the checks, and
+when the app changed it runs `scripts/deploy.sh`: that brings the tables up to date, puts the new version
+online, and goes back to the old one when a page does not work.
 
-`DATABASE_URL` is the address of the database. When that is on another computer, it needs
-`sslmode=verify-full`, so that nobody in between can read along. `serve` does not change tables: run
-`migrate` first, as the owner of the database. `Dockerfile` puts all of it in a container.
-
-The key to Gmail is stored in the database, encrypted with `SESSION_KEY`, so after a new `SESSION_KEY` you
-connect Gmail again.
-
-### New versions
-
-GitHub only checks what changed: `scripts/changed.sh` decides that. After every merge it does so again, and builds and
-starts the app. Only when that works, and the app itself changed, it runs `scripts/deploy.sh`. That brings the tables up to date, puts the new version online and opens a page. When that
-page does not work, it goes back to the old version. Only the `main` branch can do this, and GitHub has no
-key to Google.
-
-To go back to an older version by hand:
+To go back by hand, until the next merge:
 
 ```
 gcloud run revisions list --service job-finder --region europe-west3
 gcloud run services update-traffic job-finder --region europe-west3 --to-revisions NAME=100
 ```
 
-The next merge sends visitors to the newest version again.
+`serve` needs these settings: `DATABASE_URL`, `PUBLIC_URL`, `ALLOWED_EMAIL`, `GOOGLE_CLIENT_ID`,
+`GOOGLE_CLIENT_SECRET` and `SESSION_KEY`, a random text of 32 characters or more. A new `SESSION_KEY` signs
+every browser out, and you connect Gmail again.
 
-## Search the whole register
+For another Google project: enable the Gmail API, set up the consent screen as External and publish it, and
+make an OAuth client of type "Web application" with `<PUBLIC_URL>/login/callback` as redirect URI.
 
-`register` stores the list of sponsors, and `search` looks for their jobs pages. Each search goes
-on where the last one stopped, technical company names first. The results are in
-the `companies` table, and the next "Find new jobs" reads them.
-
-Both work on the database in `DATABASE_URL`. For the real one:
+## Commands on the real database
 
 ```
 export DATABASE_URL="$(gcloud secrets versions access latest --secret database-owner-url)"
-go run ./cmd/job-finder register
-go run ./cmd/job-finder search -n 500
+go run ./cmd/job-finder register         # download the list of sponsors
+go run ./cmd/job-finder search -n 500    # look for jobs pages, and go on where the last search stopped
+go run ./cmd/job-finder restore <file>   # put a backup back, only into a database without applications
 unset DATABASE_URL
 ```
 
-For each company, `search.go` guesses the web address from the name, follows links such as
-"Vacatures" and "Careers", and looks for a job site it can read (`board.go` and `feeds.go`).
-Otherwise `page.go` reads the links on the company's own page.
-
-Know the limits:
-
-- The register has no web addresses. A company whose address does not look like its name is missed.
-- A guess can be another company with the same name. The page warns you, unless the website shows
-  the KvK number from the register.
-- Pages that need JavaScript to show their jobs look empty.
-- Jobs from a company's own page have no date, so they get a third of the list at most when
-  there are enough others.
-
-To check a company again, make its `checked_on` empty in the `companies` table and run `search`.
-
-## How a job gets on the list
-
-1. The `companies` table has the companies and their job boards.
-2. "Find new jobs" reads all boards at the same time (`internal/board`) and stores the jobs
-   (`internal/joblist`). A job closes when it is gone from its board. When a board cannot be
-   read, its jobs stay for a week.
-3. `vacancy/place.go` drops jobs outside the Netherlands and jobs that are not technical.
-4. `applog/pick.go` drops jobs that are in the log or whose level does not fit, and sorts the rest.
-
-`roles.go` decides the kind and level of a role from its title. `names.go` decides when two
-company names mean the same company. Most surprises on the list start in one of those two.
-
-## When the log and an email disagree
-
-Email is the best source of truth. Applications made on LinkedIn from the middle of November
-were all marked as applied on 29 December 2026, so that date in the log is the day of the click.
-For those rows, the app accepts results from 15 November on, and a confirmation email replaces the
-date with the real one. The rule is in `internal/applog/track.go`.
-
-The page proposes what your email says, with the email next to it, and you accept or reject it there. A rejected email never proposes a change again.
-
-A button you click on the page still wins over older emails.
-
-## Where your data is kept
-
-Your applications, the companies, their jobs and your email are in the database at Neon.
-`internal/database/migrations` has the tables. `data/` has
-old files with real applications, and Git ignores it.
-
-"Check email" stores your email in the database, and downloads each one only once.
-
-It takes the Primary and Updates tabs of Gmail, and any email with a word such as "application"
-in the subject, because some answers land in Promotions. `internal/inbox/sync.go` has the rule.
-
-## Backups
-
-"Make a backup" gives you a file with the whole database. The page turns red when the last one is too old.
-The file is not encrypted and contains your email, so do not share it, and keep it on more than one computer.
-
-To put one back into an empty database, set `DATABASE_URL` as above and run:
-
-```
-go run ./cmd/job-finder restore <file>
-```
-
-It refuses when the database still has applications.
-
-## Let it read your Gmail
-
-The app only asks for permission to read. To set this up for another Google project:
-
-1. In [Google Cloud](https://console.cloud.google.com/), make a project and enable the Gmail API.
-2. Set up the consent screen as External and publish it. In testing, Google ends the permission after 7 days.
-3. Create an OAuth client of type "Web application", with `<PUBLIC_URL>/login/callback` as redirect URI.
-
-In `internal/`, `mail/signin.go` renews the permission, `mail/gmail.go` downloads, `mail/mail.go` works out what an email means, and `applog/track.go`
-works out what that changes. When it is not clear which application
-an email is about, the data page lists it for you to check instead of guessing. `applog/match.go` decides that.
-
-Google limits how many emails an app can read each minute, so "Check email" pauses when there are many.
+A website is guessed from the name of the company, so some are missed and some are of another company with
+the same name. The page warns you, unless the website shows the KvK number. Pages that need JavaScript to
+show their jobs look empty.
