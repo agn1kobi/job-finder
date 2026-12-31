@@ -1,6 +1,6 @@
 # Only what the program needs, so that data/ can never end up in an image.
 *
-!cmd
+!main.go
 !internal
 !go.mod
 !go.sum

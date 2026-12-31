@@ -7,7 +7,7 @@ changed() {
 	if echo "$files" | grep -qE "$2"; then echo "$1=true"; else echo "$1=false"; fi
 }
 
-go='^(cmd|internal)/|^go\.(mod|sum)$'
+go='^main\.go$|^internal/|^go\.(mod|sum)$'
 changed code "$go|^(scripts/check\.sh|compose\.yaml|\.golangci\.yml)$"
 changed readers '^internal/(mail|board|vacancy|webpage)/|^go\.(mod|sum)$'
 changed container "$go|^(Dockerfile|\.dockerignore|scripts/check-online\.sh)$"
