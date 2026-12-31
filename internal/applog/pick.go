@@ -16,8 +16,8 @@ func PickJobs(jobs []vacancy.Job, log []Entry, limit int) []vacancy.Job {
 	}
 	slices.SortStableFunc(picked, func(a, b vacancy.Job) int {
 		return cmp.Or(
-			b.PostedOn.Compare(a.PostedOn),
 			cmp.Compare(vacancy.TypeOf(a.Role), vacancy.TypeOf(b.Role)),
+			b.PostedOn.Compare(a.PostedOn),
 		)
 	})
 	return picked[:min(limit, len(picked))]

@@ -19,6 +19,7 @@ type Job struct {
 	PostedOn  time.Time
 }
 
+// RoleType is in the order in which jobs are suggested.
 type RoleType int
 
 const (
@@ -26,6 +27,7 @@ const (
 	FrontendDevOps
 	Data
 	Embedded
+	NearSoftware
 	PLCScada
 	Other
 )
