@@ -19,7 +19,7 @@ function valueOf(row: Application, column: string): string | number | null {
     case 'days':
       return row.daysWaiting
     default:
-      return row.dateApplied
+      return row.appliedAt || row.dateApplied
   }
 }
 

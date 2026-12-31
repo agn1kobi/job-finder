@@ -22,6 +22,7 @@ type Application struct {
 	Stage       Stage
 	StageAt     string
 	DateApplied string
+	AppliedAt   string // the exact moment, when it is known
 	Note        string
 }
 

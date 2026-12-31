@@ -12,6 +12,7 @@ export function anApplication(part: Partial<Application> = {}): Application {
     stage: 'applied',
     nextStages: ['in progress', 'rejected', 'to apply'],
     dateApplied: '2026-12-02',
+    appliedAt: '',
     daysWaiting: 28,
     waitsLong: false,
     emails: 0,
