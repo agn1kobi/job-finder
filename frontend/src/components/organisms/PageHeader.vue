@@ -32,13 +32,18 @@ const { data: status, problem } = useRequest(getStatus)
   align-items: center;
   justify-content: space-between;
   gap: 0.8rem;
+  /* From edge to edge, while the text stays in line with the page. */
+  padding: 0.7rem max(1.25rem, calc((100vw - 1280px) / 2 + 1.25rem));
+  background: var(--band);
+  color: var(--on-band);
 }
 .status {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem 1.5rem;
-  margin: 0.8rem 0 0;
-  padding: 0;
+  margin: 0;
+  padding: 0.6rem max(1.25rem, calc((100vw - 1280px) / 2 + 1.25rem));
+  border-bottom: 1px solid var(--line);
   list-style: none;
   color: var(--muted);
   font-size: 0.85rem;

@@ -22,6 +22,6 @@ p {
   margin: 0.8rem 0 0.4rem;
 }
 time {
-  font: 0.85rem var(--mono);
+  font-weight: 600;
 }
 </style>

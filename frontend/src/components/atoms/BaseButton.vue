@@ -4,11 +4,11 @@
 
 <style scoped>
 button {
-  padding: 0.2rem 0.6rem;
+  padding: 0.25rem 0.7rem;
   border: 1px solid var(--line);
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--panel);
-  color: inherit;
+  color: var(--ink);
   font: inherit;
   font-size: 0.85rem;
   white-space: nowrap;

@@ -59,7 +59,7 @@ small {
   overflow-wrap: anywhere;
 }
 .number {
-  font: 0.85rem/1.7 var(--mono);
+  font-weight: 600;
   white-space: nowrap;
 }
 .late {
