@@ -6,7 +6,6 @@ linters:
   enable:
     - bodyclose # web answers that are never closed
     - errorlint # errors compared with == instead of errors.Is
-    - forcetypeassert # x.(T) that can panic
     - gocognit # functions that are too hard to follow
     - gosec # weak cryptography, SQL made from text, servers without a timeout
     - nilerr # an error that is found and then not returned
@@ -28,6 +27,7 @@ linters:
       require-explanation: true
       require-specific: true
     errcheck:
+      check-type-assertions: true # x.(T) that can panic
       exclude-functions:
         # A csv.Writer remembers its first error, and we check Error at the end.
         - (*encoding/csv.Writer).Write
