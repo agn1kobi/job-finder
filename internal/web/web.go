@@ -17,7 +17,6 @@ import (
 
 	"github.com/agn1kobi/job-finder/internal/app"
 	"github.com/agn1kobi/job-finder/internal/applog"
-	"github.com/agn1kobi/job-finder/internal/codehealth"
 )
 
 var (
@@ -28,17 +27,15 @@ var (
 )
 
 type Server struct {
-	app       *app.App
-	gmail     Gmail
-	code      codehealth.Code
-	measuring chan struct{}
+	app   *app.App
+	gmail Gmail
 
 	lock    sync.Mutex
 	message string
 }
 
 func New(app *app.App) *Server {
-	return &Server{app: app, code: codehealth.Code{Dir: "."}, measuring: make(chan struct{}, 1)}
+	return &Server{app: app}
 }
 
 func (web *Server) Serve(port int) error {
@@ -60,8 +57,6 @@ func (web *Server) Handler() http.Handler {
 func (web *Server) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", web.page(listHTML, web.list))
-	mux.HandleFunc("GET /health", web.showHealth)
-	mux.HandleFunc("POST /health/mistakes", web.makeMistakes)
 	mux.HandleFunc("GET /data", web.page(dataHTML, func(r *http.Request) (any, error) { return web.app.Data(r.Context()) }))
 	mux.HandleFunc("GET /application", web.page(historyHTML, web.history))
 	mux.HandleFunc("GET "+proposalsPath, web.page(proposalsHTML, web.proposals))

@@ -24,7 +24,7 @@ docker compose up --detach --wait --quiet-pull # some tests need the database
 go test -race -coverpkg=./... -coverprofile=coverage.out ./...
 
 # How much of the code the tests run. Low means that something is untested.
-# High does not mean that the tests are good: http://localhost:8080/health can show that.
+# High does not mean that the tests are good.
 least=65
 covered=$(go tool cover -func=coverage.out | awk '/^total:/ { print int($3) }')
 echo "coverage: $covered%, at least $least%"
