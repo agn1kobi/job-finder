@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/agn1kobi/job-finder/internal/mail"
-	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
 // Apply writes the updates into the log, oldest first, so that the newest
@@ -19,12 +18,12 @@ func (log *Log) Apply(updates []mail.Update) (changes []string, unclear []mail.U
 
 	for _, update := range updates {
 		date := update.Email.Date.Format(time.DateOnly)
-		row := log.find(update)
+		row, unsure := log.find(update)
+		if unsure {
+			unclear = append(unclear, update)
+			continue
+		}
 		if row == nil {
-			if update.Company == "" || update.Role == "" {
-				unclear = append(unclear, update)
-				continue
-			}
 			row = Row{"company": update.Company, "role": update.Role, "status": "applied", "note": "from Gmail"}
 			if update.Result == mail.Waiting {
 				row["date_applied"] = date
@@ -54,26 +53,6 @@ func orNew(result string) string {
 		return "new"
 	}
 	return result
-}
-
-// find returns the application an update is about, or nil. Without a role in
-// the email, it must be the only application at that company.
-func (log *Log) find(update mail.Update) Row {
-	var atCompany []Row
-	for _, row := range log.Rows {
-		isRole := row["role"] != "" && row["role"] != "(company)" && row["status"] != "skip"
-		if !isRole || !vacancy.SameCompany(row["company"], update.Company) {
-			continue
-		}
-		if update.Role != "" && vacancy.SameRole(row["role"], update.Role) {
-			return row
-		}
-		atCompany = append(atCompany, row)
-	}
-	if update.Role == "" && len(atCompany) == 1 {
-		return atCompany[0]
-	}
-	return nil
 }
 
 // Applications made on LinkedIn from the middle of November were all marked as
