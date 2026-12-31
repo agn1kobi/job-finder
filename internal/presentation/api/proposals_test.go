@@ -31,7 +31,7 @@ func apiWithProposals(t *testing.T) *testAPI {
 
 func proposalsOf(t *testing.T, api *testAPI) []proposal {
 	t.Helper()
-	return decode[proposalList](t, api.ask(http.MethodGet, "/api/proposals", "")).Proposals
+	return decode[emailNews](t, api.ask(http.MethodGet, "/api/proposals", "")).Proposals
 }
 
 func stagesOf(t *testing.T, api *testAPI) string {
@@ -44,7 +44,7 @@ func stagesOf(t *testing.T, api *testAPI) string {
 }
 
 func TestNoProposals(t *testing.T) {
-	if got := newAPI(t).ask(http.MethodGet, "/api/proposals", "").Body.String(); got != `{"proposals":[]}` {
+	if got := newAPI(t).ask(http.MethodGet, "/api/proposals", "").Body.String(); got != `{"proposals":[],"unmatched":[]}` {
 		t.Errorf("got %s", got)
 	}
 }
@@ -103,6 +103,15 @@ func TestADecisionAboutEmails(t *testing.T) {
 func TestAcceptAnswersWithTheChangedApplication(t *testing.T) {
 	got := decode[applicationJSON](t, apiWithProposals(t).ask(http.MethodPost, "/api/proposals/accept", `{"emails":["new"]}`))
 	if got.Stage != "applied" || got.Role != "Software Tester" || got.Emails != 1 {
+		t.Errorf("got %+v", got)
+	}
+}
+
+func TestAnEmailThatFitsNoApplicationIsUnmatched(t *testing.T) {
+	api := apiWithProposals(t)
+	api.exec(t, "UPDATE email_links SET company = '', role = '' WHERE email_id = 'new'")
+	got := decode[emailNews](t, api.ask(http.MethodGet, "/api/proposals", "")).Unmatched
+	if len(got) != 1 || got[0].ID != "new" {
 		t.Errorf("got %+v", got)
 	}
 }

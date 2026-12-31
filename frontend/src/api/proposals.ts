@@ -1,7 +1,7 @@
 import type { Application, Email, Stage } from '@/api/applications'
 import { get, post } from '@/api/client'
 
-export interface State {
+interface State {
   role: string
   stage: Stage
   dateApplied: string
@@ -20,7 +20,12 @@ export interface Proposal {
   emails: ProposalEmail[]
 }
 
-export const getProposals = async () => (await get<{ proposals: Proposal[] }>('/proposals')).proposals
+export interface EmailNews {
+  proposals: Proposal[]
+  unmatched: Email[]
+}
+
+export const getEmailNews = () => get<EmailNews>('/proposals')
 
 const seenIn = (proposal: Proposal) => ({ emails: proposal.emails.map((email) => email.id) })
 

@@ -3,7 +3,6 @@ import { getData } from '@/api/data'
 import { useRequest } from '@/api/useRequest'
 import DataTable from '@/components/atoms/DataTable.vue'
 import OutsideLink from '@/components/atoms/OutsideLink.vue'
-import EmailLine from '@/components/molecules/EmailLine.vue'
 import ProblemMessage from '@/components/molecules/ProblemMessage.vue'
 
 const { data, problem } = useRequest(getData)
@@ -47,16 +46,6 @@ const { data, problem } = useRequest(getData)
       </tr>
     </DataTable>
     <p v-else>Nothing yet.</p>
-
-    <h2>Which emails could not be matched? ({{ data.unmatchedEmails.length }})</h2>
-    <p>
-      These say something about an application, but not clearly which one. Read them, and change the
-      application yourself when needed.
-    </p>
-    <details v-if="data.unmatchedEmails.length">
-      <summary>Show them</summary>
-      <EmailLine v-for="email in data.unmatchedEmails" :key="email.id" :email="email" />
-    </details>
   </template>
 </template>
 
