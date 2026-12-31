@@ -21,6 +21,7 @@ the pinned "Plan" issue.
 
 ## Domain
 
-- A rule lives on the thing it is about, so a change goes through a method such as `Mark`, and not by setting fields.
+- A rule lives on the thing it is about, so a change goes through a method such as `MoveTo`, and not by setting fields.
 - One change is one transaction. What must change together is saved together.
 - Names in the code are the words you see on the page.
+- Companies, jobs and applications have a UUID (version 7) as their id, made by Postgres.
