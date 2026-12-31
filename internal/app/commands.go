@@ -80,6 +80,10 @@ func (a *App) MoveTo(ctx context.Context, id string, stage applog.Stage) (change
 	return changed, err
 }
 
+func (a *App) JoinCompany(ctx context.Context, id, into string) error {
+	return a.companies.Join(ctx, id, into)
+}
+
 func (a *App) AcceptEmails(ctx context.Context, ids []string) (*applog.Application, error) {
 	return a.log.Accept(ctx, ids)
 }

@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
@@ -44,5 +45,32 @@ func TestACompanyHasTheAddressOfItsJobsPage(t *testing.T) {
 func TestAnUnknownCompany(t *testing.T) {
 	if got := newAPI(t).ask(http.MethodGet, "/api/companies/"+testdb.ID(9), "").Code; got != http.StatusNotFound {
 		t.Errorf("got %d", got)
+	}
+}
+
+func join(t *testing.T, api *testAPI, into string) *httptest.ResponseRecorder {
+	t.Helper()
+	api.exec(t, "INSERT INTO companies (id, name, kvk, on_register) VALUES ($1, 'Example Holding', '', false)", testdb.ID(2))
+	return api.ask(http.MethodPost, "/api/companies/"+testdb.ID(2)+"/join", `{"into":"`+into+`"}`)
+}
+
+func TestJoinShowsTheCompanyThatIsLeft(t *testing.T) {
+	if got := decode[companyPage](t, join(t, apiWithCompany(t), testdb.ID(1))); got.ID != testdb.ID(1) {
+		t.Errorf("got %+v", got)
+	}
+}
+
+func TestJoinWithAnUnknownCompanyIsRefused(t *testing.T) {
+	if got := join(t, apiWithCompany(t), testdb.ID(9)).Code; got != http.StatusConflict {
+		t.Errorf("got %d", got)
+	}
+}
+
+func TestACompanyOutsideTheRegisterHasSimilarOnes(t *testing.T) {
+	api := newAPI(t, &applog.Application{Company: "Example", Stage: applog.Applied})
+	api.exec(t, "INSERT INTO companies (name, kvk) VALUES ('Example Nederland B.V.', '1')")
+	got := decode[companyPage](t, api.ask(http.MethodGet, "/api/companies/"+api.stored(t)[0].CompanyID, ""))
+	if len(got.Similar) != 1 || got.Similar[0].Name != "Example Nederland B.V." {
+		t.Errorf("got %+v", got.Similar)
 	}
 }

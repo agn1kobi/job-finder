@@ -7,5 +7,5 @@ defineProps<{ id: string }>()
 
 <template>
   <PageTitle>One company</PageTitle>
-  <CompanyOverview :id="id" />
+  <CompanyOverview :id="id" :key="id" />
 </template>

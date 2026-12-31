@@ -12,6 +12,7 @@ export function aCompany(part: Partial<Company> = {}): Company {
     jobsPage: null,
     jobs: [],
     applications: [],
+    similar: [],
     ...part,
   }
 }

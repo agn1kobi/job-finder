@@ -1,5 +1,5 @@
 import type { Application } from '@/api/applications'
-import { get } from '@/api/client'
+import { get, post } from '@/api/client'
 
 export interface JobsPage {
   address: string
@@ -20,6 +20,9 @@ export interface Company {
   jobsPage: JobsPage | null
   jobs: { id: string; role: string; link: string; location: string; postedOn: string }[]
   applications: Application[]
+  similar: { id: string; name: string; kvk: string }[]
 }
 
 export const getCompany = (id: string) => get<Company>(`/companies/${id}`)
+
+export const join = (id: string, into: string) => post<Company>(`/companies/${id}/join`, { into })

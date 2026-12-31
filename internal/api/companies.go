@@ -34,17 +34,28 @@ type companyPage struct {
 	JobsPage       *jobsPage     `json:"jobsPage"`
 	Jobs           []openJob     `json:"jobs"`
 	Applications   []application `json:"applications"`
+	Similar        []sponsor     `json:"similar"`
+}
+
+type sponsor struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	KvK  string `json:"kvk"`
 }
 
 func (api *API) company(r *http.Request) (companyPage, error) {
-	found, err := api.app.Company(r.Context(), r.PathValue("id"))
+	return api.showCompany(r, r.PathValue("id"))
+}
+
+func (api *API) showCompany(r *http.Request, id string) (companyPage, error) {
+	found, err := api.app.Company(r.Context(), id)
 	if err != nil {
 		return companyPage{}, err
 	}
 	shown := companyPage{
 		ID: found.Sponsor.ID, Name: found.Sponsor.Name, KvK: found.Sponsor.KvK, OnRegister: found.OnRegister,
 		Website: found.Website, WebsiteIsGuess: found.WebsiteIsGuess(), Note: found.Note, JobsPage: toJobsPage(found),
-		Jobs: []openJob{}, Applications: []application{},
+		Jobs: []openJob{}, Applications: []application{}, Similar: []sponsor{},
 	}
 	for _, job := range found.Jobs {
 		posted := ""
@@ -56,7 +67,25 @@ func (api *API) company(r *http.Request) (companyPage, error) {
 	for _, item := range found.Applications {
 		shown.Applications = append(shown.Applications, toApplication(item))
 	}
+	for _, similar := range found.Similar {
+		shown.Similar = append(shown.Similar, sponsor(similar))
+	}
 	return shown, nil
+}
+
+type joinRequest struct {
+	Into string `json:"into"`
+}
+
+func (api *API) joinCompany(r *http.Request) (companyPage, error) {
+	request, err := read[joinRequest](r)
+	if err != nil {
+		return companyPage{}, err
+	}
+	if err := api.app.JoinCompany(r.Context(), r.PathValue("id"), request.Into); err != nil {
+		return companyPage{}, err
+	}
+	return api.showCompany(r, request.Into)
 }
 
 func toJobsPage(found app.Company) *jobsPage {
