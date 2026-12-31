@@ -18,6 +18,32 @@ jobs:
         with:
           go-version-file: go.mod
       - run: ./check.sh
+      - name: spaces at the end of a line
+        run: git diff --check "$(git hash-object -t tree /dev/null)" HEAD
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS: 8.30.1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # a secret that was removed later is still in the history
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: known security bugs in Go and in the code we use
+        run: go tool govulncheck ./...
+      - name: passwords and keys in the code or its history
+        run: |
+          file="gitleaks_${GITLEAKS}_linux_x64.tar.gz"
+          address="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS}"
+          cd "$RUNNER_TEMP"
+          curl -sSfLO "$address/$file"
+          curl -sSfL "$address/gitleaks_${GITLEAKS}_checksums.txt" | grep " $file\$" | sha256sum --check
+          tar -xzf "$file" gitleaks
+          ./gitleaks git --redact --no-banner "$GITHUB_WORKSPACE"
 
   lint:
     runs-on: ubuntu-latest

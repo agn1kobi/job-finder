@@ -32,7 +32,7 @@ const (
 	flagsPath    = "data/flags.csv"
 
 	credentialsPath = "data/credentials.json"
-	tokenPath       = "data/token.json"
+	tokenPath       = "data/token.json" //nolint:gosec // a path, not the token
 )
 
 func main() {

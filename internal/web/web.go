@@ -63,7 +63,8 @@ func Serve(client *http.Client, files Files, boards []board.Board, port int) err
 		return err
 	}
 	fmt.Printf("Open http://%s in your browser. Press Ctrl+C to stop.\n", listener.Addr())
-	return http.Serve(listener, web.Handler())
+	server := &http.Server{Handler: web.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	return server.Serve(listener)
 }
 
 // Handler connects each address to its function.
@@ -357,5 +358,5 @@ func (web *Server) finish(w http.ResponseWriter, r *http.Request, message string
 	if _, query, found := strings.Cut(r.FormValue("back"), "?"); found {
 		back = "/?" + query // only our own page, never another website
 	}
-	http.Redirect(w, r, back, http.StatusSeeOther)
+	http.Redirect(w, r, back, http.StatusSeeOther) //nolint:gosec // back always starts with "/" or "/?"
 }
