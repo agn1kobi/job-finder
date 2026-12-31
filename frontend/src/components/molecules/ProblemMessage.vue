@@ -17,5 +17,6 @@ defineProps<{ problem: Problem }>()
   padding: 0.6rem 1rem;
   border-left: 4px solid var(--bad);
   background: var(--panel);
+  color: var(--ink);
 }
 </style>
