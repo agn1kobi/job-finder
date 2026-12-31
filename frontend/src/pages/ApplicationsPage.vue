@@ -1,10 +1,9 @@
 <script setup lang="ts">
+import PageTitle from '@/components/atoms/PageTitle.vue'
 import ApplicationList from '@/components/organisms/ApplicationList.vue'
-import MainTemplate from '@/components/templates/MainTemplate.vue'
 </script>
 
 <template>
-  <MainTemplate title="My applications">
-    <ApplicationList />
-  </MainTemplate>
+  <PageTitle>My applications</PageTitle>
+  <ApplicationList />
 </template>

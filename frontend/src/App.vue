@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import MainTemplate from '@/components/templates/MainTemplate.vue'
+</script>
+
 <template>
-  <RouterView />
+  <MainTemplate><RouterView /></MainTemplate>
 </template>

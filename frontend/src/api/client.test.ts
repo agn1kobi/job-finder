@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { get, put } from '@/api/client'
+import { get, post, put } from '@/api/client'
 
 function serverAnswers(body: string, status = 200) {
   vi.stubGlobal(
@@ -32,12 +32,15 @@ describe('get', () => {
   })
 })
 
-describe('put', () => {
+describe.each([
+  ['PUT', put],
+  ['POST', post],
+])('%s', (method, send) => {
   it('sends JSON', async () => {
     serverAnswers('{}')
-    await put('/applications/1/stage', { stage: 'applied' })
+    await send('/applications/1/stage', { stage: 'applied' })
     expect(fetch).toHaveBeenCalledWith('/api/applications/1/stage', {
-      method: 'PUT',
+      method,
       body: '{"stage":"applied"}',
     })
   })

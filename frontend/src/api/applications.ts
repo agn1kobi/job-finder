@@ -21,4 +21,19 @@ export interface Application {
 export const getApplications = async () =>
   (await get<{ applications: Application[] }>('/applications')).applications
 
+export interface Email {
+  id: string
+  sentAt: string
+  from: string
+  subject: string
+  result: string
+}
+
+export interface History {
+  application: Application
+  emails: Email[]
+}
+
+export const getHistory = (id: string) => get<History>(`/applications/${id}`)
+
 export const moveTo = (id: string, stage: Stage) => put<Application>(`/applications/${id}/stage`, { stage })

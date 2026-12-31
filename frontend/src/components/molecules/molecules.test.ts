@@ -1,10 +1,14 @@
-import { mount } from '@vue/test-utils'
+import { mount, RouterLinkStub } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import { anApplication } from '@/applications/builder'
 import ApplicationRow from '@/components/molecules/ApplicationRow.vue'
+import EmailLine from '@/components/molecules/EmailLine.vue'
+import MainMenu from '@/components/molecules/MainMenu.vue'
+import ProposalCard from '@/components/molecules/ProposalCard.vue'
 import SortHeader from '@/components/molecules/SortHeader.vue'
 import TabList from '@/components/molecules/TabList.vue'
+import { anEmail, aProposal } from '@/proposals/builder'
 
 describe('SortHeader', () => {
   it.each([
@@ -38,7 +42,10 @@ describe('TabList', () => {
 
 describe('ApplicationRow', () => {
   const show = (part = {}, saving = false) =>
-    mount(ApplicationRow, { props: { row: anApplication(part), saving } })
+    mount(ApplicationRow, {
+      props: { row: anApplication(part), saving },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
 
   it('has a button for each stage that fits', () => {
     const buttons = show().findAll('button')
@@ -76,5 +83,76 @@ describe('ApplicationRow', () => {
 
   it('marks a long wait', () => {
     expect(show({ waitsLong: true }).find('.late').exists()).toBe(true)
+  })
+})
+
+describe('MainMenu', () => {
+  const show = (proposals: number) =>
+    mount(MainMenu, { props: { proposals }, global: { stubs: { RouterLink: RouterLinkStub } } })
+
+  it('counts the proposals', () => {
+    expect(show(2).get('strong').text()).toBe('2')
+  })
+
+  it('has no number without proposals', () => {
+    expect(show(0).find('strong').exists()).toBe(false)
+  })
+})
+
+describe('EmailLine', () => {
+  it('links to the email', () => {
+    const line = mount(EmailLine, { props: { email: anEmail({ id: 'abc' }) } })
+    expect(line.get('a').attributes('href')).toBe('https://mail.google.com/mail/#all/abc')
+  })
+
+  it('has something to click without a subject', () => {
+    expect(
+      mount(EmailLine, { props: { email: anEmail({ subject: '' }) } })
+        .get('a')
+        .text(),
+    ).toBe('(no subject)')
+  })
+})
+
+describe('ProposalCard', () => {
+  const show = (part = {}, saving = false) =>
+    mount(ProposalCard, { props: { proposal: aProposal(part), saving } })
+
+  it('shows the old and the new stage', () => {
+    expect(
+      show()
+        .findAll('.stage')
+        .map((stage) => stage.text()),
+    ).toEqual(['applied', 'rejected'])
+  })
+
+  it('shows a new date', () => {
+    const card = show({ after: { stage: 'applied', dateApplied: '2026-12-03' } })
+    expect(card.text()).toContain('Applied on: 2026-12-01 → 2026-12-03')
+  })
+
+  it('says that an application is new', () => {
+    expect(show({ before: null }).text()).toContain('not in your list yet')
+  })
+
+  it('shows HTML in an email as text', () => {
+    expect(
+      show({ emails: [anEmail({ text: '<b>Hi</b>' })] })
+        .get('.text')
+        .text(),
+    ).toBe('<b>Hi</b>')
+  })
+
+  it.each([
+    [0, 'accept'],
+    [1, 'reject'],
+  ])('button %i asks to %s', async (i, want) => {
+    const card = show()
+    await card.findAll('button')[i]?.trigger('click')
+    expect(card.emitted()).toHaveProperty(want)
+  })
+
+  it('cannot be clicked while something is being saved', () => {
+    expect(show({}, true).findAll('button:disabled')).toHaveLength(2)
   })
 })

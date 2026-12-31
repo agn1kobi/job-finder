@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { columns, groups, isIn, sorted } from '@/applications/list'
 import { useApplications } from '@/applications/useApplications'
 import BaseButton from '@/components/atoms/BaseButton.vue'
+import MessageText from '@/components/atoms/MessageText.vue'
 import ApplicationRow from '@/components/molecules/ApplicationRow.vue'
 import ProblemMessage from '@/components/molecules/ProblemMessage.vue'
 import SortHeader from '@/components/molecules/SortHeader.vue'
@@ -32,7 +33,7 @@ function look(part: { show?: string; sort?: string }) {
 
 <template>
   <ProblemMessage v-if="problem" :problem="problem" />
-  <p class="message" role="status">{{ message }}</p>
+  <MessageText v-if="message">{{ message }}</MessageText>
   <template v-if="rows">
     <TabList :tabs="tabs" :current="group" @choose="look({ show: $event })" />
     <div class="scroll">
@@ -68,15 +69,6 @@ function look(part: { show?: string; sort?: string }) {
 </template>
 
 <style scoped>
-.message:empty {
-  display: none;
-}
-.message {
-  margin: 0 0 1rem;
-  padding: 0.6rem 1rem;
-  border-left: 4px solid var(--accent);
-  background: var(--panel);
-}
 .scroll {
   overflow-x: auto;
   margin-bottom: 1rem;
