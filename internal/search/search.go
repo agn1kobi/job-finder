@@ -138,7 +138,7 @@ func siteNames(company string) []string {
 var forSale = regexp.MustCompile(`(?i)domain (name )?(is |may be )?for sale|buy this domain|domein(naam)? (is )?te koop|parked (free|domain)`)
 
 func isSiteOf(page *webpage.Page, sponsor vacancy.Sponsor) bool {
-	if forSale.MatchString(page.HTML) {
+	if isOfSomebodyElse(page.URL, sponsor) || forSale.MatchString(page.HTML) {
 		return false
 	}
 	text := strings.ReplaceAll(vacancy.Words(page.Doc.Text()), " ", "")
@@ -152,7 +152,7 @@ var careersLink = regexp.MustCompile(`(?i)career|carri[eè]re|vacatur|vacanc|\bj
 func careersPages(client *http.Client, home *webpage.Page, sponsor vacancy.Sponsor) []*webpage.Page {
 	var pages []*webpage.Page
 	seen := map[string]bool{home.URL.String(): true}
-	queue := careersLinks(home, seen)
+	queue := careersLinks(home, sponsor, seen)
 	if len(queue) == 0 {
 		for _, name := range siteNames(sponsor.Name) {
 			queue = append(queue, "https://werkenbij"+name+".nl", "https://www.werkenbij"+name+".nl")
@@ -161,21 +161,22 @@ func careersPages(client *http.Client, home *webpage.Page, sponsor vacancy.Spons
 	for tried := 0; len(queue) > 0 && tried < maxPages; tried++ {
 		address := queue[0]
 		queue = queue[1:]
-		if page, err := webpage.Read(client, address); err == nil {
+		// A link can lead to another site after all.
+		if page, err := webpage.Read(client, address); err == nil && !isOfSomebodyElse(page.URL, sponsor) {
 			pages = append(pages, page)
-			queue = append(queue, careersLinks(page, seen)...)
+			queue = append(queue, careersLinks(page, sponsor, seen)...)
 		}
 	}
 	return pages
 }
 
-func careersLinks(page *webpage.Page, seen map[string]bool) []string {
+func careersLinks(page *webpage.Page, sponsor vacancy.Sponsor, seen map[string]bool) []string {
 	var found []string
 	for _, link := range page.Links() {
 		address := link.URL.String()
 		isCareers := careersLink.MatchString(link.URL.Path) || careersLink.MatchString(link.URL.Hostname()) ||
 			len(link.Text) < 40 && careersLink.MatchString(link.Text)
-		if isCareers && !seen[address] {
+		if isCareers && !seen[address] && !isOfSomebodyElse(link.URL, sponsor) {
 			seen[address] = true
 			found = append(found, address)
 		}
@@ -197,7 +198,7 @@ var boardLinks = []struct {
 	{"teamtailor", regexp.MustCompile(`([\w-]+\.teamtailor\.com)`)},
 }
 
-var notSlug = regexp.MustCompile(`(?i)^(www|api|app|embed|static|assets|cdn|careers|jobs|support|help|docs)(\.|$)`)
+var notSlug = regexp.MustCompile(`(?i)^(www|api|app|embed|static|assets|cdn|careers?|jobs|support|help|docs)(\.|$)`)
 
 func boardsOn(page *webpage.Page, sponsor vacancy.Sponsor) []board.Board {
 	var boards []board.Board
