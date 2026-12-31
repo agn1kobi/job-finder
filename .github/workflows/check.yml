@@ -1,15 +1,14 @@
-name: Check and deploy
+name: Check
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call: # deploy.yml runs the same checks after a merge
 
 permissions:
   contents: read
 
 concurrency: # a new push to a pull request stops the checks of the push before it
-  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  group: check-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -83,7 +82,7 @@ jobs:
             --env GOOGLE_CLIENT_ID=made-up --env GOOGLE_CLIENT_SECRET=made-up \
             --env SESSION_KEY=made-up-made-up-made-up-made-up-made-up \
             --env "DATABASE_URL=postgres://nobody@database.example/none?sslmode=verify-full" job-finder
-          ./smoke.sh http://localhost:8080 || { docker logs app; exit 1; }
+          ./check-online.sh http://localhost:8080 || { docker logs app; exit 1; }
 
   lint:
     name: No likely bugs, no overly long or complex functions
@@ -98,26 +97,3 @@ jobs:
         uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: v2.16.0
-
-  deploy:
-    name: Put the new version online
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, random-input, security, container, lint]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    concurrency: # one at a time, and never stop halfway
-      group: deploy
-      cancel-in-progress: false
-    permissions:
-      contents: read
-      id-token: write # to sign in to Google without a stored key
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Sign in to Google
-        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
-        with:
-          workload_identity_provider: projects/647478851672/locations/global/workloadIdentityPools/github/providers/job-finder
-          service_account: job-finder-deploy@job-finder-519412.iam.gserviceaccount.com
-      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
-      - name: Run deploy.sh
-        run: ./deploy.sh
