@@ -1,17 +1,10 @@
 <script setup lang="ts">
-import DataStatus from '@/components/organisms/DataStatus.vue'
-
-defineProps<{ title: string }>()
+import PageHeader from '@/components/organisms/PageHeader.vue'
 </script>
 
 <template>
-  <header>
-    <h1>{{ title }}</h1>
-    <DataStatus />
-  </header>
-  <main>
-    <slot />
-  </main>
+  <header><PageHeader /></header>
+  <main><slot /></main>
 </template>
 
 <style scoped>
@@ -23,11 +16,5 @@ main {
 }
 header {
   border-bottom: 1px solid var(--line);
-}
-h1 {
-  margin: 0 0 0.5rem;
-  font: 600 1.05rem/1.2 var(--mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 </style>

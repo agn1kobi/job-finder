@@ -1,5 +1,6 @@
-import { ref, shallowRef, type Ref, type ShallowRef } from 'vue'
+import { ref, shallowRef, watch, type Ref, type ShallowRef } from 'vue'
 
+import { changes } from '@/api/changes'
 import { ApiError } from '@/api/client'
 
 export interface Problem {
@@ -27,6 +28,7 @@ export function useRequest<T>(ask: () => Promise<T>): Request<T> {
   }
 
   void load()
+  watch(changes, load)
   return { data, problem, load }
 }
 

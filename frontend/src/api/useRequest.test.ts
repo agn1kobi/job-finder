@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 
+import { changed } from '@/api/changes'
 import { ApiError } from '@/api/client'
 import { useRequest } from '@/api/useRequest'
 
@@ -23,6 +24,15 @@ describe('useRequest', () => {
     const { problem } = useRequest(() => Promise.reject(error))
     await flushPromises()
     expect(problem.value).toEqual(want)
+  })
+
+  it('loads again after something changed', async () => {
+    const ask = vi.fn().mockResolvedValueOnce('old').mockResolvedValueOnce('new')
+    const { data } = useRequest(ask)
+    await flushPromises()
+    changed()
+    await flushPromises()
+    expect(data.value).toBe('new')
   })
 
   it('keeps the old data when loading again fails', async () => {

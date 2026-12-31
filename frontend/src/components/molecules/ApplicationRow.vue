@@ -24,8 +24,8 @@ defineEmits<{ move: [stage: Stage] }>()
         <small v-if="row.note">{{ row.note }}</small>
       </template>
       <small v-if="row.emails">
-        <a :href="`/application?id=${row.id}`"
-          >{{ row.emails }} {{ row.emails === 1 ? 'email' : 'emails' }}</a
+        <RouterLink :to="`/applications/${row.id}`"
+          >{{ row.emails }} {{ row.emails === 1 ? 'email' : 'emails' }}</RouterLink
         >
       </small>
     </td>
