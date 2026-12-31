@@ -3,10 +3,8 @@ package web
 import (
 	"context"
 	_ "embed"
-	"fmt"
 	"html/template"
 	"net/http"
-	"os"
 )
 
 //go:embed health.html
@@ -68,17 +66,17 @@ func (web *Server) stream(w http.ResponseWriter, r *http.Request, sections []sec
 	}
 	results := measureAll(r.Context(), sections)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	sendPart(w, "top", nil)
+	sendNow(w, healthTemplate, "top", nil)
 	for i, s := range sections {
-		sendPart(w, "wait", s)
+		sendNow(w, healthTemplate, "wait", s)
 		result := <-results[i]
 		if result.Err != nil {
-			sendPart(w, "failed", result)
+			sendNow(w, healthTemplate, "failed", result)
 		} else {
-			sendPart(w, s.template, result)
+			sendNow(w, healthTemplate, s.template, result)
 		}
 	}
-	sendPart(w, "bottom", nil)
+	sendNow(w, healthTemplate, "bottom", nil)
 }
 
 func measureAll(ctx context.Context, sections []section) []chan measured {
@@ -91,13 +89,4 @@ func measureAll(ctx context.Context, sections []section) []chan measured {
 		}()
 	}
 	return results
-}
-
-func sendPart(w http.ResponseWriter, name string, data any) {
-	if err := healthTemplate.ExecuteTemplate(w, name, data); err != nil {
-		fmt.Fprintln(os.Stderr, "health page:", err)
-	}
-	if flusher, ok := w.(http.Flusher); ok {
-		flusher.Flush()
-	}
 }

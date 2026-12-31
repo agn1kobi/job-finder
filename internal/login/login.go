@@ -23,7 +23,7 @@ import (
 var privacyHTML string
 
 const (
-	ConnectPath  = "/gmail/connect"
+	connectPath  = "/gmail/connect"
 	callbackPath = "/login/callback"
 	whoAmI       = "https://openidconnect.googleapis.com/v1/userinfo"
 
@@ -70,7 +70,7 @@ func (g *Guard) Protect(next http.Handler) http.Handler {
 	mux.HandleFunc("GET "+callbackPath, g.finish)
 	mux.HandleFunc("POST /logout", g.logout)
 	mux.HandleFunc("GET /privacy", showPrivacy)
-	mux.Handle("GET "+ConnectPath, g.onlyOwner(http.HandlerFunc(g.connectGmail)))
+	mux.Handle("GET "+connectPath, g.onlyOwner(http.HandlerFunc(g.connectGmail)))
 	mux.Handle("/", g.onlyOwner(next))
 	return mux
 }

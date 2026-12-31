@@ -1,6 +1,8 @@
 package mail
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -80,12 +82,12 @@ func TestARealRefusalIsNotRepeated(t *testing.T) {
 }
 
 func fetchAll(client *http.Client, address string) ([]Email, error) {
-	ids, err := ListIDs(client, address, "anything")
+	ids, err := ListIDs(context.Background(), client, address, "anything")
 	if err != nil {
 		return nil, err
 	}
 	var emails []Email
-	err = FetchMessages(client, address, ids, func(messages []Message) error {
+	err = FetchMessages(context.Background(), client, address, ids, func(messages []Message) error {
 		for _, message := range messages {
 			emails = append(emails, message.Email)
 		}
@@ -108,4 +110,19 @@ func TestADeletedEmailIsSkipped(t *testing.T) {
 	if emails, err := fetchAll(client, "https://gmail.example"); err != nil || len(emails) != 1 {
 		t.Errorf("got %d emails and %v, want 1", len(emails), err)
 	}
+}
+
+func TestFetchKeepsWhatItReadWhenTimeIsUp(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, stop := context.WithTimeout(context.Background(), 90*time.Second)
+		defer stop()
+		refused, saved := 0, 0
+		err := FetchMessages(ctx, limitedGmail(0, &refused), "https://gmail.example", make([]string, 300), func(messages []Message) error {
+			saved += len(messages)
+			return nil
+		})
+		if !errors.Is(err, context.DeadlineExceeded) || saved != 2*emailsPerMinute {
+			t.Errorf("saved %d and got %v", saved, err)
+		}
+	})
 }

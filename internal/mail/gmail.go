@@ -1,6 +1,7 @@
 package mail
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -9,7 +10,6 @@ import (
 	"net/http"
 	"net/mail"
 	"net/url"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -40,14 +40,15 @@ type Message struct {
 	Raw      json.RawMessage
 }
 
-func FetchMessages(client *http.Client, address string, ids []string, save func([]Message) error) error {
+func FetchMessages(ctx context.Context, client *http.Client, address string, ids []string, save func([]Message) error) error {
 	done := 0
 	for batch := range slices.Chunk(ids, emailsPerMinute) {
 		if done > 0 {
-			fmt.Fprintf(os.Stderr, "%d of %d emails read. Waiting a minute, because Google limits how fast we can read.\n", done, len(ids))
-			time.Sleep(time.Minute)
+			if err := sleep(ctx, time.Minute); err != nil {
+				return err
+			}
 		}
-		messages, err := fetchBatch(client, address, batch)
+		messages, err := fetchBatch(ctx, client, address, batch)
 		if err != nil {
 			return err
 		}
@@ -59,7 +60,16 @@ func FetchMessages(client *http.Client, address string, ids []string, save func(
 	return nil
 }
 
-func fetchBatch(client *http.Client, address string, ids []string) ([]Message, error) {
+func sleep(ctx context.Context, pause time.Duration) error {
+	select {
+	case <-time.After(pause):
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func fetchBatch(ctx context.Context, client *http.Client, address string, ids []string) ([]Message, error) {
 	var (
 		wait     sync.WaitGroup
 		slots    = make(chan struct{}, 10)
@@ -70,7 +80,7 @@ func fetchBatch(client *http.Client, address string, ids []string) ([]Message, e
 		wait.Go(func() {
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			messages[i], errs[i] = fetchMessage(client, address, id)
+			messages[i], errs[i] = fetchMessage(ctx, client, address, id)
 		})
 	}
 	wait.Wait()
@@ -88,7 +98,7 @@ func fetchBatch(client *http.Client, address string, ids []string) ([]Message, e
 	return found, nil
 }
 
-func ListIDs(client *http.Client, address, search string) ([]string, error) {
+func ListIDs(ctx context.Context, client *http.Client, address, search string) ([]string, error) {
 	var ids []string
 	next := ""
 	for {
@@ -100,7 +110,7 @@ func ListIDs(client *http.Client, address, search string) ([]string, error) {
 			Messages []struct{ ID string }
 			Next     string `json:"nextPageToken"`
 		}
-		if err := getJSON(client, address+"/messages?"+query.Encode(), &page); err != nil {
+		if err := getJSON(ctx, client, address+"/messages?"+query.Encode(), &page); err != nil {
 			return nil, err
 		}
 		for _, message := range page.Messages {
@@ -129,7 +139,7 @@ func (r *refusal) tooFast() bool {
 	return r.status == http.StatusTooManyRequests || r.reason == "rateLimitExceeded" || r.reason == "userRateLimitExceeded"
 }
 
-func getJSON(client *http.Client, address string, into any) error {
+func getJSON(ctx context.Context, client *http.Client, address string, into any) error {
 	const tries, pause = 4, 30 * time.Second
 	for try := 1; ; try++ {
 		err := askOnce(client, address, into)
@@ -137,7 +147,9 @@ func getJSON(client *http.Client, address string, into any) error {
 		if !errors.As(err, &refused) || !refused.tooFast() || try == tries {
 			return err
 		}
-		time.Sleep(pause)
+		if err := sleep(ctx, pause); err != nil {
+			return err
+		}
 	}
 }
 
@@ -202,9 +214,9 @@ func (p part) find(contentType string) string {
 	return ""
 }
 
-func fetchMessage(client *http.Client, address, id string) (Message, error) {
+func fetchMessage(ctx context.Context, client *http.Client, address, id string) (Message, error) {
 	var raw json.RawMessage
-	if err := getJSON(client, address+"/messages/"+url.PathEscape(id)+"?format=full", &raw); err != nil {
+	if err := getJSON(ctx, client, address+"/messages/"+url.PathEscape(id)+"?format=full", &raw); err != nil {
 		return Message{}, err
 	}
 	var content struct {

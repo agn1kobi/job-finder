@@ -145,7 +145,7 @@ func serveOnline(ctx context.Context, client *http.Client) error {
 		return mail.NewClient(ctx, config.OAuth(), token)
 	}
 	guard := login.New(config, client, keys)
-	return web.New(pool, collector).ServeOnline(ctx, cmp.Or(os.Getenv("PORT"), "8080"), guard, login.ConnectPath)
+	return web.New(pool, collector).ServeOnline(ctx, cmp.Or(os.Getenv("PORT"), "8080"), guard, keys)
 }
 
 func searchSponsors(ctx context.Context, client *http.Client, pool *pgxpool.Pool, limit int) error {

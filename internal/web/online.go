@@ -9,12 +9,16 @@ import (
 	"time"
 )
 
+type Gmail interface {
+	ConnectedSince(ctx context.Context) (time.Time, error)
+}
+
 type Guard interface {
 	Protect(next http.Handler) http.Handler
 }
 
-func (web *Server) ServeOnline(ctx context.Context, port string, guard Guard, connectGmail string) error {
-	web.connect = connectGmail
+func (web *Server) ServeOnline(ctx context.Context, port string, guard Guard, gmail Gmail) error {
+	web.gmail = gmail
 	server := &http.Server{
 		Addr: ":" + port, Handler: web.onlineHandler(guard),
 		// No limit on a whole request: finding jobs takes longer than a minute.
@@ -54,6 +58,9 @@ type statusWriter struct {
 	http.ResponseWriter
 	status int
 }
+
+// Unwrap lets a page be sent in parts.
+func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
 func (w *statusWriter) WriteHeader(status int) {
 	w.status = status

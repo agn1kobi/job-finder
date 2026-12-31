@@ -11,11 +11,12 @@ import (
 
 	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/inbox"
 	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
 type Collector interface {
-	Email(ctx context.Context) (added int, err error)
+	Email(ctx context.Context, progress inbox.Progress) (added int, err error)
 	Jobs(ctx context.Context) (health.Result, error)
 	Backup(ctx context.Context, w io.Writer) error
 }
@@ -35,15 +36,6 @@ func (web *Server) one(work func() error) error {
 	}
 	defer web.working.Unlock()
 	return work()
-}
-
-func (web *Server) checkEmail(w http.ResponseWriter, r *http.Request) {
-	var added int
-	err := web.one(func() (err error) {
-		added, err = web.collector.Email(r.Context())
-		return err
-	})
-	web.finish(w, r, fmt.Sprintf("%d new emails.", added), err)
 }
 
 func (web *Server) find(w http.ResponseWriter, r *http.Request) {

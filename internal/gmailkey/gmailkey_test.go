@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/oauth2"
@@ -60,5 +61,19 @@ func TestTheDatabaseDoesNotShowTheKey(t *testing.T) {
 	}
 	if bytes.Contains(stored, []byte("refresh")) {
 		t.Error("the key is readable in the database")
+	}
+}
+
+func TestConnectedSinceTheKeyWasSaved(t *testing.T) {
+	store := newStore(t, testdb.New(t), "secret")
+	save(t, store, "refresh")
+	if since, err := store.ConnectedSince(context.Background()); err != nil || time.Since(since) > time.Minute {
+		t.Errorf("got %v and %v", since, err)
+	}
+}
+
+func TestNotConnectedWithoutAKey(t *testing.T) {
+	if since, err := newStore(t, testdb.New(t), "secret").ConnectedSince(context.Background()); err != nil || !since.IsZero() {
+		t.Errorf("got %v and %v", since, err)
 	}
 }

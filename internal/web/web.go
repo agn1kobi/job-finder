@@ -43,7 +43,7 @@ type Server struct {
 	code      codehealth.Code
 	measuring chan struct{}
 	collector Collector
-	connect   string
+	gmail     Gmail
 	working   sync.Mutex
 
 	lock    sync.Mutex
@@ -136,6 +136,11 @@ func (web *Server) show(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	connected, err := web.connectedSince(r.Context())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	group := cmp.Or(r.FormValue("show"), "all")
 	order := cmp.Or(r.FormValue("sort"), "-applied")
 	shown := filterItems(items, group)
@@ -144,11 +149,18 @@ func (web *Server) show(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	err = pageTemplate.Execute(w, map[string]any{
 		"Tabs": tabs(items, group, order), "Columns": columns(group, order), "Items": shown,
-		"Message": web.takeMessage(), "Back": pageLink(group, order), "LongWait": longWait, "Health": report, "Proposed": len(changes), "Connect": web.connect,
+		"Message": web.takeMessage(), "Back": pageLink(group, order), "LongWait": longWait, "Health": report, "Proposed": len(changes), "Online": web.gmail != nil, "Connected": connected,
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "page:", err)
 	}
+}
+
+func (web *Server) connectedSince(ctx context.Context) (time.Time, error) {
+	if web.gmail == nil {
+		return time.Time{}, nil
+	}
+	return web.gmail.ConnectedSince(ctx)
 }
 
 func (web *Server) takeMessage() string {

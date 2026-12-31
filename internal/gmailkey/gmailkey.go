@@ -10,6 +10,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -45,6 +46,16 @@ func (s *Store) Save(ctx context.Context, token *oauth2.Token) error {
 	_, err = s.pool.Exec(ctx, `INSERT INTO gmail_key (sealed) VALUES ($1)
 		ON CONFLICT (only_one) DO UPDATE SET sealed = excluded.sealed, saved_at = now()`, sealed)
 	return err
+}
+
+// ConnectedSince is zero when there is no key.
+func (s *Store) ConnectedSince(ctx context.Context) (since time.Time, err error) {
+	if _, err := s.Load(ctx); errors.Is(err, ErrNotConnected) {
+		return since, nil
+	} else if err != nil {
+		return since, err
+	}
+	return since, s.pool.QueryRow(ctx, "SELECT saved_at FROM gmail_key").Scan(&since)
 }
 
 func (s *Store) Load(ctx context.Context) (*oauth2.Token, error) {
