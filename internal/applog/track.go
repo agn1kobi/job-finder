@@ -1,7 +1,6 @@
 package applog
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -9,43 +8,68 @@ import (
 	"github.com/agn1kobi/job-finder/internal/mail"
 )
 
+// Change is what emails would change in one application.
+type Change struct {
+	Before  Application // empty when the application is not in the log yet
+	After   *Application
+	Updates []mail.Update // the emails that change something, oldest first
+}
+
+// IsNew is true when the application is not in the log yet.
+func (c *Change) IsNew() bool { return c.Before == Application{} }
+
 // Apply writes the updates into the log, oldest first, so that the newest
-// email decides. It returns a line for each change, and the updates that do
-// not clearly belong to one application.
-func (log *Log) Apply(updates []mail.Update) (changes []string, unclear []mail.Update) {
+// email decides. It returns what changed, and the updates that do not clearly
+// belong to one application.
+func (log *Log) Apply(updates []mail.Update) (changes []*Change, unclear []mail.Update) {
 	updates = slices.Clone(updates)
 	slices.SortStableFunc(updates, func(a, b mail.Update) int { return a.Email.Date.Compare(b.Email.Date) })
 
+	changeOf := map[*Application]*Change{}
 	for _, update := range updates {
-		date := update.Email.Date.Format(time.DateOnly)
 		row, unsure := log.find(update)
 		if unsure {
 			unclear = append(unclear, update)
 			continue
 		}
+		var before Application
 		if row == nil {
 			row = &Application{Company: update.Company, Role: update.Role, Status: "applied", Note: "from Gmail"}
 			if update.Result == mail.Waiting {
-				row.DateApplied = date
+				row.DateApplied = update.Email.Date.Format(time.DateOnly) // a confirmation comes on the day you applied
 			}
 			log.Applications = append(log.Applications, row)
 		} else {
-			if update.Result == mail.Waiting && isFromLinkedIn(row) && date >= linkedInFirst && date < linkedInMarked {
-				changes = append(changes, fmt.Sprintf("%s  %s: %s, date applied %s -> %s", date, row.Company, row.Role, row.DateApplied, date))
-				row.DateApplied = date
-			}
-			if !isNews(row, update.Result, update.Email.Date) {
-				continue
-			}
+			before = *row
 		}
-		before := row.Result
-		row.setResult(update.Result, update.Email.Date)
-		if row.Status == "to apply" {
-			row.Status, row.DateApplied = "applied", date
+		row.apply(update)
+		if *row == before {
+			continue
 		}
-		changes = append(changes, fmt.Sprintf("%s  %s: %s, %s -> %s", date, row.Company, row.Role, orNew(before), update.Result))
+		change := changeOf[row]
+		if change == nil {
+			change = &Change{Before: before, After: row}
+			changeOf[row] = change
+			changes = append(changes, change)
+		}
+		change.Updates = append(change.Updates, update)
 	}
 	return changes, unclear
+}
+
+// apply changes the application the way one email says.
+func (row *Application) apply(update mail.Update) {
+	date := update.Email.Date.Format(time.DateOnly)
+	if update.Result == mail.Waiting && isFromLinkedIn(row) && date >= linkedInFirst && date < linkedInMarked {
+		row.DateApplied = date
+	}
+	if !isNews(row, update.Result, update.Email.Date) {
+		return
+	}
+	row.setResult(update.Result, update.Email.Date)
+	if row.Status == "to apply" {
+		row.Status, row.DateApplied = "applied", date
+	}
 }
 
 // setResult changes the result, and remembers when we heard it.
@@ -56,13 +80,6 @@ func (row *Application) setResult(result mail.Result, heard time.Time) {
 // exactly writes a time in UTC, so that < compares two of them correctly.
 func exactly(moment time.Time) string {
 	return moment.UTC().Format("2006-01-02T15:04:05Z")
-}
-
-func orNew(result string) string {
-	if result == "" {
-		return "new"
-	}
-	return result
 }
 
 // Applications made on LinkedIn from the middle of November were all marked as

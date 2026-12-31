@@ -11,7 +11,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/health"
-	"github.com/agn1kobi/job-finder/internal/inbox"
 	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/testdb"
@@ -21,7 +20,7 @@ import (
 func TestHealthPage(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
-	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), inbox.NewStore(pool), health.NewStore(pool))
+	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
 	web.now = time.Now
 	if page := send(web, "/health", nil); page.Code != http.StatusOK || !strings.Contains(page.Body.String(), "Nothing measured yet") {
 		t.Errorf("without data: got %d", page.Code)
@@ -59,7 +58,7 @@ func TestHealthPage(t *testing.T) {
 func TestHealthPageShowsUnmatchedEmails(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
-	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), inbox.NewStore(pool), health.NewStore(pool))
+	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
 	add(t, web,
 		&applog.Application{Company: "Example", Role: "Backend Developer", Status: "applied"},
 		&applog.Application{Company: "Example", Role: "Data Engineer", Status: "applied"})
@@ -70,6 +69,7 @@ func TestHealthPageShowsUnmatchedEmails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	linkEmails(t, web, pool)
 	page := send(web, "/health", nil).Body.String()
 	if !strings.Contains(page, "could not be matched? (1)") || !strings.Contains(page, `#all/vague" target="_blank" rel="noopener noreferrer">News</a></td><td>rejected</td>`) {
 		t.Errorf("want only the vague one, because it does not name a role:\n%s", page)

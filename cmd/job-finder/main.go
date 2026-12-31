@@ -17,7 +17,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/database"
 	"github.com/agn1kobi/job-finder/internal/health"
-	"github.com/agn1kobi/job-finder/internal/inbox"
 	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/web"
@@ -31,8 +30,6 @@ const usage = `Usage: job-finder <command>
   jobs [-n 15] [-save]   show new jobs, newest first; -save adds them to the log
   sync [-since 2026-11-10] [-every 1h]
                          store new emails in the database; -every keeps it running
-  mail [-since 2026-12-01] [-save]
-                         read results from your email; -save writes them to the log
   web [-port 8080]       open your applications as a page in the browser
   register               download the sponsor register
   backup                 copy the database to a file, and test that it restores
@@ -86,11 +83,6 @@ func run(args []string) error {
 		return repeat(*every, func() error {
 			return withDatabase(ctx, func(pool *pgxpool.Pool) error { return download(ctx, pool, *since) })
 		})
-	case "mail":
-		since := dayFlag(flags, time.Now().AddDate(0, -1, 0).Format(time.DateOnly))
-		save := flags.Bool("save", false, "write the results to the log")
-		flags.Parse(rest)
-		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return trackMail(ctx, pool, *since, *save) })
 	case "web":
 		port := flags.Int("port", 8080, "port on this computer")
 		flags.Parse(rest)
@@ -148,7 +140,7 @@ func repeat(every time.Duration, command func() error) error {
 
 // openPage is the web command.
 func openPage(pool *pgxpool.Pool, port int) error {
-	return web.New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), inbox.NewStore(pool), health.NewStore(pool)).Serve(port)
+	return web.New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool)).Serve(port)
 }
 
 // searchSponsors is the search command.

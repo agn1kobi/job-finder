@@ -11,7 +11,7 @@ to the final answer.
 | 1. Sponsors | Goes through the IND register of recognised sponsors and looks for their jobs pages | `register`, `search` |
 | 2. Roles | Downloads the jobs and keeps those with a role I want | `fetch`, `jobs` |
 | 3. Apply | Links to jobs I have not applied to. I apply on the company's site and click Applied, so I never apply twice | `jobs`, `web` |
-| 4. Follow up | Reads my email to keep the status of each application up to date. Check what it found before you add `-save` | `mail` |
+| 4. Follow up | Reads my email and proposes changes to my applications. Nothing changes until I accept it on the page | `sync`, `web` |
 | 5. Overview | Shows my applications, to sort them and change their status | `web` |
 
 The roles I want, best match first: software, frontend and DevOps, data, embedded,
@@ -33,8 +33,6 @@ go run ./cmd/job-finder jobs -n 5 -save  # show 5 and add them to the log, so th
 go run ./cmd/job-finder register         # store the companies on the sponsor register
 go run ./cmd/job-finder search -n 500    # look for the jobs pages of the next 500 sponsors
 go run ./cmd/job-finder sync             # store your new emails in the database
-go run ./cmd/job-finder mail             # show what your email says about your applications
-go run ./cmd/job-finder mail -save       # write that to the log
 go test ./...                 # run all tests
 ./check.sh                              # check the format, vet, tests and dead code
 ```
@@ -79,7 +77,7 @@ Start at `cmd/job-finder/main.go`: it reads the command and calls one of these p
 | `backup` | Copies the database to a file, and tests that it restores | |
 | `inbox` | Keeps a copy of your email in the database | `mail` |
 | `applog` | Your applications: what you saw, applied to, and the result | `vacancy`, `mail` |
-| `web` | The page in the browser | `applog`, `search`, `joblist`, `inbox`, `health` |
+| `web` | The page in the browser | `applog`, `search`, `joblist`, `health` |
 | `fakeweb`, `testdb` | A small web and an empty database for tests | |
 
 Run every command from the top folder of the project, because the paths to `data/` and
@@ -154,11 +152,11 @@ company names mean the same company. Most surprises on the list start in one of 
 
 Email is the best source of truth. Applications made on LinkedIn from the middle of November
 were all marked as applied on 29 December 2026, so that date in the log is the day of the click.
-For those rows, `mail` accepts results from 15 November on, and a confirmation email replaces the
+For those rows, the app accepts results from 15 November on, and a confirmation email replaces the
 date with the real one. The rule is in `internal/applog/track.go`.
 
-`mail` reads one month back unless you say otherwise. To include all of those emails, run
-`go run ./cmd/job-finder mail -since 2026-11-10`.
+The page proposes what your email says, with the email next to it, and you accept or reject it at
+http://localhost:8080/proposals. A rejected email never proposes a change again.
 
 A button you click on the page still wins over older emails.
 
@@ -189,8 +187,7 @@ It refuses when the database still has applications. The backups are not encrypt
 email, so do not share them. They are on the same disk as the database: they do not help when you lose the computer.
 
 `sync` stores your email in the database, and downloads each one only once. `sync -every 1h`
-keeps running and looks for new ones every hour. `mail` does the same first, and then reads the
-results from the stored emails.
+keeps running and looks for new ones every hour.
 
 It takes the Primary and Updates tabs of Gmail, and any email with a word such as "application"
 in the subject, because some answers land in Promotions. `internal/inbox/sync.go` has the rule.
@@ -202,12 +199,12 @@ The app only asks for permission to read. You set this up once:
 1. In [Google Cloud](https://console.cloud.google.com/), make a project and enable the Gmail API.
 2. Set up the consent screen as External, and add your own address as a test user.
 3. Create an OAuth client of type "Desktop app" and download its JSON file.
-4. Save the file as `data/credentials.json` and run `go run ./cmd/job-finder mail`.
+4. Save the file as `data/credentials.json` and run `go run ./cmd/job-finder sync`.
 
 While the Google project is in testing, the sign-in ends after 7 days. The app then asks again.
 
 In `internal/`, `mail/signin.go` signs in, `mail/gmail.go` downloads, `mail/mail.go` works out what an email means, and `applog/track.go`
-puts the result in the log. When it is not clear which application
-an email is about, `mail` lists it for you to check instead of guessing. `applog/match.go` decides that.
+works out what that changes. When it is not clear which application
+an email is about, the health page lists it for you to check instead of guessing. `applog/match.go` decides that.
 
 Google limits how many emails an app can read each minute, so `sync` pauses when there are many.

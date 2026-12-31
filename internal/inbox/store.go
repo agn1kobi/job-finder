@@ -3,7 +3,6 @@ package inbox
 
 import (
 	"context"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -50,15 +49,14 @@ func (s *Store) save(ctx context.Context, messages []mail.Message) error {
 	})
 }
 
-// AboutApplications returns the emails since a day that could be about an
+// AboutApplications returns the emails that could be about an
 // application, oldest first. The mail package decides what they mean.
-func (s *Store) AboutApplications(ctx context.Context, since time.Time) ([]mail.Email, error) {
+func (s *Store) AboutApplications(ctx context.Context) ([]mail.Email, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT id, from_name, from_address, subject, body, sent_at AS date FROM emails
-		WHERE sent_at >= $1
-			AND from_address <> 'jobalerts-noreply@linkedin.com'
+		WHERE from_address <> 'jobalerts-noreply@linkedin.com'
 			AND subject || ' ' || body ~* '\m(application|applying|applied|interview|kandidaten)\M|sollicit'
-		ORDER BY sent_at`, since)
+		ORDER BY sent_at`)
 	if err != nil {
 		return nil, err
 	}

@@ -73,7 +73,6 @@ func TestAboutApplications(t *testing.T) {
 		{Subject: "Je sollicitatie", Date: day(9)},
 		{Subject: "Hello", Body: "Thank you for applying.", FromName: "Example", FromAddress: "jobs@example.com", Date: day(5)},
 		{Subject: "Lunch?", Date: day(6)},
-		{Subject: "Your application", Date: day(1)},
 		{Subject: "Jobs you applied for", FromAddress: "jobalerts-noreply@linkedin.com", Date: day(7)},
 	} {
 		email.ID = fmt.Sprint(i)
@@ -82,7 +81,7 @@ func TestAboutApplications(t *testing.T) {
 	if err := store.save(ctx, messages); err != nil {
 		t.Fatal(err)
 	}
-	got, err := store.AboutApplications(ctx, day(2))
+	got, err := store.AboutApplications(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
