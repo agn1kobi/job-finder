@@ -10,7 +10,11 @@ import (
 	"os"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/board"
+	"github.com/agn1kobi/job-finder/internal/database"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/web"
 )
@@ -23,16 +27,12 @@ const usage = `Usage: job-finder <command>
   mail [-since 2026-12-01] [-save]
                          read results from your email; -save writes them to the log
   web [-port 8080]       open your applications as a page in the browser
-  register               download the sponsor register to data/register.csv
+  register               download the sponsor register
   search [-n 500]        look for the jobs pages of the next companies on the register
 `
 
 const (
-	logPath      = "data/application-log.csv"
-	registerPath = "data/register.csv"
-	boardsPath   = "boards.csv"
-	foundPath    = "data/companies.csv"
-	flagsPath    = "data/flags.csv"
+	boardsPath = "boards.csv" // the boards you chose yourself
 
 	credentialsPath = "data/credentials.json"
 	tokenPath       = "data/token.json" //nolint:gosec // a path, not the token
@@ -62,7 +62,7 @@ func run(args []string) error {
 		limit := flags.Int("n", 15, "how many jobs to show")
 		save := flags.Bool("save", false, "add the jobs to the log")
 		flags.Parse(rest)
-		return showJobs(client, *limit, *save)
+		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return showJobs(ctx, client, pool, *limit, *save) })
 	case "sync":
 		since := dayFlag(flags, firstEmail)
 		every := flags.Duration("every", 0, "look again after this time, such as 1h")
@@ -72,40 +72,54 @@ func run(args []string) error {
 		since := dayFlag(flags, time.Now().AddDate(0, -1, 0).Format(time.DateOnly))
 		save := flags.Bool("save", false, "write the results to the log")
 		flags.Parse(rest)
-		return trackMail(ctx, *since, *save)
+		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return trackMail(ctx, pool, *since, *save) })
 	case "web":
 		port := flags.Int("port", 8080, "port on this computer")
 		flags.Parse(rest)
-		return openPage(client, *port)
+		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return openPage(client, pool, *port) })
 	case "search":
 		limit := flags.Int("n", 500, "how many companies to check")
 		flags.Parse(rest)
-		return searchSponsors(client, *limit)
+		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return searchSponsors(ctx, client, pool, *limit) })
 	case "register":
 		flags.Parse(rest)
-		return search.DownloadRegister(client, registerPath)
+		return withDatabase(ctx, func(pool *pgxpool.Pool) error {
+			return search.DownloadRegister(ctx, client, search.NewStore(pool))
+		})
 	}
 	return fmt.Errorf("unknown command %q\n\n%s", command, usage)
 }
 
+// withDatabase opens the database for one command, and closes it after.
+func withDatabase(ctx context.Context, command func(*pgxpool.Pool) error) error {
+	pool, err := database.Open(ctx, database.URL())
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	return command(pool)
+}
+
 // openPage is the web command.
-func openPage(client *http.Client, port int) error {
+func openPage(client *http.Client, pool *pgxpool.Pool, port int) error {
 	boards, err := board.ReadList(boardsPath)
 	if err != nil {
 		return err
 	}
-	files := web.Files{Log: logPath, Flags: flagsPath, Found: foundPath}
-	return web.Serve(client, files, boards, port)
+	return web.New(client, applog.NewStore(pool), search.NewStore(pool), boards).Serve(port)
 }
 
 // searchSponsors is the search command.
-func searchSponsors(client *http.Client, limit int) error {
+func searchSponsors(ctx context.Context, client *http.Client, pool *pgxpool.Pool, limit int) error {
 	if limit < 1 {
 		return fmt.Errorf("-n must be at least 1")
 	}
+	boards, err := board.ReadList(boardsPath)
+	if err != nil {
+		return err
+	}
 	client.Timeout = 10 * time.Second // most guessed addresses do not exist
-	files := search.Files{Register: registerPath, Boards: boardsPath, Found: foundPath}
-	return search.Sponsors(client, files, limit)
+	return search.Sponsors(ctx, client, search.NewStore(pool), boards, limit)
 }
 
 // dayFlag adds -since, a day like 2026-12-31 that starts at midnight here.

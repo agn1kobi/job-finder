@@ -7,15 +7,15 @@ import (
 )
 
 func TestFind(t *testing.T) {
-	log := &Log{Rows: []Row{
-		{"company": "Voorbeeld", "role": "Python Developer", "status": "applied"},
-		{"company": "Voorbeeld", "role": "Platform Engineer (AWS)", "status": "applied"},
-		{"company": "Fictief", "role": "Senior Data Engineer", "status": "applied"},
-		{"company": "Tweeling", "role": "Backend Engineer Payments", "status": "applied"},
-		{"company": "Tweeling", "role": "Backend Engineer Search", "status": "applied"},
+	log := &Log{Applications: []*Application{
+		{Company: "Voorbeeld", Role: "Python Developer", Status: "applied"},
+		{Company: "Voorbeeld", Role: "Platform Engineer (AWS)", Status: "applied"},
+		{Company: "Fictief", Role: "Senior Data Engineer", Status: "applied"},
+		{Company: "Tweeling", Role: "Backend Engineer Payments", Status: "applied"},
+		{Company: "Tweeling", Role: "Backend Engineer Search", Status: "applied"},
 		// These two are notes, not applications, so no email is about them.
-		{"company": "Voorbeeld", "role": "Embedded Tester", "status": "skip"},
-		{"company": "Nieuw", "role": "(company)", "status": "already applied"},
+		{Company: "Voorbeeld", Role: "Embedded Tester", Status: "skip"},
+		{Company: "Nieuw", Role: "(company)", Status: "already applied"},
 	}}
 	tests := []struct {
 		name, company, role string
@@ -40,8 +40,8 @@ func TestFind(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			row, unsure := log.find(mail.Update{Company: tt.company, Role: tt.role})
 			got := -1
-			for i := range log.Rows {
-				if row != nil && log.Rows[i]["role"] == row["role"] {
+			for i := range log.Applications {
+				if row != nil && log.Applications[i].Role == row.Role {
 					got = i
 				}
 			}

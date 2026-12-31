@@ -6,8 +6,9 @@ import (
 	"os"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/agn1kobi/job-finder/internal/applog"
-	"github.com/agn1kobi/job-finder/internal/database"
 	"github.com/agn1kobi/job-finder/internal/inbox"
 	"github.com/agn1kobi/job-finder/internal/mail"
 )
@@ -28,12 +29,7 @@ func syncMail(ctx context.Context, since time.Time, every time.Duration) error {
 }
 
 func syncOnce(ctx context.Context, since time.Time) error {
-	pool, err := database.Open(ctx, database.URL())
-	if err != nil {
-		return err
-	}
-	defer pool.Close()
-	return download(ctx, inbox.NewStore(pool), since)
+	return withDatabase(ctx, func(pool *pgxpool.Pool) error { return download(ctx, inbox.NewStore(pool), since) })
 }
 
 func download(ctx context.Context, store *inbox.Store, since time.Time) error {
@@ -48,12 +44,7 @@ func download(ctx context.Context, store *inbox.Store, since time.Time) error {
 
 // trackMail is the mail command: get the new emails, work out what each one
 // means, and show what would change in the log. Only save writes it.
-func trackMail(ctx context.Context, since time.Time, save bool) error {
-	pool, err := database.Open(ctx, database.URL())
-	if err != nil {
-		return err
-	}
-	defer pool.Close()
+func trackMail(ctx context.Context, pool *pgxpool.Pool, since time.Time, save bool) error {
 	store := inbox.NewStore(pool)
 	if err := download(ctx, store, since); err != nil {
 		return err
@@ -62,14 +53,12 @@ func trackMail(ctx context.Context, since time.Time, save bool) error {
 	if err != nil {
 		return err
 	}
-	// Open the log only now: downloading email is slow, and saving
-	// an older copy would undo what you clicked on the page in the meantime.
-	log, err := applog.Open(logPath)
+	log, err := applog.NewStore(pool).Load(ctx)
 	if err != nil {
 		return err
 	}
-
-	changes, unclear := log.Apply(mail.ReadUpdates(emails))
+	updates := mail.ReadUpdates(emails)
+	changes, unclear := log.Apply(updates)
 	fmt.Printf("%d emails about applications\n\n%d changes\n", len(emails), len(changes))
 	for _, change := range changes {
 		fmt.Println(" ", change)
@@ -82,9 +71,9 @@ func trackMail(ctx context.Context, since time.Time, save bool) error {
 		fmt.Println("\nNothing saved. Add -save to write the changes to the log.")
 		return nil
 	}
-	if err := log.Save(logPath); err != nil {
-		return err
-	}
-	fmt.Printf("\nSaved to %s\n", logPath)
-	return nil
+	// Apply them again inside Update, in case something changed in between.
+	return applog.NewStore(pool).Update(ctx, func(log *applog.Log) error {
+		log.Apply(updates)
+		return nil
+	})
 }
