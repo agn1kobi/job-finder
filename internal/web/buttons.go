@@ -2,10 +2,8 @@ package web
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
 )
@@ -42,20 +40,4 @@ func (web *Server) markRow(r *http.Request) (message string, err error) {
 		return "", err
 	}
 	return fmt.Sprintf("%s: %s is now marked %q.", row.Company, row.Role, action), nil
-}
-
-func (web *Server) flag(w http.ResponseWriter, r *http.Request) {
-	web.finish(w, r, "Saved your note for Claude.", web.saveFlag(r))
-}
-
-func (web *Server) saveFlag(r *http.Request) error {
-	note := strings.TrimSpace(r.FormValue("note"))
-	if note == "" {
-		return errors.New("write what is wrong first")
-	}
-	id, err := idOf(r)
-	if err != nil {
-		return err
-	}
-	return web.app.Flag(r.Context(), id, note)
 }

@@ -80,10 +80,6 @@ func (a *App) Mark(ctx context.Context, id int64, action applog.Action) (changed
 	return changed, err
 }
 
-func (a *App) Flag(ctx context.Context, id int64, problem string) error {
-	return a.log.Flag(ctx, id, problem)
-}
-
 func (a *App) AcceptEmails(ctx context.Context, ids []string) (*applog.Application, error) {
 	return a.log.Accept(ctx, ids)
 }

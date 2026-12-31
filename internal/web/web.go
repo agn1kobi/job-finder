@@ -62,7 +62,6 @@ func (web *Server) routes() http.Handler {
 	mux.HandleFunc("GET "+proposalsPath, web.page(proposalsHTML, web.proposals))
 	mux.HandleFunc("POST "+proposalsPath, web.decide)
 	mux.HandleFunc("POST /mark", web.mark)
-	mux.HandleFunc("POST /flag", web.flag)
 	mux.HandleFunc("POST /find", web.find)
 	mux.HandleFunc("POST /email", web.checkEmail)
 	mux.HandleFunc("POST /backup", web.downloadBackup)

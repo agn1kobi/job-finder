@@ -93,16 +93,6 @@ func save(ctx context.Context, tx pgx.Tx, app *Application) error {
 	return err
 }
 
-func (s *Store) Flag(ctx context.Context, id int64, problem string) error {
-	added, err := s.pool.Exec(ctx, `
-		INSERT INTO flags (application_id, status, result, problem)
-		SELECT id, status, result, $2 FROM applications WHERE id = $1`, id, problem)
-	if err == nil && added.RowsAffected() == 0 {
-		return ErrNotFound
-	}
-	return err
-}
-
 var ErrNotFound = errors.New("this application does not exist")
 
 func (log *Log) Find(id int64) (*Application, error) {
