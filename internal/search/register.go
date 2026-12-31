@@ -37,23 +37,23 @@ func ParseRegister(page io.Reader) ([]vacancy.Sponsor, error) {
 }
 
 // DownloadRegister is the register command. It stores every company on the
-// register.
-func DownloadRegister(ctx context.Context, client *http.Client, store *Store) error {
+// register, and returns how many there are.
+func DownloadRegister(ctx context.Context, client *http.Client, store *Store) (int, error) {
 	page, err := webpage.Open(client, registerURL)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer page.Close()
 	sponsors, err := ParseRegister(page)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if len(sponsors) == 0 {
-		return fmt.Errorf("no companies found: did the register page change?")
+		return 0, fmt.Errorf("no companies found: did the register page change?")
 	}
 	if err := store.SaveRegister(ctx, sponsors); err != nil {
-		return err
+		return 0, err
 	}
 	fmt.Printf("%d companies on the register\n", len(sponsors))
-	return nil
+	return len(sponsors), nil
 }

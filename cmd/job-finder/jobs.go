@@ -11,6 +11,7 @@ import (
 
 	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/board"
+	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
@@ -31,7 +32,15 @@ func showJobs(ctx context.Context, client *http.Client, pool *pgxpool.Pool, limi
 	}
 	boards = append(boards, found...)
 
-	all, errs := board.FetchAll(client, boards)
+	var all []vacancy.Job
+	var errs []error
+	err = health.NewStore(pool).Record(ctx, health.Jobs, func() (health.Result, error) {
+		all, errs = board.FetchAll(client, boards)
+		return health.Result{Found: len(all), Failed: len(errs)}, nil
+	})
+	if err != nil {
+		return err
+	}
 	for _, err := range errs {
 		fmt.Fprintln(os.Stderr, "skipped", err)
 	}

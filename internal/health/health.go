@@ -1,0 +1,78 @@
+package health
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+)
+
+const day = 24 * time.Hour
+
+// checks says how old the data of each command may get.
+var checks = []struct {
+	command   Command
+	name      string
+	maxAge    time.Duration
+	canShrink bool // finding much less than last time is normal
+}{
+	{Sync, "Email", day, true}, // most of the time there is little new
+	{Jobs, "Jobs", 2 * day, false},
+	{Register, "Sponsor register", 31 * day, false},
+}
+
+// Status is one line about the data. Bad means that you should look at it.
+type Status struct {
+	Text string
+	Bad  bool
+}
+
+// Report returns a line for each kind of data.
+func (s *Store) Report(ctx context.Context, now time.Time) ([]Status, error) {
+	var report []Status
+	for _, check := range checks {
+		last, worked, err := s.history(ctx, check.command)
+		if err != nil {
+			return nil, err
+		}
+		problems := problemsOf(last, worked, check.maxAge, check.canShrink, now)
+		text := check.name + ": " + age(worked, now)
+		if len(problems) > 0 {
+			text += ". " + strings.Join(problems, ". ") + fmt.Sprintf(". Run the %s command", check.command)
+		}
+		report = append(report, Status{Text: text, Bad: len(problems) > 0})
+	}
+	return report, nil
+}
+
+func problemsOf(last, worked []run, maxAge time.Duration, canShrink bool, now time.Time) []string {
+	var problems []string
+	if len(last) > 0 && last[0].Problem != "" {
+		problems = append(problems, "The last try failed: "+last[0].Problem)
+	}
+	if len(worked) == 0 || now.Sub(worked[0].FinishedAt) > maxAge {
+		problems = append(problems, "This is too old")
+	}
+	// Less than half usually means that something broke, not that there is less.
+	if !canShrink && len(worked) == 2 && worked[0].Found*2 < worked[1].Found {
+		problems = append(problems, fmt.Sprintf("It found only %d, and %d the time before", worked[0].Found, worked[1].Found))
+	}
+	return problems
+}
+
+// age says when the data was last downloaded.
+func age(worked []run, now time.Time) string {
+	if len(worked) == 0 {
+		return "never downloaded"
+	}
+	switch old := now.Sub(worked[0].FinishedAt); {
+	case old < time.Hour:
+		return "just updated"
+	case old < 2*time.Hour:
+		return "updated an hour ago"
+	case old < 2*day:
+		return fmt.Sprintf("updated %d hours ago", int(old.Hours()))
+	default:
+		return fmt.Sprintf("updated %d days ago", int(old/day))
+	}
+}

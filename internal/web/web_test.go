@@ -13,6 +13,7 @@ import (
 	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/fakeweb"
+	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/mail"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/testdb"
@@ -22,7 +23,7 @@ import (
 func testWeb(t *testing.T) *Server {
 	t.Helper()
 	pool := testdb.New(t)
-	web := New(http.DefaultClient, applog.NewStore(pool), search.NewStore(pool), nil)
+	web := New(http.DefaultClient, applog.NewStore(pool), search.NewStore(pool), health.NewStore(pool), nil)
 	web.now = func() time.Time { return time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC) }
 	add(t, web,
 		&applog.Application{Company: "Alpha", Role: "Developer", KvK: "11111111", Status: "to apply", Note: "https://example.com/1"},
@@ -191,7 +192,7 @@ func TestOtherWebsitesAreRefused(t *testing.T) {
 func TestFlag(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
-	web := New(http.DefaultClient, applog.NewStore(pool), search.NewStore(pool), nil)
+	web := New(http.DefaultClient, applog.NewStore(pool), search.NewStore(pool), health.NewStore(pool), nil)
 	add(t, web, &applog.Application{Company: "Delta", Status: "applied", Result: "rejected"})
 
 	send(web, "/flag", idForm("1", "note", " this was a confirmation "))
@@ -221,6 +222,10 @@ func TestFindAddsNewJobsOnce(t *testing.T) {
 	send(web, "/find", url.Values{})
 	send(web, "/find", url.Values{})
 	log := load(t, web)
+	web.now = time.Now // the runs have the real time
+	if page := send(web, "/", nil).Body.String(); !strings.Contains(page, "<span>Jobs: just updated</span>") {
+		t.Error("the page does not say that the jobs are fresh")
+	}
 	if len(log.Applications) != 6 {
 		t.Fatalf("got %d applications, want 6", len(log.Applications))
 	}
@@ -231,7 +236,7 @@ func TestFindAddsNewJobsOnce(t *testing.T) {
 
 func TestPageWarnsWhenTheWebsiteIsAGuess(t *testing.T) {
 	pool := testdb.New(t)
-	web := New(http.DefaultClient, applog.NewStore(pool), search.NewStore(pool), nil)
+	web := New(http.DefaultClient, applog.NewStore(pool), search.NewStore(pool), health.NewStore(pool), nil)
 	add(t, web,
 		&applog.Application{Company: "Alpha", KvK: "11111111", Status: "to apply"},
 		&applog.Application{Company: "Beta", KvK: "22222222", Status: "to apply"})
