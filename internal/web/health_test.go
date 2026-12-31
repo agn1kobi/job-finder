@@ -9,10 +9,12 @@ import (
 	"time"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/testdb"
+	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
 func TestHealthPage(t *testing.T) {
@@ -34,10 +36,17 @@ func TestHealthPage(t *testing.T) {
 	if err := web.health.Record(ctx, health.Sync, func() (health.Result, error) { return health.Result{}, broken }); !errors.Is(err, broken) {
 		t.Fatal(err)
 	}
+	example := board.Board{Sponsor: vacancy.Sponsor{Name: "Example"}, Kind: "page", Slug: "https://example.com/jobs"}
+	for _, jobs := range [][]vacancy.Job{{{Company: "Example", Role: "Developer"}}, nil} { // one job, and then none
+		if err := web.jobs.Save(ctx, []board.Result{{Board: example, Jobs: jobs}}); err != nil {
+			t.Fatal(err)
+		}
+	}
 	page := send(web, "/health", nil).Body.String()
 	for _, want := range []string{
 		`<td>Jobs: just updated</td><td class="number">1234</td><td class="number">56</td>`,
 		`<td class="late">Email: never. The last try failed: &lt;b&gt;down&lt;/b&gt;`, // an error can hold text from a website
+		`<a href="https://example.com/jobs" target="_blank" rel="noopener noreferrer">Example</a></td><td class="number">1</td><td class="long">no jobs on the page</td>`,
 		`<td class="number">81%</td><td class="number">70%</td><td>just updated, version b</td>`,
 	} {
 		if !strings.Contains(page, want) {

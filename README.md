@@ -101,7 +101,8 @@ does the same as `jobs -save`, from the jobs that `fetch` stored. Every button s
 
 The line at the top says how old your data is. It turns red when a download failed, when the data
 is too old, or when it found much less than the time before. `internal/health/health.go`
-has the limits, and http://localhost:8080/health shows more.
+has the limits, and http://localhost:8080/health shows more, such as
+websites that had jobs before and now have none.
 
 "This is wrong" saves a note in the `flags` table. Later, ask Claude Code to go through them.
 

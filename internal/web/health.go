@@ -26,8 +26,13 @@ func (web *Server) showHealth(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	broken, err := web.jobs.BrokenBoards(r.Context())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := healthTemplate.Execute(w, map[string]any{"Data": data, "Tests": tests}); err != nil {
+	if err := healthTemplate.Execute(w, map[string]any{"Data": data, "Tests": tests, "Broken": broken}); err != nil {
 		fmt.Fprintln(os.Stderr, "health page:", err)
 	}
 }

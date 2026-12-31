@@ -13,6 +13,7 @@
   table { border-collapse: collapse; width: 100%; }
   th, td { text-align: left; vertical-align: top; padding: .5rem; border-bottom: 1px solid var(--line); }
   .number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .long { overflow-wrap: anywhere; }
   .late { color: var(--late); font-weight: 600; }
 </style>
 </head>
@@ -25,6 +26,16 @@
 <table>
   <tr><th>Data</th><th class="number">Found last time</th><th class="number">Could not be read</th></tr>
   {{range .Data}}<tr><td{{if .Bad}} class="late"{{end}}>{{.Text}}</td><td class="number">{{.Found}}</td><td class="number">{{.Failed}}</td></tr>
+  {{end}}
+</table>
+
+<h2>Which websites seem broken?</h2>
+<p>These had jobs before and now have none, or keep failing. Open the address to see why. A company
+with only a few jobs may just have filled them. When the jobs page moved, search the company again.</p>
+<table>
+  <tr><th>Company</th><th class="number">Jobs before</th><th>Problem</th><th>Since</th></tr>
+  {{range .Broken}}<tr><td><a href="{{.Address}}" target="_blank" rel="noopener noreferrer">{{.Company}}</a></td><td class="number">{{.Before}}</td><td class="long">{{or .Problem "no jobs on the page"}}</td><td>{{.Since.Format "2 Jan"}}</td></tr>
+  {{else}}<tr><td colspan="4">None.</td></tr>
   {{end}}
 </table>
 
