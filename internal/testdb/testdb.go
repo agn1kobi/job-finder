@@ -3,10 +3,12 @@ package testdb
 import (
 	"context"
 	"crypto/rand"
+	"fmt"
 	"net/url"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -25,7 +27,8 @@ func New(t *testing.T) *pgxpool.Pool {
 		}
 		t.Skip("no database: start it with docker compose up -d --wait")
 	}
-	name := "test_" + strings.ToLower(rand.Text())
+	removeOld(t, server)
+	name := fmt.Sprintf("test_%d_%s", time.Now().Unix(), strings.ToLower(rand.Text()))
 	if _, err := server.Exec(ctx, "CREATE DATABASE "+name); err != nil {
 		t.Fatal(err)
 	}
@@ -48,4 +51,24 @@ func New(t *testing.T) *pgxpool.Pool {
 	}
 	t.Cleanup(pool.Close)
 	return pool
+}
+
+// A test that is stopped halfway leaves its database behind.
+func removeOld(t *testing.T, server *pgx.Conn) {
+	t.Helper()
+	rows, err := server.Query(context.Background(), `
+		SELECT datname FROM pg_database
+		WHERE datname ~ '^test_[0-9]+_' AND split_part(datname, '_', 2)::bigint < extract(epoch FROM now()) - 3600`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range names {
+		if _, err := server.Exec(context.Background(), "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)"); err != nil {
+			t.Log(err) // another test can be removing it too
+		}
+	}
 }

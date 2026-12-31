@@ -49,12 +49,12 @@ Run this once, and again after you change the code:
 
 From then on your applications are always at http://localhost:8080, while you are logged in. Your
 computer stores new emails every hour. Once a day it downloads all jobs, adds the best new ones
-under "to apply", makes a backup and measures the tests. When it was off, it catches up after you log in. To see how it went, or to stop it all:
+under "to apply", and makes a backup. When it was off, it catches up after you log in. To see how it went, or to stop it all:
 
 ```
 systemctl --user list-timers 'job-finder-*'
 journalctl --user -u 'job-finder-*' --since today
-systemctl --user disable --now job-finder-{web.service,sync.timer,fetch.timer,backup.timer,measure.timer}
+systemctl --user disable --now job-finder-{web.service,sync.timer,fetch.timer,backup.timer}
 ```
 
 Google ends the sign-in after a week, as long as the app is in testing. Then the page says that the email failed,
@@ -74,10 +74,11 @@ Start at `cmd/job-finder/main.go`: it reads the command and calls one of these p
 | `mail` | Downloads from Gmail and works out what each email means | `vacancy` |
 | `database` | Connects to Postgres and makes the tables | |
 | `health` | Remembers how each download went, and says when data is old | |
+| `codehealth` | Measures the code and its tests | |
 | `backup` | Copies the database to a file, and tests that it restores | |
 | `inbox` | Keeps a copy of your email in the database | `mail` |
 | `applog` | Your applications: what you saw, applied to, and the result | `vacancy`, `mail` |
-| `web` | The page in the browser | `applog`, `search`, `joblist`, `health` |
+| `web` | The page in the browser | `applog`, `search`, `joblist`, `health`, `codehealth` |
 | `fakeweb`, `testdb` | A small web and an empty database for tests | |
 
 Run every command from the top folder of the project, because the paths to `data/` and
@@ -88,8 +89,9 @@ known security bugs with govulncheck, and passwords or keys with gitleaks. The r
 which package may use which, and how long a function or file may get.
 
 `check.sh` measures how much of the code the tests run, and fails when it is too little.
-http://localhost:8080/health shows that number and whether the tests notice mistakes.
-`automatic/measure.sh` measures both when `main` has changed.
+http://localhost:8080/health measures your code each time you open it: the tests, how much they run,
+the most complex functions, the longest files, known security holes and packages with an update.
+It also has a button for each package to see whether its tests notice mistakes. Nothing is stored.
 
 ## The page
 
@@ -99,7 +101,7 @@ does the same as `jobs -save`, from the jobs that `fetch` stored. Every button s
 
 The line at the top says how old your data is. It turns red when a download failed, when the data
 is too old, or when it found much less than the time before. `internal/health/health.go`
-has the limits, and http://localhost:8080/health shows more, such as
+has the limits, and http://localhost:8080/data shows more, such as
 websites that had jobs before and now have none, and emails that fit no application.
 
 Below a role is a link to its emails. `applog/emails.go` links each email to an application after
@@ -205,6 +207,6 @@ While the Google project is in testing, the sign-in ends after 7 days. The app t
 
 In `internal/`, `mail/signin.go` signs in, `mail/gmail.go` downloads, `mail/mail.go` works out what an email means, and `applog/track.go`
 works out what that changes. When it is not clear which application
-an email is about, the health page lists it for you to check instead of guessing. `applog/match.go` decides that.
+an email is about, the data page lists it for you to check instead of guessing. `applog/match.go` decides that.
 
 Google limits how many emails an app can read each minute, so `sync` pauses when there are many.
