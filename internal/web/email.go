@@ -24,12 +24,8 @@ func (web *Server) checkEmail(w http.ResponseWriter, r *http.Request) {
 	defer stop()
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	sendNow(w, emailTemplate, "top", nil)
-	var added int
-	err := web.one(func() (err error) {
-		added, err = web.collector.Email(ctx, func(done, total int) {
-			sendNow(w, emailTemplate, "progress", struct{ Done, Total int }{done, total})
-		})
-		return err
+	added, err := web.app.CheckEmail(ctx, func(done, total int) {
+		sendNow(w, emailTemplate, "progress", struct{ Done, Total int }{done, total})
 	})
 	switch {
 	case errors.Is(err, context.DeadlineExceeded) && added > 0:

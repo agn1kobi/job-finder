@@ -15,7 +15,7 @@ import (
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
 
-func linkEmails(t *testing.T, web *Server, pool *pgxpool.Pool) {
+func linkEmails(t *testing.T, web *testSite, pool *pgxpool.Pool) {
 	t.Helper()
 	emails, err := inbox.NewStore(pool).AboutApplications(context.Background())
 	if err != nil {
@@ -26,10 +26,10 @@ func linkEmails(t *testing.T, web *Server, pool *pgxpool.Pool) {
 	}
 }
 
-func webWithProposals(t *testing.T) *Server {
+func webWithProposals(t *testing.T) *testSite {
 	t.Helper()
 	pool := testdb.New(t)
-	web := New(pool, &fakeCollector{})
+	web := newSite(pool, &fakeCollector{})
 	add(t, web, &applog.Application{Company: "Example", Role: "Data Engineer", Status: "applied", DateApplied: "2026-12-01", Result: "waiting"})
 	_, err := pool.Exec(context.Background(), `INSERT INTO emails (id, thread_id, sent_at, from_name, from_address, subject, body, raw) VALUES
 		('invite', '', '2026-12-05', '', 'jobs@example.com', 'Your application for Data Engineer', 'We invite you to an interview. <b>Hi</b>', '{}'),
@@ -73,11 +73,11 @@ func TestLookingAtTheProposalsChangesNothing(t *testing.T) {
 	}
 }
 
-func decide(web *Server, decision string, emails ...string) *httptest.ResponseRecorder {
+func decide(web *testSite, decision string, emails ...string) *httptest.ResponseRecorder {
 	return send(web, "/proposals", url.Values{"decision": {decision}, "email": emails, "back": {"/proposals"}})
 }
 
-func resultsOf(t *testing.T, web *Server) string {
+func resultsOf(t *testing.T, web *testSite) string {
 	t.Helper()
 	var results []string
 	for _, app := range load(t, web).Applications {

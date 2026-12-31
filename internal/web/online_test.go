@@ -23,7 +23,7 @@ func (g fakeGuard) Protect(next http.Handler) http.Handler {
 	})
 }
 
-func visit(web *Server, guard Guard, method, path string, headers ...string) *httptest.ResponseRecorder {
+func visit(web *testSite, guard Guard, method, path string, headers ...string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, "https://jobs.example"+path, nil)
 	for i := 0; i < len(headers); i += 2 {
 		request.Header.Set(headers[i], headers[i+1])

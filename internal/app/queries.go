@@ -1,0 +1,142 @@
+package app
+
+import (
+	"context"
+	"regexp"
+	"slices"
+
+	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/joblist"
+	"github.com/agn1kobi/job-finder/internal/mail"
+)
+
+const LongWait = 30
+
+type Item struct {
+	Row     *applog.Application
+	Group   applog.Group
+	Days    int
+	Long    bool
+	Link    string
+	Guessed string
+	Actions []applog.Action
+	Emails  int
+}
+
+type Overview struct {
+	Items    []Item
+	Health   []health.Status
+	Proposed int
+}
+
+func (a *App) Overview(ctx context.Context) (overview Overview, err error) {
+	if overview.Items, err = a.items(ctx); err != nil {
+		return overview, err
+	}
+	if overview.Health, err = a.health.Report(ctx, a.Now()); err != nil {
+		return overview, err
+	}
+	changes, _, err := a.readEmails(ctx)
+	overview.Proposed = len(changes)
+	return overview, err
+}
+
+func (a *App) items(ctx context.Context) ([]Item, error) {
+	log, err := a.log.Load(ctx)
+	if err != nil {
+		return nil, err
+	}
+	guessed, err := a.companies.GuessedWebsites(ctx)
+	if err != nil {
+		return nil, err
+	}
+	emails, err := a.log.CountEmails(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var items []Item
+	for _, row := range log.Applications {
+		item := a.itemOf(row)
+		item.Guessed, item.Emails = guessed[row.KvK], emails[row.ID]
+		items = append(items, item)
+	}
+	return items, nil
+}
+
+var link = regexp.MustCompile(`https?://\S+`)
+
+func (a *App) itemOf(row *applog.Application) Item {
+	days := applog.DaysWaiting(row, a.Now())
+	return Item{
+		Row: row, Group: applog.GroupOf(row), Actions: applog.ActionsFor(row),
+		Days: days, Long: days >= LongWait, Link: link.FindString(row.Note),
+	}
+}
+
+func (a *App) readEmails(ctx context.Context) (changes []*applog.Change, unmatched []mail.Update, err error) {
+	updates, err := a.log.Updates(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	log, err := a.log.Load(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	changes, unmatched = log.Apply(updates)
+	return changes, unmatched, nil
+}
+
+type Proposals struct {
+	Changes []*applog.Change
+	Texts   map[string]string
+}
+
+func (a *App) Proposals(ctx context.Context) (proposals Proposals, err error) {
+	if proposals.Changes, _, err = a.readEmails(ctx); err != nil {
+		return proposals, err
+	}
+	var ids []string
+	for _, change := range proposals.Changes {
+		for _, update := range change.Updates {
+			ids = append(ids, update.Email.ID)
+		}
+	}
+	proposals.Texts, err = a.log.Texts(ctx, ids)
+	return proposals, err
+}
+
+type History struct {
+	App    *applog.Application
+	Emails []applog.LinkedEmail
+}
+
+func (a *App) History(ctx context.Context, id int64) (history History, err error) {
+	log, err := a.log.Load(ctx)
+	if err != nil {
+		return history, err
+	}
+	if history.App, err = log.Find(id); err != nil {
+		return history, err
+	}
+	history.Emails, err = a.log.Emails(ctx, id)
+	return history, err
+}
+
+type Data struct {
+	Health    []health.Status
+	Broken    []joblist.Broken
+	Unmatched []mail.Update
+}
+
+func (a *App) Data(ctx context.Context) (data Data, err error) {
+	if data.Health, err = a.health.Report(ctx, a.Now()); err != nil {
+		return data, err
+	}
+	if data.Broken, err = a.jobs.BrokenBoards(ctx); err != nil {
+		return data, err
+	}
+	_, data.Unmatched, err = a.readEmails(ctx)
+	slices.Reverse(data.Unmatched)
+	return data, err
+}

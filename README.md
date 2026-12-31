@@ -54,7 +54,8 @@ Start at `cmd/job-finder/main.go`: it reads the command and calls one of these p
 | `applog` | Your applications: what you saw, applied to, and the result | `vacancy`, `mail` |
 | `login` | Lets only the owner in, with a Google sign-in, and connects Gmail | `mail` |
 | `gmailkey` | Keeps the key to Gmail in the database, encrypted | |
-| `web` | The page in the browser | `applog`, `search`, `joblist`, `health`, `codehealth` |
+| `app` | Everything you can do and see: commands change something and return it or its id, queries only read | `applog`, `search`, `joblist`, `health` |
+| `web` | The pages in the browser. It asks `app`, and never the database | `app`, `codehealth` |
 | `fakeweb`, `testdb` | A small web and an empty database for tests | |
 
 Run every command from the top folder of the project, because the path to `boards.csv`
@@ -85,7 +86,7 @@ every "Check email", by company and role, or by the conversation it is in.
 "This is wrong" saves a note in the `flags` table. Later, ask Claude Code to go through them.
 
 In `internal/`, `applog/status.go` holds the rules (which group a row is in, what each button changes), `web/web.go`
-answers the browser, and `web/web.html` is the page. You can click while something else runs:
+answers the browser, `web/list.go` filters and sorts, and `web/web.html` is the page. You can click while something else runs:
 `Update` in `applog/store.go` makes them wait for each other, so no change gets lost.
 
 ## How it runs online

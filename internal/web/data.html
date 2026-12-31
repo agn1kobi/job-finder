@@ -25,7 +25,7 @@
 <p>Websites change without telling us. The app would not crash: jobs would just stop to appear.</p>
 <table>
   <tr><th>Data</th><th class="number">Found last time</th><th class="number">Could not be read</th></tr>
-  {{range .Data}}<tr><td{{if .Bad}} class="late"{{end}}>{{.Text}}</td><td class="number">{{.Found}}</td><td class="number">{{.Failed}}</td></tr>
+  {{range .Health}}<tr><td{{if .Bad}} class="late"{{end}}>{{.Text}}</td><td class="number">{{.Found}}</td><td class="number">{{.Failed}}</td></tr>
   {{end}}
 </table>
 

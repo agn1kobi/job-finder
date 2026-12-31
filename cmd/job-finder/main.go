@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/agn1kobi/job-finder/internal/app"
 	"github.com/agn1kobi/job-finder/internal/backup"
 	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/collect"
@@ -60,7 +61,9 @@ func run(args []string) error {
 	case "web":
 		port := flags.Int("port", 8080, "port on this computer")
 		flags.Parse(rest)
-		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return web.New(pool, newCollector(pool, client, noGmail)).Serve(*port) })
+		return withDatabase(ctx, func(pool *pgxpool.Pool) error {
+			return web.New(app.New(pool, newCollector(pool, client, noGmail))).Serve(*port)
+		})
 	case "search":
 		limit := flags.Int("n", 500, "how many companies to check")
 		flags.Parse(rest)
@@ -133,7 +136,7 @@ func serveOnline(ctx context.Context, client *http.Client) error {
 		return mail.NewClient(ctx, config.OAuth(), token)
 	}
 	guard := login.New(config, client, keys)
-	return web.New(pool, newCollector(pool, client, gmail)).ServeOnline(ctx, cmp.Or(os.Getenv("PORT"), "8080"), guard, keys)
+	return web.New(app.New(pool, newCollector(pool, client, gmail))).ServeOnline(ctx, cmp.Or(os.Getenv("PORT"), "8080"), guard, keys)
 }
 
 func searchSponsors(ctx context.Context, client *http.Client, pool *pgxpool.Pool, limit int) error {

@@ -13,7 +13,7 @@ import (
 
 // webWithCode has a page about a small program. The tool for the complexity is
 // not in that program, so that part must fail without stopping the others.
-func webWithCode(t *testing.T) *Server {
+func webWithCode(t *testing.T) *testSite {
 	t.Helper()
 	dir := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(dir, "internal", "small"), 0o700); err != nil {
