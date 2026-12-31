@@ -13,7 +13,7 @@ import (
 
 	"github.com/agn1kobi/job-finder/internal/domain/mail"
 	"github.com/agn1kobi/job-finder/internal/fakeweb"
-	"github.com/agn1kobi/job-finder/internal/infrastructure/gmail"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
 
@@ -45,7 +45,7 @@ func (g *fakeGmail) client() *http.Client {
 
 func TestSyncDownloadsEachEmailOnce(t *testing.T) {
 	ctx := context.Background()
-	store := NewStore(testdb.New(t))
+	store := repository.NewEmails(testdb.New(t))
 	gmail := &fakeGmail{subjects: map[string]string{"a": "Your application", "b": "Lunch?"}, downloads: map[string]int{}}
 
 	for _, want := range []int{2, 0} {
@@ -66,9 +66,9 @@ func TestSyncDownloadsEachEmailOnce(t *testing.T) {
 
 func TestAboutApplications(t *testing.T) {
 	ctx := context.Background()
-	store := NewStore(testdb.New(t))
+	store := repository.NewEmails(testdb.New(t))
 	day := func(d int) time.Time { return time.Date(2026, 12, d, 12, 0, 0, 0, time.UTC) }
-	var messages []gmail.Message
+	var messages []mail.Message
 	for i, email := range []mail.Email{
 		{Subject: "Je sollicitatie", Date: day(9)},
 		{Subject: "Hello", Body: "Thank you for applying.", FromName: "Example", FromAddress: "jobs@example.com", Date: day(5)},
@@ -76,9 +76,9 @@ func TestAboutApplications(t *testing.T) {
 		{Subject: "Jobs you applied for", FromAddress: "jobalerts-noreply@linkedin.com", Date: day(7)},
 	} {
 		email.ID = fmt.Sprint(i)
-		messages = append(messages, gmail.Message{Email: email, Raw: []byte("{}")})
+		messages = append(messages, mail.Message{Email: email, Raw: []byte("{}")})
 	}
-	if err := store.save(ctx, messages); err != nil {
+	if err := store.Save(ctx, messages); err != nil {
 		t.Fatal(err)
 	}
 	got, err := store.AboutApplications(ctx)
@@ -93,7 +93,7 @@ func TestAboutApplications(t *testing.T) {
 func TestSyncTellsItsProgress(t *testing.T) {
 	gmail := &fakeGmail{subjects: map[string]string{"a": "Your application", "b": "Lunch?"}, downloads: map[string]int{}}
 	var got []int
-	_, err := Sync(context.Background(), gmail.client(), "https://gmail.example", NewStore(testdb.New(t)), time.Time{}, func(done, total int) {
+	_, err := Sync(context.Background(), gmail.client(), "https://gmail.example", repository.NewEmails(testdb.New(t)), time.Time{}, func(done, total int) {
 		got = append(got, done, total)
 	})
 	if err != nil || fmt.Sprint(got) != "[2 2]" {

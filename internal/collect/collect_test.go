@@ -12,12 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/board"
+	"github.com/agn1kobi/job-finder/internal/domain/company"
+	"github.com/agn1kobi/job-finder/internal/domain/health"
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 	"github.com/agn1kobi/job-finder/internal/fakeweb"
-	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
-	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
 
@@ -42,11 +41,11 @@ func newCollector(t *testing.T) *Collector {
 
 func emailStatus(t *testing.T, c *Collector) string {
 	t.Helper()
-	report, err := health.NewStore(c.Pool).Report(context.Background(), time.Now())
+	histories, err := repository.NewRuns(c.Pool).Histories(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	return report[0].Text
+	return health.Report(histories, time.Now())[0].Text
 }
 
 func TestEmailCountsWhatIsNew(t *testing.T) {
@@ -102,7 +101,7 @@ func collectorWithSite(t *testing.T) (*Collector, *jobSite) {
 	t.Helper()
 	c, site := newCollector(t), &jobSite{}
 	c.Internet = &http.Client{Transport: fakeweb.Func(site.answer)}
-	testdb.AddCompany(t, c.Pool, board.Board{Sponsor: vacancy.Sponsor{Name: "Example", KvK: "1"}, Kind: "greenhouse", Slug: "example"})
+	testdb.AddCompany(t, c.Pool, company.Board{Sponsor: vacancy.Sponsor{Name: "Example", KvK: "1"}, Kind: "greenhouse", Slug: "example"})
 	return c, site
 }
 
@@ -130,7 +129,7 @@ func TestAFailedDownloadKeepsTheEarlierJobs(t *testing.T) {
 	if _, err := c.Jobs(context.Background()); err == nil {
 		t.Fatal("the site is down")
 	}
-	if open, err := joblist.NewStore(c.Pool).Open(context.Background()); err != nil || len(open) != 1 {
+	if open, err := repository.NewJobs(c.Pool).Open(context.Background()); err != nil || len(open) != 1 {
 		t.Errorf("got %d jobs and %v, want the one that was read before", len(open), err)
 	}
 }

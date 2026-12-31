@@ -27,13 +27,7 @@ const URL = "https://gmail.googleapis.com/gmail/v1/users/me"
 // That is 100 emails a minute, so stay a little below it.
 const emailsPerMinute = 90
 
-type Message struct {
-	ThreadID string
-	Email    mail.Email
-	Raw      json.RawMessage
-}
-
-func FetchMessages(ctx context.Context, client *http.Client, address string, ids []string, save func([]Message) error) error {
+func FetchMessages(ctx context.Context, client *http.Client, address string, ids []string, save func([]mail.Message) error) error {
 	done := 0
 	for batch := range slices.Chunk(ids, emailsPerMinute) {
 		if done > 0 {
@@ -62,11 +56,11 @@ func sleep(ctx context.Context, pause time.Duration) error {
 	}
 }
 
-func fetchBatch(ctx context.Context, client *http.Client, address string, ids []string) ([]Message, error) {
+func fetchBatch(ctx context.Context, client *http.Client, address string, ids []string) ([]mail.Message, error) {
 	var (
 		wait     sync.WaitGroup
 		slots    = make(chan struct{}, 10)
-		messages = make([]Message, len(ids))
+		messages = make([]mail.Message, len(ids))
 		errs     = make([]error, len(ids))
 	)
 	for i, id := range ids {
@@ -77,7 +71,7 @@ func fetchBatch(ctx context.Context, client *http.Client, address string, ids []
 		})
 	}
 	wait.Wait()
-	var found []Message
+	var found []mail.Message
 	for i, err := range errs {
 		var refused *refusal
 		if errors.As(err, &refused) && refused.status == http.StatusNotFound {
@@ -207,10 +201,10 @@ func (p part) find(contentType string) string {
 	return ""
 }
 
-func fetchMessage(ctx context.Context, client *http.Client, address, id string) (Message, error) {
+func fetchMessage(ctx context.Context, client *http.Client, address, id string) (mail.Message, error) {
 	var raw json.RawMessage
 	if err := getJSON(ctx, client, address+"/messages/"+url.PathEscape(id)+"?format=full", &raw); err != nil {
-		return Message{}, err
+		return mail.Message{}, err
 	}
 	var content struct {
 		ThreadID string
@@ -218,11 +212,11 @@ func fetchMessage(ctx context.Context, client *http.Client, address, id string) 
 		Date     string `json:"internalDate"`
 	}
 	if err := json.Unmarshal(raw, &content); err != nil {
-		return Message{}, fmt.Errorf("email %s: %w", id, err)
+		return mail.Message{}, fmt.Errorf("email %s: %w", id, err)
 	}
 	millis, err := strconv.ParseInt(content.Date, 10, 64)
 	if err != nil {
-		return Message{}, fmt.Errorf("date of email %s: %w", id, err)
+		return mail.Message{}, fmt.Errorf("date of email %s: %w", id, err)
 	}
 	email := mail.Email{
 		ID:      id,
@@ -233,7 +227,7 @@ func fetchMessage(ctx context.Context, client *http.Client, address, id string) 
 	if from, err := netmail.ParseAddress(content.Payload.header("From")); err == nil {
 		email.FromName, email.FromAddress = from.Name, from.Address
 	}
-	return Message{ThreadID: content.ThreadID, Email: email, Raw: raw}, nil
+	return mail.Message{ThreadID: content.ThreadID, Email: email, Raw: raw}, nil
 }
 
 // Some senders put only "open this in a browser" in the text version.

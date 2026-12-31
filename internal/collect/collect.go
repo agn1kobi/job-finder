@@ -13,14 +13,13 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/agn1kobi/job-finder/internal/backup"
-	"github.com/agn1kobi/job-finder/internal/board"
+	"github.com/agn1kobi/job-finder/internal/domain/company"
+	"github.com/agn1kobi/job-finder/internal/domain/health"
 	"github.com/agn1kobi/job-finder/internal/domain/mail"
-	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/inbox"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/backup"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/jobsite"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
-	"github.com/agn1kobi/job-finder/internal/joblist"
-	"github.com/agn1kobi/job-finder/internal/search"
 )
 
 type Collector struct {
@@ -32,7 +31,7 @@ type Collector struct {
 }
 
 func (c *Collector) Email(ctx context.Context, progress inbox.Progress) (added int, err error) {
-	err = health.NewStore(c.Pool).Record(ctx, health.Sync, func() (health.Result, error) {
+	err = repository.NewRuns(c.Pool).Record(ctx, health.Sync, func() (health.Result, error) {
 		if added, err = c.newEmails(ctx, progress); err != nil {
 			return health.Result{Found: added}, err
 		}
@@ -46,11 +45,11 @@ func (c *Collector) newEmails(ctx context.Context, progress inbox.Progress) (int
 	if err != nil {
 		return 0, err
 	}
-	return inbox.Sync(ctx, client, c.GmailURL, inbox.NewStore(c.Pool), c.Since, progress)
+	return inbox.Sync(ctx, client, c.GmailURL, repository.NewEmails(c.Pool), c.Since, progress)
 }
 
 func (c *Collector) linkEmails(ctx context.Context) error {
-	emails, err := inbox.NewStore(c.Pool).AboutApplications(ctx)
+	emails, err := repository.NewEmails(c.Pool).AboutApplications(ctx)
 	if err != nil {
 		return err
 	}
@@ -58,22 +57,22 @@ func (c *Collector) linkEmails(ctx context.Context) error {
 }
 
 func (c *Collector) Jobs(ctx context.Context) (counts health.Result, err error) {
-	boards, err := search.NewStore(c.Pool).Boards(ctx)
+	boards, err := repository.NewCompanies(c.Pool).Boards(ctx)
 	if err != nil {
 		return counts, err
 	}
-	err = health.NewStore(c.Pool).Record(ctx, health.Fetch, func() (health.Result, error) {
-		results := board.FetchAll(c.Internet, boards)
+	err = repository.NewRuns(c.Pool).Record(ctx, health.Fetch, func() (health.Result, error) {
+		results := jobsite.FetchAll(c.Internet, boards)
 		counts = countJobs(results)
 		if counts.Failed == len(boards) {
 			return counts, errors.New("no board could be read: does the internet work?")
 		}
-		return counts, joblist.NewStore(c.Pool).Save(ctx, results)
+		return counts, repository.NewJobs(c.Pool).Save(ctx, results)
 	})
 	return counts, err
 }
 
-func countJobs(results []board.Result) (counts health.Result) {
+func countJobs(results []company.Fetched) (counts health.Result) {
 	for _, result := range results {
 		counts.Found += len(result.Jobs)
 		if result.Err != nil {
@@ -86,7 +85,7 @@ func countJobs(results []board.Result) (counts health.Result) {
 
 func (c *Collector) Backup(ctx context.Context, w io.Writer) error {
 	var file *os.File
-	err := health.NewStore(c.Pool).Record(ctx, health.Backup, func() (result health.Result, err error) {
+	err := repository.NewRuns(c.Pool).Record(ctx, health.Backup, func() (result health.Result, err error) {
 		file, result.Found, err = backup.Temporary(ctx, c.Pool)
 		return result, err
 	})

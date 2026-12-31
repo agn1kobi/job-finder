@@ -101,9 +101,9 @@ jobs:
       - name: Read random answers from Gmail
         run: go test -run '^$' -fuzz '^FuzzFetchMessage$' -fuzztime 20s ./internal/infrastructure/gmail
       - name: Read random answers from job sites
-        run: go test -run '^$' -fuzz '^FuzzParsers$' -fuzztime 20s ./internal/board
+        run: go test -run '^$' -fuzz '^FuzzParsers$' -fuzztime 20s ./internal/infrastructure/jobsite
       - name: Read random careers pages
-        run: go test -run '^$' -fuzz '^FuzzJobsOnPage$' -fuzztime 20s ./internal/board
+        run: go test -run '^$' -fuzz '^FuzzJobsOnPage$' -fuzztime 20s ./internal/infrastructure/jobsite
 
   security:
     name: No leaked passwords, no known security holes

@@ -1,0 +1,42 @@
+package repository
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/agn1kobi/job-finder/internal/domain/company"
+)
+
+type Companies struct {
+	pool *pgxpool.Pool
+}
+
+func NewCompanies(pool *pgxpool.Pool) *Companies { return &Companies{pool: pool} }
+
+func (s *Companies) Find(ctx context.Context, id string) (c company.Company, err error) {
+	var key pgtype.UUID
+	if key.Scan(id) != nil {
+		return c, company.ErrNotFound
+	}
+	var read company.Read
+	var at *time.Time
+	err = s.pool.QueryRow(ctx, `
+		SELECT id, name, kvk, board, slug, on_register, website, proof, note,
+			read_at, coalesce(last_jobs, 0), coalesce(problem, ''), coalesce(failing_since, empty_since)
+		FROM companies LEFT JOIN boards ON company_id = id WHERE id = $1`, key).Scan(
+		&c.Sponsor.ID, &c.Sponsor.Name, &c.Sponsor.KvK, &c.Kind, &c.Slug, &c.OnRegister, &c.Website, &c.Proof, &c.Note,
+		&at, &read.Jobs, &read.Problem, &read.Since)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return c, company.ErrNotFound
+	}
+	if at != nil {
+		read.At = *at
+		c.Read = &read
+	}
+	return c, err
+}

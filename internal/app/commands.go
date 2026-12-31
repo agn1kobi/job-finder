@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/agn1kobi/job-finder/internal/domain/application"
+	"github.com/agn1kobi/job-finder/internal/domain/health"
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
-	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/inbox"
 )
 
@@ -37,8 +37,8 @@ func (a *App) FindJobs(ctx context.Context) (ids []string, err error) {
 }
 
 func (a *App) refreshJobs(ctx context.Context) error {
-	fresh, err := a.health.IsFresh(ctx, health.Fetch, jobsStayFresh, a.Now())
-	if err != nil || fresh {
+	history, err := a.runs.History(ctx, health.Fetch)
+	if err != nil || history.IsFresh(jobsStayFresh, a.Now()) {
 		return err
 	}
 	_, err = a.collector.Jobs(ctx)

@@ -1,6 +1,6 @@
 # Design
 
-The rules for where code goes. The tables are in `internal/database/migrations`, and what is planned is in
+The rules for where code goes. The tables are in `internal/infrastructure/database/migrations`, and what is planned is in
 the pinned "Plan" issue.
 
 ## Layers

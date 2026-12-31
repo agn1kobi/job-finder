@@ -51,19 +51,19 @@ from there to the rules and the database.
 | --- | --- |
 | `web` | The server: sends the Vue app, and guards it and the API |
 | `api` | Answers the pages in JSON. It asks `app`, and never the database |
+| `login` | Lets only the owner in |
 | `app` | Everything you can do and see, as commands and queries |
-| `company` | One company: its website, and what is up with its jobs page |
+| `collect`, `inbox` | The work behind the buttons |
 | `domain/application` | Your applications: the stages, which email belongs to which one, and which jobs to pick |
+| `domain/company` | A company, and where its jobs are |
 | `domain/vacancy` | What a job is, and which roles, companies and places fit |
 | `domain/mail` | What an email means |
-| `infrastructure/repository` | Saves and reads your applications |
-| `infrastructure/gmail`, `inbox` | Downloads from Gmail, and keeps a copy |
-| `search` | Downloads the register and finds the jobs pages of sponsors |
-| `board`, `joblist` | Reads the jobs on job sites and careers pages, and keeps them |
-| `collect`, `health` | The work behind the buttons, and how each download went |
-| `login`, `gmailkey` | Lets only the owner in, and keeps the key to Gmail, encrypted |
-| `database`, `backup` | Connects to Postgres, makes the tables, and copies them to a file |
-| `webpage` | Reads pages from the internet |
+| `domain/health` | When data is too old or strange |
+| `infrastructure/repository` | All SQL: saves and reads what the domain has |
+| `infrastructure/database`, `backup` | Connects to Postgres, makes the tables, and copies them to a file |
+| `infrastructure/gmail`, `gmailkey` | Downloads from Gmail, and keeps the key to it, encrypted |
+| `infrastructure/search` | Downloads the register and finds the jobs pages of sponsors |
+| `infrastructure/jobsite`, `webpage` | Reads the jobs on job sites and careers pages |
 | `fakeweb`, `testdb` | A small web and an empty database for tests |
 
 When something surprises you:
@@ -74,7 +74,7 @@ When something surprises you:
 | Two companies taken for one | `domain/vacancy/names.go` |
 | An email at the wrong application | `domain/application/match.go`, `infrastructure/repository/application_emails.go` |
 | A strange proposal | `domain/mail/mail.go`, `domain/application/track.go` |
-| A company without jobs | `search/search.go`, `board/page.go` |
+| A company without jobs | `search/search.go` and `jobsite/page.go` in `infrastructure` |
 
 ## How it runs online
 

@@ -4,14 +4,12 @@ import (
 	"context"
 	"slices"
 
-	"github.com/agn1kobi/job-finder/internal/company"
 	"github.com/agn1kobi/job-finder/internal/domain/application"
+	"github.com/agn1kobi/job-finder/internal/domain/company"
+	"github.com/agn1kobi/job-finder/internal/domain/health"
 	"github.com/agn1kobi/job-finder/internal/domain/mail"
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
-	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
-	"github.com/agn1kobi/job-finder/internal/joblist"
-	"github.com/agn1kobi/job-finder/internal/search"
 )
 
 const longWait = 30
@@ -32,7 +30,7 @@ type Status struct {
 }
 
 func (a *App) Status(ctx context.Context) (status Status, err error) {
-	if status.Health, err = a.health.Report(ctx, a.Now()); err != nil {
+	if status.Health, err = a.health(ctx); err != nil {
 		return status, err
 	}
 	changes, _, err := a.readEmails(ctx)
@@ -40,12 +38,17 @@ func (a *App) Status(ctx context.Context) (status Status, err error) {
 	return status, err
 }
 
+func (a *App) health(ctx context.Context) ([]health.Status, error) {
+	histories, err := a.runs.Histories(ctx)
+	return health.Report(histories, a.Now()), err
+}
+
 func (a *App) Applications(ctx context.Context) ([]Item, error) {
 	log, err := a.log.Load(ctx)
 	if err != nil {
 		return nil, err
 	}
-	guessed, err := a.search.GuessedWebsites(ctx)
+	guessed, err := a.companies.GuessedWebsites(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -157,19 +160,19 @@ func (a *App) History(ctx context.Context, id string) (history History, err erro
 
 type Data struct {
 	Health    []health.Status
-	Broken    []joblist.Broken
+	Broken    []company.Broken
 	Unmatched []mail.Update
-	Notes     []search.Note
+	Notes     []company.Note
 }
 
 func (a *App) Data(ctx context.Context) (data Data, err error) {
-	if data.Health, err = a.health.Report(ctx, a.Now()); err != nil {
+	if data.Health, err = a.health(ctx); err != nil {
 		return data, err
 	}
 	if data.Broken, err = a.jobs.BrokenBoards(ctx); err != nil {
 		return data, err
 	}
-	if data.Notes, err = a.search.Notes(ctx); err != nil {
+	if data.Notes, err = a.companies.Notes(ctx); err != nil {
 		return data, err
 	}
 	_, data.Unmatched, err = a.readEmails(ctx)

@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/agn1kobi/job-finder/internal/database"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/database"
 )
 
 // Without Postgres the test is skipped, except on GitHub, where that must not go unnoticed.

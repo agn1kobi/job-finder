@@ -10,12 +10,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/agn1kobi/job-finder/internal/company"
-	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/domain/health"
 	"github.com/agn1kobi/job-finder/internal/inbox"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
-	"github.com/agn1kobi/job-finder/internal/joblist"
-	"github.com/agn1kobi/job-finder/internal/search"
 )
 
 type Collector interface {
@@ -28,10 +25,9 @@ type App struct {
 	Now func() time.Time
 
 	log       *repository.Applications
-	companies *company.Store
-	search    *search.Store
-	health    *health.Store
-	jobs      *joblist.Store
+	companies *repository.Companies
+	runs      *repository.Runs
+	jobs      *repository.Jobs
 	collector Collector
 	working   sync.Mutex
 }
@@ -39,7 +35,7 @@ type App struct {
 func New(pool *pgxpool.Pool, collector Collector) *App {
 	return &App{
 		Now: time.Now, collector: collector,
-		log: repository.NewApplications(pool), companies: company.NewStore(pool), search: search.NewStore(pool), jobs: joblist.NewStore(pool), health: health.NewStore(pool),
+		log: repository.NewApplications(pool), companies: repository.NewCompanies(pool), jobs: repository.NewJobs(pool), runs: repository.NewRuns(pool),
 	}
 }
 

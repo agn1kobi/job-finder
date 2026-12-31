@@ -8,7 +8,7 @@ import (
 
 	"github.com/agn1kobi/job-finder/internal/domain/application"
 	"github.com/agn1kobi/job-finder/internal/domain/mail"
-	"github.com/agn1kobi/job-finder/internal/inbox"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
 )
 
 // apiWithProposals has one application with two emails, and an email about a new one.
@@ -19,7 +19,7 @@ func apiWithProposals(t *testing.T) *testAPI {
 		('invite', '', '2026-12-05', '', 'jobs@example.com', 'Your application for Data Engineer', 'We invite you to an interview.', '{}'),
 		('no', '', '2026-12-09', '', 'jobs@example.com', 'Your application for Data Engineer', 'We regret to inform you.', '{}'),
 		('new', '', '2026-12-10', '', 'jobs@other.example', 'Your application for Software Tester', 'Thank you for applying.', '{}')`)
-	emails, err := inbox.NewStore(api.pool).AboutApplications(context.Background())
+	emails, err := repository.NewEmails(api.pool).AboutApplications(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
