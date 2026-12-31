@@ -78,14 +78,14 @@ func dateOrNull(day time.Time) *time.Time {
 
 func (s *Store) Open(ctx context.Context) ([]vacancy.Job, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT name, kvk, role, url, location, posted_on
+		SELECT jobs.id, company_id, name, kvk, role, url, location, posted_on
 		FROM jobs JOIN companies ON companies.id = company_id WHERE open ORDER BY jobs.id`)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (job vacancy.Job, err error) {
 		var posted *time.Time
-		err = row.Scan(&job.Company, &job.KvK, &job.Role, &job.URL, &job.Location, &posted)
+		err = row.Scan(&job.ID, &job.CompanyID, &job.Company, &job.KvK, &job.Role, &job.URL, &job.Location, &posted)
 		if posted != nil {
 			job.PostedOn = *posted
 		}

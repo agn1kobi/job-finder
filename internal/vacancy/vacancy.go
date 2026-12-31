@@ -9,12 +9,14 @@ type Sponsor struct {
 }
 
 type Job struct {
-	Company  string
-	KvK      string
-	Role     string
-	URL      string
-	Location string
-	PostedOn time.Time
+	ID        int64
+	CompanyID int64
+	Company   string
+	KvK       string
+	Role      string
+	URL       string
+	Location  string
+	PostedOn  time.Time
 }
 
 type RoleType int

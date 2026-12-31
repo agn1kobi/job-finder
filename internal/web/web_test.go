@@ -44,7 +44,7 @@ func webWithCollector(t *testing.T, collector *fakeCollector) *testSite {
 	web := newSite(testdb.New(t), collector)
 	web.app.Now = func() time.Time { return time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC) }
 	add(t, web,
-		&applog.Application{Company: "Alpha", Role: "Developer", KvK: "11111111", Stage: applog.ToApply, Note: "https://example.com/1"},
+		&applog.Application{Company: "Alpha", Role: "Developer", Stage: applog.ToApply, Note: "https://example.com/1"},
 		&applog.Application{Company: "Beta", Role: "Tester", Stage: applog.Applied, DateApplied: "2026-11-01"},
 		&applog.Application{Company: "Gamma", Role: "PLC Engineer", Stage: applog.Applied, DateApplied: "2026-12-20"},
 		&applog.Application{Company: "Delta", Role: "Developer", Stage: applog.Rejected, StageAt: "2026-12-10T00:00:00Z", DateApplied: "2026-12-01"},
@@ -225,16 +225,15 @@ func TestOtherWebsitesAreRefused(t *testing.T) {
 }
 
 func TestPageWarnsWhenTheWebsiteIsAGuess(t *testing.T) {
-	pool := testdb.New(t)
-	web := newSite(pool, &fakeCollector{})
-	add(t, web,
-		&applog.Application{Company: "Alpha", KvK: "11111111", Stage: applog.ToApply},
-		&applog.Application{Company: "Beta", KvK: "22222222", Stage: applog.ToApply})
-	_, err := pool.Exec(context.Background(), `INSERT INTO companies (name, kvk, website, proof) VALUES
+	web := newSite(testdb.New(t), &fakeCollector{})
+	_, err := web.pool.Exec(context.Background(), `INSERT INTO companies (name, kvk, website, proof) VALUES
 		('Alpha', '11111111', 'https://alpha.example', 'name'), ('Beta', '22222222', 'https://beta.example', 'kvk')`)
 	if err != nil {
 		t.Fatal(err)
 	}
+	add(t, web,
+		&applog.Application{Company: "Alpha", CompanyID: 1, Stage: applog.ToApply},
+		&applog.Application{Company: "Beta", CompanyID: 2, Stage: applog.ToApply})
 	page := send(web, "/", nil).Body.String()
 	if !strings.Contains(page, "https://alpha.example") || strings.Contains(page, "https://beta.example") {
 		t.Error("only Alpha needs a check: Beta shows its KvK number")

@@ -12,7 +12,9 @@ type Application struct {
 	ID          int64
 	Company     string
 	Role        string
-	KvK         string
+	CompanyID   int64
+	JobID       int64
+	Link        string
 	FirstShown  string
 	Stage       Stage
 	StageAt     string
@@ -42,7 +44,7 @@ func (log *Log) Entries() []Entry {
 func (log *Log) AddShown(jobs []vacancy.Job, today time.Time) {
 	for _, job := range jobs {
 		log.Applications = append(log.Applications, &Application{
-			Company: job.Company, Role: job.Role, KvK: job.KvK, Note: job.URL,
+			Company: job.Company, Role: job.Role, CompanyID: job.CompanyID, JobID: job.ID, Link: job.URL,
 			FirstShown: today.Format(time.DateOnly), Stage: ToApply,
 		})
 	}

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"regexp"
 	"slices"
@@ -58,7 +59,7 @@ func (a *App) items(ctx context.Context) ([]Item, error) {
 	var items []Item
 	for _, row := range log.Applications {
 		item := a.itemOf(row)
-		item.Guessed, item.Emails = guessed[row.KvK], emails[row.ID]
+		item.Guessed, item.Emails = guessed[row.CompanyID], emails[row.ID]
 		items = append(items, item)
 	}
 	return items, nil
@@ -70,7 +71,7 @@ func (a *App) itemOf(row *applog.Application) Item {
 	days := applog.DaysWaiting(row, a.Now())
 	return Item{
 		Row: row, Next: row.NextStages(),
-		Days: days, Long: row.Stage == applog.Applied && days >= LongWait, Link: link.FindString(row.Note),
+		Days: days, Long: row.Stage == applog.Applied && days >= LongWait, Link: cmp.Or(row.Link, link.FindString(row.Note)),
 	}
 }
 
