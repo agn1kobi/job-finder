@@ -21,7 +21,7 @@ func TestApplicationsSayWhatYouCanDo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	queries := &Queries{Now: time.Now, Applications: applications, Companies: repository.NewCompanies(pool)}
+	queries := &Queries{Now: time.Now, Applications: applications, CompanyStore: repository.NewCompanies(pool)}
 	items, err := queries.AllApplications(context.Background())
 	if err != nil {
 		t.Fatal(err)

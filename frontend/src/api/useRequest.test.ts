@@ -50,4 +50,18 @@ describe('useRequest', () => {
     await load()
     expect(problem.value).toBeUndefined()
   })
+
+  it.each([
+    ['answer', () => Promise.resolve('late')],
+    ['problem', () => Promise.reject(new Error('late'))],
+  ])('ignores a late %s to an older question', async (_, answerLate) => {
+    let finish: () => void = () => undefined
+    const late = new Promise<void>((resolve) => (finish = resolve)).then(answerLate)
+    const ask = vi.fn().mockReturnValueOnce(late).mockResolvedValueOnce('new')
+    const { data, problem, load } = useRequest(ask)
+    await load()
+    finish()
+    await flushPromises()
+    expect([data.value, problem.value]).toEqual(['new', undefined])
+  })
 })

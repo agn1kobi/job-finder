@@ -1,10 +1,10 @@
 <script setup lang="ts">
-defineProps<{ tabs: { name: string; count: number }[]; current: string }>()
+defineProps<{ tabs: { name: string; count: number }[]; current: string; label: string }>()
 defineEmits<{ choose: [name: string] }>()
 </script>
 
 <template>
-  <nav aria-label="Which applications">
+  <nav :aria-label="label">
     <button
       v-for="tab in tabs"
       :key="tab.name"

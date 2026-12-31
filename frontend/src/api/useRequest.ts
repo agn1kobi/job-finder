@@ -18,12 +18,17 @@ export function useRequest<T>(ask: () => Promise<T>): Request<T> {
   const data = shallowRef<T>()
   const problem = ref<Problem>()
 
+  let last = 0
+
   async function load() {
+    const mine = ++last
     try {
-      data.value = await ask()
+      const answer = await ask()
+      if (mine !== last) return
+      data.value = answer
       problem.value = undefined
     } catch (error) {
-      problem.value = toProblem(error)
+      if (mine === last) problem.value = toProblem(error)
     }
   }
 

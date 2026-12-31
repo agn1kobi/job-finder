@@ -177,3 +177,15 @@ type Company struct {
 	Applications   []Application
 	Similar        []Sponsor // on the register, when this one is not
 }
+
+func answerCompany(found company.Company) Company {
+	return Company{
+		Sponsor: Sponsor(found.Sponsor), OtherNames: found.OtherNames, OnRegister: found.OnRegister, Website: found.Website, WebsiteIsGuess: found.WebsiteIsGuess(),
+		Note: found.Note, JobsPage: answerJobsPage(found),
+	}
+}
+
+type CompanyList struct {
+	All, Mine, Broken int
+	Companies         []Company // their jobs are only those that fit and are not in the list yet
+}

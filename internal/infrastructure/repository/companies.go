@@ -23,17 +23,24 @@ func (s *Companies) Find(ctx context.Context, id string) (c company.Company, err
 	if key.Scan(id) != nil {
 		return c, company.ErrNotFound
 	}
-	var read company.Read
-	var at *time.Time
-	err = s.pool.QueryRow(ctx, `
-		SELECT id, name, ARRAY(SELECT name FROM company_names WHERE company_id = companies.id ORDER BY name), kvk, board, slug, on_register, website, proof, note,
-			read_at, coalesce(last_jobs, 0), coalesce(problem, ''), coalesce(failing_since, empty_since)
-		FROM companies LEFT JOIN boards ON company_id = id WHERE id = $1`, key).Scan(
-		&c.Sponsor.ID, &c.Sponsor.Name, &c.OtherNames, &c.Sponsor.KvK, &c.Kind, &c.Slug, &c.OnRegister, &c.Website, &c.Proof, &c.Note,
-		&at, &read.Jobs, &read.Problem, &read.Since)
+	c, err = scanCompany(s.pool.QueryRow(ctx, selectCompanies+" WHERE id = $1", key))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, company.ErrNotFound
 	}
+	return c, err
+}
+
+const selectCompanies = `
+	SELECT id, name, ARRAY(SELECT name FROM company_names WHERE company_id = companies.id ORDER BY name), kvk, board, slug, on_register, website, proof, note,
+		read_at, coalesce(last_jobs, 0), coalesce(problem, ''), coalesce(failing_since, empty_since)
+	FROM companies LEFT JOIN boards ON company_id = id`
+
+func scanCompany(row pgx.Row) (c company.Company, err error) {
+	var read company.Read
+	var at *time.Time
+	err = row.Scan(
+		&c.Sponsor.ID, &c.Sponsor.Name, &c.OtherNames, &c.Sponsor.KvK, &c.Kind, &c.Slug, &c.OnRegister, &c.Website, &c.Proof, &c.Note,
+		&at, &read.Jobs, &read.Problem, &read.Since)
 	if at != nil {
 		read.At = *at
 		c.Read = &read

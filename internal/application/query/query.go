@@ -16,7 +16,7 @@ type Queries struct {
 	Now func() time.Time
 
 	Applications application.Repository
-	Companies    company.Repository
+	CompanyStore company.Repository
 	Jobs         company.JobRepository
 	Runs         health.Repository
 }
@@ -42,7 +42,11 @@ func (q *Queries) AllApplications(ctx context.Context) ([]Application, error) {
 	if err != nil {
 		return nil, err
 	}
-	guessed, err := q.Companies.GuessedWebsites(ctx)
+	return q.answerAll(ctx, log)
+}
+
+func (q *Queries) answerAll(ctx context.Context, log *application.Log) ([]Application, error) {
+	guessed, err := q.CompanyStore.GuessedWebsites(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -72,14 +76,11 @@ func (q *Queries) Application(ctx context.Context, id string) (Application, erro
 }
 
 func (q *Queries) Company(ctx context.Context, id string) (shown Company, err error) {
-	found, err := q.Companies.Find(ctx, id)
+	found, err := q.CompanyStore.Find(ctx, id)
 	if err != nil {
 		return shown, err
 	}
-	shown = Company{
-		Sponsor: Sponsor(found.Sponsor), OtherNames: found.OtherNames, OnRegister: found.OnRegister, Website: found.Website, WebsiteIsGuess: found.WebsiteIsGuess(),
-		Note: found.Note, JobsPage: answerJobsPage(found),
-	}
+	shown = answerCompany(found)
 	if shown.Similar, err = q.similar(ctx, found); err != nil {
 		return shown, err
 	}
@@ -99,7 +100,7 @@ func (q *Queries) similar(ctx context.Context, to company.Company) (shown []Spon
 	if to.OnRegister {
 		return nil, nil
 	}
-	sponsors, err := q.Companies.Similar(ctx, to.Sponsor.Name)
+	sponsors, err := q.CompanyStore.Similar(ctx, to.Sponsor.Name)
 	for _, sponsor := range sponsors {
 		shown = append(shown, Sponsor(sponsor))
 	}
@@ -161,7 +162,7 @@ func (q *Queries) Data(ctx context.Context) (data Data, err error) {
 	for _, page := range broken {
 		data.Broken = append(data.Broken, BrokenPage{page.Sponsor.Name, page.Address(), page.Before, page.Problem, page.Since.UTC()})
 	}
-	notes, err := q.Companies.Notes(ctx)
+	notes, err := q.CompanyStore.Notes(ctx)
 	if err != nil {
 		return data, err
 	}

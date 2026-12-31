@@ -29,12 +29,12 @@ describe('TabList', () => {
   ]
 
   it('marks the current tab', () => {
-    const list = mount(TabList, { props: { tabs, current: 'applied' } })
+    const list = mount(TabList, { props: { label: 'Which', tabs, current: 'applied' } })
     expect(list.get('[aria-current]').text()).toBe('applied 1')
   })
 
   it('says which tab was clicked', async () => {
-    const list = mount(TabList, { props: { tabs, current: 'all' } })
+    const list = mount(TabList, { props: { label: 'Which', tabs, current: 'all' } })
     await list.findAll('button')[1]?.trigger('click')
     expect(list.emitted('choose')).toEqual([['applied']])
   })

@@ -84,8 +84,8 @@ func (s *Jobs) Open(ctx context.Context) ([]vacancy.Job, error) {
 	return s.read(ctx, openJobs+" ORDER BY jobs.id")
 }
 
-func (s *Jobs) OpenAt(ctx context.Context, companyID string) ([]vacancy.Job, error) {
-	return s.read(ctx, openJobs+" AND company_id = $1 ORDER BY posted_on DESC NULLS LAST, role", companyID)
+func (s *Jobs) OpenAt(ctx context.Context, companyIDs ...string) ([]vacancy.Job, error) {
+	return s.read(ctx, openJobs+" AND company_id = ANY($1::uuid[]) ORDER BY posted_on DESC NULLS LAST, role", companyIDs)
 }
 
 func (s *Jobs) read(ctx context.Context, sql string, values ...any) ([]vacancy.Job, error) {

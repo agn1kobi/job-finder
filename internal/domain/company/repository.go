@@ -10,6 +10,8 @@ type Repository interface {
 	Find(ctx context.Context, id string) (Company, error)
 	Similar(ctx context.Context, name string) ([]vacancy.Sponsor, error)
 	Join(ctx context.Context, id, into string) error
+	Count(ctx context.Context, search string) (Counts, error)
+	List(ctx context.Context, group Group, search string, from, limit int) ([]Company, error)
 	Boards(ctx context.Context) ([]Board, error)
 	GuessedWebsites(ctx context.Context) (map[string]string, error)
 	Notes(ctx context.Context) ([]Note, error)
@@ -29,9 +31,9 @@ type Websites interface {
 
 type JobRepository interface {
 	Open(ctx context.Context) ([]vacancy.Job, error)
-	OpenAt(ctx context.Context, companyID string) ([]vacancy.Job, error)
+	OpenAt(ctx context.Context, companyIDs ...string) ([]vacancy.Job, error)
 	Save(ctx context.Context, fetched []Fetched) error
-	BrokenBoards(ctx context.Context) ([]Broken, error)
+	BrokenBoards(ctx context.Context) ([]BrokenBoard, error)
 }
 
 type JobSites interface {

@@ -5,6 +5,7 @@ defineProps<{ proposals: number }>()
 <template>
   <nav aria-label="Pages">
     <RouterLink to="/">Applications</RouterLink>
+    <RouterLink to="/companies">Companies</RouterLink>
     <RouterLink to="/proposals"
       >Proposed changes <strong v-if="proposals">{{ proposals }}</strong></RouterLink
     >
