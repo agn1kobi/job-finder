@@ -30,7 +30,7 @@ You need Go 1.27 or newer, and Docker for a database to try things with. It is n
 docker compose up -d --wait
 go run ./cmd/job-finder web   # try the app at http://localhost:8080, without a sign-in and without Gmail
 go test ./...                 # run all tests
-./check.sh                    # check the format, vet, tests and dead code
+./scripts/check.sh            # check the format, vet, tests and dead code
 ```
 
 ## Where the code is
@@ -62,11 +62,11 @@ Start at `cmd/job-finder/main.go`: it reads the command and calls one of these p
 Run every command from the top folder of the project, because the path to `boards.csv`
 starts there.
 
-GitHub checks every pull request: `check.sh`, golangci-lint with the rules in `.golangci.yml`,
+GitHub checks every pull request: `scripts/check.sh`, golangci-lint with the rules in `.golangci.yml`,
 known security bugs with govulncheck, and passwords or keys with gitleaks. The rules also say
 which package may use which, and how long a function or file may get.
 
-`check.sh` measures how much of the code the tests run, and fails when it is too little.
+`scripts/check.sh` measures how much of the code the tests run, and fails when it is too little.
 
 ## The page
 
@@ -103,8 +103,8 @@ connect Gmail again.
 
 ### New versions
 
-GitHub only checks what changed: `changed.sh` decides that. After every merge it does so again, and builds and
-starts the app. Only when that works, and the app itself changed, it runs `deploy.sh`. That brings the tables up to date, puts the new version online and opens a page. When that
+GitHub only checks what changed: `scripts/changed.sh` decides that. After every merge it does so again, and builds and
+starts the app. Only when that works, and the app itself changed, it runs `scripts/deploy.sh`. That brings the tables up to date, puts the new version online and opens a page. When that
 page does not work, it goes back to the old version. Only the `main` branch can do this, and GitHub has no
 key to Google.
 
