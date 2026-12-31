@@ -18,20 +18,7 @@ import (
 	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
-func fetchJobs(ctx context.Context, client *http.Client, pool *pgxpool.Pool, add int) error {
-	if err := storeJobs(ctx, client, pool); err != nil || add == 0 {
-		return err
-	}
-	jobs, err := joblist.NewStore(pool).Open(ctx)
-	if err != nil {
-		return err
-	}
-	added, err := pickJobs(ctx, applog.NewStore(pool), vacancy.Fitting(jobs), add, true)
-	fmt.Printf("%d new jobs added under \"to apply\"\n", len(added))
-	return err
-}
-
-func storeJobs(ctx context.Context, client *http.Client, pool *pgxpool.Pool) error {
+func fetchJobs(ctx context.Context, client *http.Client, pool *pgxpool.Pool) error {
 	boards, err := board.ReadList(boardsPath)
 	if err != nil {
 		return err
