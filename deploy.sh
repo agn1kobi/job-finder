@@ -23,7 +23,7 @@ echo "put it online"
 old=$(gcloud run services describe job-finder --format=json | jq -r '.status.traffic[] | select(.percent == 100) | .revisionName')
 gcloud run deploy job-finder --image "$image"
 gcloud run services update-traffic job-finder --to-latest # after going back, a deploy alone does not switch
-if ! ./smoke.sh "$address"; then
+if ! ./check-online.sh "$address"; then
 	echo "That did not work, so go back to $old"
 	gcloud run services update-traffic job-finder --to-revisions "$old=100"
 	exit 1
