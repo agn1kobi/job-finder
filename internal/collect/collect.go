@@ -1,5 +1,5 @@
-// Package collect does the work behind the buttons and the commands: checking
-// email, downloading jobs and making a backup.
+// Package collect does the work behind the buttons: checking email, downloading
+// jobs and making a backup.
 package collect
 
 import (

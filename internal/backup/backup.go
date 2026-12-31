@@ -3,44 +3,20 @@ package backup
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
-	"maps"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func Make(ctx context.Context, pool *pgxpool.Pool, folder string, now time.Time) (rows int, err error) {
-	if err := os.MkdirAll(folder, 0o700); err != nil {
-		return 0, err
-	}
-	path := filepath.Join(folder, now.Format(nameLayout))
-	partial := path + ".partial"
-	defer os.Remove(partial)
-	counts, err := dump(ctx, pool, partial)
-	if err != nil {
-		return 0, fmt.Errorf("make the backup: %w", err)
-	}
-	if err := check(ctx, pool, partial, counts); err != nil {
-		return 0, fmt.Errorf("test the backup: %w", err)
-	}
-	if err := os.Rename(partial, path); err != nil {
-		return 0, err
-	}
-	return total(counts), removeOld(folder)
-}
-
 // Temporary makes a backup for somebody who downloads it. The user of the app may
-// not make a second database, so unlike Make it only checks that the file is readable.
+// not make a second database, so this cannot try to restore it.
 func Temporary(ctx context.Context, pool *pgxpool.Pool) (file *os.File, rows int, err error) {
 	folder, err := os.MkdirTemp("", "backup")
 	if err != nil {
@@ -93,40 +69,6 @@ func dump(ctx context.Context, pool *pgxpool.Pool, path string) (counts map[stri
 		return nil, err
 	}
 	return counts, errors.Join(file.Sync(), file.Close())
-}
-
-func check(ctx context.Context, pool *pgxpool.Pool, path string, want map[string]int) error {
-	name := "backup_test_" + strings.ToLower(rand.Text())
-	if _, err := pool.Exec(ctx, "CREATE DATABASE "+name); err != nil {
-		return err
-	}
-	err := restoreAndCompare(ctx, pool, name, path, want)
-	_, dropErr := pool.Exec(ctx, "DROP DATABASE "+name+" WITH (FORCE)")
-	return errors.Join(err, dropErr)
-}
-
-func restoreAndCompare(ctx context.Context, pool *pgxpool.Pool, name, path string, want map[string]int) error {
-	address, err := url.Parse(pool.Config().ConnString())
-	if err != nil {
-		return err
-	}
-	address.Path = "/" + name
-	if err := load(ctx, address.String(), path); err != nil {
-		return err
-	}
-	copied, err := pgx.Connect(ctx, address.String())
-	if err != nil {
-		return err
-	}
-	defer copied.Close(ctx)
-	got, err := countRows(ctx, copied)
-	if err != nil {
-		return err
-	}
-	if !maps.Equal(got, want) {
-		return fmt.Errorf("the restored tables have %v rows, but the database has %v", got, want)
-	}
-	return nil
 }
 
 type querier interface {
