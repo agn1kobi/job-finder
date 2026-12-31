@@ -35,6 +35,8 @@ go test ./...                 # run all tests
 
 ## Where the code is
 
+[docs/design.md](docs/design.md) says where new code goes, and [docs/testing.md](docs/testing.md) which tests it needs.
+
 Start at `cmd/job-finder/main.go`: it reads the command and calls one of these packages.
 
 | Package in `internal/` | What it does | Uses |
