@@ -16,7 +16,6 @@ func TestGroupOf(t *testing.T) {
 		{"to apply", "", ToApply},
 		{"skip", "", NotApplied},
 		{"exclude", "rejected", NotApplied},
-		{"applied", "see role rows", NotApplied},
 		{"applied", "", NoAnswer},
 		{"applied", "waiting", NoAnswer},
 		{"applied", "no email found", NoAnswer},

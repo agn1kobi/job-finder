@@ -14,7 +14,7 @@ func logToSearch() *Log {
 		{Company: "Tweeling", Role: "Backend Engineer Payments", Status: "applied"},
 		{Company: "Tweeling", Role: "Backend Engineer Search", Status: "applied"},
 		{Company: "Voorbeeld", Role: "Embedded Tester", Status: "skip"},
-		{Company: "Nieuw", Role: "(company)", Status: "already applied"},
+		{Company: "Nieuw", Role: "", Status: "applied"},
 	}}
 }
 

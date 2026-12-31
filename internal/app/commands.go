@@ -46,14 +46,14 @@ func (a *App) refreshJobs(ctx context.Context) error {
 }
 
 func (a *App) addJobs(ctx context.Context) (ids []int64, err error) {
-	jobs, err := a.jobs.Open(ctx)
+	jobs, err := a.wantedJobs(ctx)
 	if err != nil {
 		return nil, err
 	}
 	var added []*applog.Application
 	err = a.log.Update(ctx, func(log *applog.Log) error {
 		before := len(log.Applications)
-		log.AddShown(applog.PickMixed(vacancy.Fitting(jobs), log.Entries(), newJobs), a.Now())
+		log.AddShown(applog.PickMixed(jobs, log.Entries(), newJobs), a.Now())
 		added = log.Applications[before:]
 		return nil
 	})
@@ -64,6 +64,24 @@ func (a *App) addJobs(ctx context.Context) (ids []int64, err error) {
 		ids = append(ids, application.ID)
 	}
 	return ids, nil
+}
+
+func (a *App) wantedJobs(ctx context.Context) ([]vacancy.Job, error) {
+	jobs, err := a.jobs.Open(ctx)
+	if err != nil {
+		return nil, err
+	}
+	notes, err := a.companies.Notes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var avoid []string
+	for _, note := range notes {
+		if note.Avoid {
+			avoid = append(avoid, note.Company)
+		}
+	}
+	return vacancy.WithoutCompanies(vacancy.Fitting(jobs), avoid), nil
 }
 
 func (a *App) Backup(ctx context.Context, w io.Writer) error {

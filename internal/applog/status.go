@@ -24,7 +24,7 @@ func GroupOf(row *Application) Group {
 	switch {
 	case row.Status == "to apply":
 		return ToApply
-	case row.Status != "applied" || result == "see role rows":
+	case row.Status != "applied":
 		return NotApplied
 	case result == "" || result == "waiting" || result == "no email found":
 		return NoAnswer

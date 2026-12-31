@@ -72,3 +72,14 @@ func TestDataPageShowsUnmatchedEmails(t *testing.T) {
 		t.Error("looking at the page must not change the applications")
 	}
 }
+
+func TestDataPageShowsCompanyNotes(t *testing.T) {
+	web := newSite(testdb.New(t), &fakeCollector{})
+	_, err := web.pool.Exec(context.Background(), "INSERT INTO companies (name, kvk, avoid, note) VALUES ('Example', '', true, 'needs Dutch')")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page := send(web, "/data", nil).Body.String(); !strings.Contains(page, `<td>Example</td><td class="long">needs Dutch</td><td>never suggested</td>`) {
+		t.Errorf("the note is missing:\n%s", page)
+	}
+}

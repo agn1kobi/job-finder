@@ -9,6 +9,7 @@ import (
 	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/mail"
+	"github.com/agn1kobi/job-finder/internal/search"
 )
 
 const LongWait = 30
@@ -127,6 +128,7 @@ type Data struct {
 	Health    []health.Status
 	Broken    []joblist.Broken
 	Unmatched []mail.Update
+	Notes     []search.Note
 }
 
 func (a *App) Data(ctx context.Context) (data Data, err error) {
@@ -134,6 +136,9 @@ func (a *App) Data(ctx context.Context) (data Data, err error) {
 		return data, err
 	}
 	if data.Broken, err = a.jobs.BrokenBoards(ctx); err != nil {
+		return data, err
+	}
+	if data.Notes, err = a.companies.Notes(ctx); err != nil {
 		return data, err
 	}
 	_, data.Unmatched, err = a.readEmails(ctx)

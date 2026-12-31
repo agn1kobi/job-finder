@@ -25,7 +25,6 @@ type Application struct {
 type Entry struct {
 	Company string
 	Role    string
-	Status  string
 }
 
 type Log struct {
@@ -37,7 +36,7 @@ type Log struct {
 func (log *Log) Entries() []Entry {
 	var entries []Entry
 	for _, row := range log.Applications {
-		entries = append(entries, Entry{Company: row.Company, Role: row.Role, Status: row.Status})
+		entries = append(entries, Entry{Company: row.Company, Role: row.Role})
 	}
 	return entries
 }
@@ -53,10 +52,6 @@ func (log *Log) AddShown(jobs []vacancy.Job, today time.Time) {
 
 func IsSeen(job vacancy.Job, log []Entry) bool {
 	return slices.ContainsFunc(log, func(entry Entry) bool {
-		if !vacancy.SameCompany(job.Company, entry.Company) {
-			return false
-		}
-		return entry.Status == "exclude" || entry.Status == "already applied" ||
-			vacancy.SameRole(job.Role, entry.Role)
+		return vacancy.SameCompany(job.Company, entry.Company) && vacancy.SameRole(job.Role, entry.Role)
 	})
 }
