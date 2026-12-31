@@ -42,6 +42,26 @@ go test ./...                 # run all tests
 
 Without `-save` your applications stay as they are.
 
+## Collect data without a terminal
+
+Run this once, and again after you change the code:
+
+```
+./automatic/install.sh
+```
+
+From then on your computer stores new emails every hour and downloads all jobs once a day, while
+you are logged in. When it was off, it catches up after you log in. To see how it went, or to stop it:
+
+```
+systemctl --user list-timers 'job-finder-*'
+journalctl --user -u job-finder-sync -u job-finder-fetch --since today
+systemctl --user disable --now job-finder-sync.timer job-finder-fetch.timer
+```
+
+Google ends the sign-in after a week, as long as the app is in testing. Then the page says that the email failed,
+and you run `go run ./cmd/job-finder sync` to sign in again.
+
 ## Where the code is
 
 Start at `cmd/job-finder/main.go`: it reads the command and calls one of these packages.
