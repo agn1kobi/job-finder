@@ -62,9 +62,8 @@ type querier interface {
 func load(ctx context.Context, db querier) (*Log, error) {
 	rows, err := db.Query(ctx, `
 		SELECT id, company, role, kvk, coalesce(to_char(first_shown, 'YYYY-MM-DD'), '') AS first_shown,
-			status, coalesce(to_char(date_applied, 'YYYY-MM-DD'), '') AS date_applied, note,
-			result, coalesce(to_char(result_date, 'YYYY-MM-DD'), '') AS result_date,
-			coalesce(to_char(result_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), '') AS result_at
+			stage, coalesce(to_char(stage_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), '') AS stage_at,
+			coalesce(to_char(date_applied, 'YYYY-MM-DD'), '') AS date_applied, note
 		FROM applications ORDER BY id`)
 	if err != nil {
 		return nil, err
@@ -76,21 +75,19 @@ func load(ctx context.Context, db querier) (*Log, error) {
 func save(ctx context.Context, tx pgx.Tx, app *Application) error {
 	args := pgx.NamedArgs{
 		"id": app.ID, "company": app.Company, "role": app.Role, "kvk": app.KvK, "first_shown": app.FirstShown,
-		"status": app.Status, "date_applied": app.DateApplied, "note": app.Note,
-		"result": app.Result, "result_date": app.ResultDate, "result_at": app.ResultAt,
+		"stage": app.Stage, "stage_at": app.StageAt, "date_applied": app.DateApplied, "note": app.Note,
 	}
 	if app.ID == 0 {
 		return tx.QueryRow(ctx, `
-			INSERT INTO applications (company, role, kvk, first_shown, status, date_applied, note, result, result_date, result_at)
-			VALUES (@company, @role, @kvk, nullif(@first_shown, '')::date, @status,
-				nullif(@date_applied, '')::date, @note, @result, nullif(@result_date, '')::date, nullif(@result_at, '')::timestamptz)
+			INSERT INTO applications (company, role, kvk, first_shown, stage, stage_at, date_applied, note)
+			VALUES (@company, @role, @kvk, nullif(@first_shown, '')::date, @stage,
+				nullif(@stage_at, '')::timestamptz, nullif(@date_applied, '')::date, @note)
 			RETURNING id`, args).Scan(&app.ID)
 	}
 	_, err := tx.Exec(ctx, `
 		UPDATE applications SET company = @company, role = @role, kvk = @kvk,
-			first_shown = nullif(@first_shown, '')::date, status = @status,
-			date_applied = nullif(@date_applied, '')::date, note = @note,
-			result = @result, result_date = nullif(@result_date, '')::date, result_at = nullif(@result_at, '')::timestamptz
+			first_shown = nullif(@first_shown, '')::date, stage = @stage, stage_at = nullif(@stage_at, '')::timestamptz,
+			date_applied = nullif(@date_applied, '')::date, note = @note
 		WHERE id = @id`, args)
 	return err
 }

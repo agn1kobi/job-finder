@@ -30,7 +30,7 @@ func webWithProposals(t *testing.T) *testSite {
 	t.Helper()
 	pool := testdb.New(t)
 	web := newSite(pool, &fakeCollector{})
-	add(t, web, &applog.Application{Company: "Example", Role: "Data Engineer", Status: "applied", DateApplied: "2026-12-01", Result: "waiting"})
+	add(t, web, &applog.Application{Company: "Example", Role: "Data Engineer", Stage: applog.Applied, DateApplied: "2026-12-01"})
 	_, err := pool.Exec(context.Background(), `INSERT INTO emails (id, thread_id, sent_at, from_name, from_address, subject, body, raw) VALUES
 		('invite', '', '2026-12-05', '', 'jobs@example.com', 'Your application for Data Engineer', 'We invite you to an interview. <b>Hi</b>', '{}'),
 		('no', '', '2026-12-09', '', 'jobs@example.com', 'Your application for Data Engineer', 'We regret to inform you.', '{}'),
@@ -51,10 +51,10 @@ func TestFirstPageCountsTheProposals(t *testing.T) {
 func TestProposalsPageShows(t *testing.T) {
 	page := send(webWithProposals(t), "/proposals", nil).Body.String()
 	for name, want := range map[string]string{
-		"the change":                   "waiting → <strong>rejected</strong>",
+		"the change":                   "applied → <strong>rejected</strong>",
 		"the text of the email":        "We regret to inform you.",
 		"HTML in an email as text":     "&lt;b&gt;Hi&lt;/b&gt;",
-		"a new application":            "not in your list yet: waiting",
+		"a new application":            "not in your list yet: applied",
 		"which emails a click accepts": `name="email" value="invite"`,
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -68,7 +68,7 @@ func TestProposalsPageShows(t *testing.T) {
 func TestLookingAtTheProposalsChangesNothing(t *testing.T) {
 	web := webWithProposals(t)
 	send(web, "/proposals", nil)
-	if got := resultsOf(t, web); got != "waiting" {
+	if got := resultsOf(t, web); got != "applied" {
 		t.Errorf("results are %q", got)
 	}
 }
@@ -81,7 +81,7 @@ func resultsOf(t *testing.T, web *testSite) string {
 	t.Helper()
 	var results []string
 	for _, app := range load(t, web).Applications {
-		results = append(results, app.Result)
+		results = append(results, string(app.Stage))
 	}
 	return strings.Join(results, " ")
 }
@@ -94,12 +94,12 @@ var decisions = []struct {
 	message  string
 }{
 	{"accept", "accept", []string{"invite", "no"}, "rejected", "1 proposed change "},
-	{"accept only what you saw", "accept", []string{"invite"}, "interviewing", "2 proposed changes "},
-	{"accept a new application", "accept", []string{"new"}, "waiting waiting", "1 proposed change "},
-	{"reject", "reject", []string{"invite", "no"}, "waiting", "1 proposed change "},
-	{"reject the last email only", "reject", []string{"no"}, "waiting", "2 proposed changes "},
-	{"unknown email", "accept", []string{"x"}, "waiting", "Not done: "},
-	{"no decision", "", []string{"no"}, "waiting", "Not done: "},
+	{"accept only what you saw", "accept", []string{"invite"}, "in progress", "2 proposed changes "},
+	{"accept a new application", "accept", []string{"new"}, "applied applied", "1 proposed change "},
+	{"reject", "reject", []string{"invite", "no"}, "applied", "1 proposed change "},
+	{"reject the last email only", "reject", []string{"no"}, "applied", "2 proposed changes "},
+	{"unknown email", "accept", []string{"x"}, "applied", "Not done: "},
+	{"no decision", "", []string{"no"}, "applied", "Not done: "},
 }
 
 func TestADecisionSetsTheResult(t *testing.T) {

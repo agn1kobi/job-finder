@@ -38,8 +38,8 @@ func emailIDs(t *testing.T, store *Store, application int64) []string {
 func TestLinkEmails(t *testing.T) {
 	ctx := context.Background()
 	store := storeWith(t,
-		&Application{Company: "Example", Role: "Backend Developer", Status: "applied"},
-		&Application{Company: "Example", Role: "Data Engineer", Status: "applied"})
+		&Application{Company: "Example", Role: "Backend Developer", Stage: Applied},
+		&Application{Company: "Example", Role: "Data Engineer", Stage: Applied})
 	updates := []mail.Update{
 		storeEmail(t, store, "backend", "talk", 1, mail.Update{Role: "Backend Developer", Result: mail.Interview}),
 		storeEmail(t, store, "data", "both", 1, mail.Update{Role: "Data Engineer", Result: mail.Waiting}),

@@ -1,0 +1,70 @@
+package applog
+
+import (
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/agn1kobi/job-finder/internal/mail"
+)
+
+type Stage string
+
+const (
+	ToApply    Stage = "to apply"
+	Applied    Stage = "applied"
+	InProgress Stage = "in progress"
+	Rejected   Stage = "rejected"
+	Closed     Stage = "closed"
+	Skipped    Stage = "skipped"
+)
+
+var Stages = []Stage{ToApply, Applied, InProgress, Rejected, Closed, Skipped}
+
+var nextStages = map[Stage][]Stage{
+	ToApply:    {Applied, Skipped},
+	Applied:    {InProgress, Rejected, ToApply},
+	InProgress: {Applied, Rejected},
+	Rejected:   {Applied, InProgress},
+	Closed:     {Applied, InProgress},
+	Skipped:    {ToApply},
+}
+
+func (row *Application) NextStages() []Stage { return nextStages[row.Stage] }
+
+func (row *Application) MoveTo(stage Stage, now time.Time) error {
+	if !slices.Contains(row.NextStages(), stage) {
+		return fmt.Errorf("%s: %s cannot go from %q to %q", row.Company, row.Role, row.Stage, stage)
+	}
+	switch {
+	case stage == ToApply:
+		row.DateApplied, row.StageAt = "", ""
+	case stage == Applied && row.Stage == ToApply:
+		row.DateApplied, row.StageAt = now.Format(time.DateOnly), ""
+	default:
+		// Older emails do not count, so this stops an email from undoing your click.
+		row.StageAt = exactly(now)
+	}
+	row.Stage = stage
+	return nil
+}
+
+func DaysWaiting(row *Application, today time.Time) int {
+	applied, err := time.Parse(time.DateOnly, row.DateApplied)
+	if err != nil || row.Stage != Applied {
+		return -1
+	}
+	// In UTC, because a change to summer time makes a day too short.
+	date, _ := time.Parse(time.DateOnly, today.Format(time.DateOnly))
+	return int(date.Sub(applied).Hours() / 24)
+}
+
+func stageOf(result mail.Result) Stage {
+	switch result {
+	case mail.Interview:
+		return InProgress
+	case mail.Rejected:
+		return Rejected
+	}
+	return Applied
+}

@@ -88,12 +88,12 @@ func (a *App) Backup(ctx context.Context, w io.Writer) error {
 	return a.one(func() error { return a.collector.Backup(ctx, w) })
 }
 
-func (a *App) Mark(ctx context.Context, id int64, action applog.Action) (changed *applog.Application, err error) {
+func (a *App) MoveTo(ctx context.Context, id int64, stage applog.Stage) (changed *applog.Application, err error) {
 	err = a.log.Update(ctx, func(log *applog.Log) (err error) {
 		if changed, err = log.Find(id); err != nil {
 			return err
 		}
-		return changed.Mark(action, a.Now())
+		return changed.MoveTo(stage, a.Now())
 	})
 	return changed, err
 }

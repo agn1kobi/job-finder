@@ -121,7 +121,7 @@ func TestFindAddsANewJob(t *testing.T) {
 	collector.jobs = func() { storeJob(t, web) }
 	click(web, "/find")
 	apps := load(t, web).Applications
-	if last := apps[len(apps)-1]; last.Company != "New Company" || applog.GroupOf(last) != applog.ToApply {
+	if last := apps[len(apps)-1]; last.Company != "New Company" || last.Stage != applog.ToApply {
 		t.Errorf("the last application is %+v", last)
 	}
 }

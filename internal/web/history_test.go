@@ -15,8 +15,8 @@ func TestHistoryShowsTheEmailsOfOneApplication(t *testing.T) {
 	pool := testdb.New(t)
 	web := newSite(pool, &fakeCollector{})
 	add(t, web,
-		&applog.Application{Company: "Example", Role: "Data Engineer", Status: "applied"},
-		&applog.Application{Company: "Other", Role: "Tester", Status: "applied"})
+		&applog.Application{Company: "Example", Role: "Data Engineer", Stage: applog.Applied},
+		&applog.Application{Company: "Other", Role: "Tester", Stage: applog.Applied})
 	_, err := pool.Exec(ctx, `INSERT INTO emails (id, thread_id, sent_at, from_name, from_address, subject, body, raw) VALUES
 		('first', '', '2026-12-01', '', 'jobs@example.com', 'Your application for Data Engineer', 'Thank you for applying.', '{}')`)
 	if err != nil {

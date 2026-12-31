@@ -25,9 +25,8 @@
 <article>
   <h2>{{.After.Company}}: {{or .After.Role "(no role)"}}</h2>
   <ul>
-    {{if .IsNew}}<li>Add this application, which is not in your list yet: {{.After.Result}}</li>
-    {{else}}{{if ne .Before.Result .After.Result}}<li>Result: {{or .Before.Result "none"}} → <strong>{{.After.Result}}</strong></li>{{end}}
-    {{if ne .Before.Status .After.Status}}<li>Status: {{.Before.Status}} → <strong>{{.After.Status}}</strong></li>{{end}}
+    {{if .IsNew}}<li>Add this application, which is not in your list yet: {{.After.Stage}}</li>
+    {{else}}{{if ne .Before.Stage .After.Stage}}<li>{{.Before.Stage}} → <strong>{{.After.Stage}}</strong></li>{{end}}
     {{if ne .Before.DateApplied .After.DateApplied}}<li>Applied on: {{or .Before.DateApplied "unknown"}} → <strong>{{.After.DateApplied}}</strong></li>{{end}}{{end}}
   </ul>
   {{range .Updates}}

@@ -44,7 +44,7 @@ func randomLog(seed uint64) (*Log, []mail.Update) {
 func olderThanTheResult(log *Log, updates []mail.Update) (older []mail.Update) {
 	for _, update := range updates {
 		row, _ := log.find(update)
-		if row != nil && update.Email.Date.Format(time.DateOnly) < row.ResultDate {
+		if row != nil && exactly(update.Email.Date) < row.StageAt {
 			older = append(older, update)
 		}
 	}

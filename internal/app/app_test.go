@@ -117,17 +117,17 @@ func TestOnlyOneLongJobAtATime(t *testing.T) {
 	}
 }
 
-func TestMarkReturnsTheChangedApplication(t *testing.T) {
+func TestMoveToReturnsTheChangedApplication(t *testing.T) {
 	a := appWithJob(t)
-	changed, err := a.Mark(ctx, findJobs(t, a)[0], applog.MarkApplied)
-	if err != nil || changed.Status != "applied" {
+	changed, err := a.MoveTo(ctx, findJobs(t, a)[0], applog.Applied)
+	if err != nil || changed.Stage != applog.Applied {
 		t.Errorf("got %+v and %v", changed, err)
 	}
 }
 
-func TestMarkAnUnknownApplication(t *testing.T) {
+func TestMoveToAnUnknownApplication(t *testing.T) {
 	a, _ := newApp(t)
-	if _, err := a.Mark(ctx, 99, applog.MarkApplied); !errors.Is(err, applog.ErrNotFound) {
+	if _, err := a.MoveTo(ctx, 99, applog.Applied); !errors.Is(err, applog.ErrNotFound) {
 		t.Errorf("got %v", err)
 	}
 }
@@ -137,7 +137,7 @@ func TestOverviewSaysWhatYouCanDo(t *testing.T) {
 	findJobs(t, a)
 	overview, err := a.Overview(ctx)
 	must(t, err)
-	if got := overview.Items[0].Actions; !slices.Equal(got, []applog.Action{applog.MarkApplied, applog.MarkSkip}) {
+	if got := overview.Items[0].Next; !slices.Equal(got, []applog.Stage{applog.Applied, applog.Skipped}) {
 		t.Errorf("got %v", got)
 	}
 }

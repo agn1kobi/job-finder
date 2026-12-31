@@ -54,8 +54,8 @@ func TestDataPageShowsUnmatchedEmails(t *testing.T) {
 	pool := testdb.New(t)
 	web := newSite(pool, &fakeCollector{})
 	add(t, web,
-		&applog.Application{Company: "Example", Role: "Backend Developer", Status: "applied"},
-		&applog.Application{Company: "Example", Role: "Data Engineer", Status: "applied"})
+		&applog.Application{Company: "Example", Role: "Backend Developer", Stage: applog.Applied},
+		&applog.Application{Company: "Example", Role: "Data Engineer", Stage: applog.Applied})
 	_, err := pool.Exec(ctx, `INSERT INTO emails (id, thread_id, sent_at, from_name, from_address, subject, body, raw) VALUES
 		('clear', '', '2026-12-01', '', 'jobs@example.com', 'Your application for Data Engineer', 'Thank you for applying.', '{}'),
 		('vague', '', '2026-12-02', '', 'jobs@example.com', 'News', 'We regret to inform you about your application.', '{}'),
@@ -68,7 +68,7 @@ func TestDataPageShowsUnmatchedEmails(t *testing.T) {
 	if !strings.Contains(page, "could not be matched? (1)") || !strings.Contains(page, `#all/vague" target="_blank" rel="noopener noreferrer">News</a></td><td>rejected</td>`) {
 		t.Errorf("want only the vague one, because it does not name a role:\n%s", page)
 	}
-	if got := load(t, web); got.Applications[0].Result != "" || got.Applications[1].Result != "" {
+	if got := load(t, web); got.Applications[0].Stage != applog.Applied || got.Applications[1].Stage != applog.Applied {
 		t.Error("looking at the page must not change the applications")
 	}
 }

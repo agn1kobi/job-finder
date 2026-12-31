@@ -34,9 +34,9 @@ func loadAll(t *testing.T, store *Store) []*Application {
 }
 
 func TestStoreKeepsEverything(t *testing.T) {
-	full := Application{Company: "Example", Role: "Engineer, Java", KvK: "08013836", FirstShown: "2026-12-01", Status: "applied",
-		DateApplied: "2026-12-02", Note: "https://example.com/1", Result: "rejected", ResultDate: "2026-12-03", ResultAt: "2026-12-03T14:05:06Z"}
-	store := storeWith(t, &full, &Application{Company: "Other", Status: "exclude"})
+	full := Application{Company: "Example", Role: "Engineer, Java", KvK: "08013836", FirstShown: "2026-12-01", Stage: Rejected, StageAt: "2026-12-03T14:05:06Z",
+		DateApplied: "2026-12-02", Note: "https://example.com/1"}
+	store := storeWith(t, &full, &Application{Company: "Other", Stage: Skipped})
 	job := vacancy.Job{Company: "New", KvK: "1", Role: "Developer", URL: "https://example.com/2"}
 	err := store.Update(context.Background(), func(log *Log) error {
 		log.AddShown([]vacancy.Job{job}, time.Date(2026, 12, 30, 0, 0, 0, 0, time.UTC))
@@ -46,10 +46,10 @@ func TestStoreKeepsEverything(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []Application{
-		{ID: 1, Company: "Example", Role: "Engineer, Java", KvK: "08013836", FirstShown: "2026-12-01", Status: "applied",
-			DateApplied: "2026-12-02", Note: "https://example.com/1", Result: "rejected", ResultDate: "2026-12-03", ResultAt: "2026-12-03T14:05:06Z"},
-		{ID: 2, Company: "Other", Status: "exclude"},
-		{ID: 3, Company: "New", Role: "Developer", KvK: "1", FirstShown: "2026-12-30", Status: "to apply", Note: "https://example.com/2"},
+		{ID: 1, Company: "Example", Role: "Engineer, Java", KvK: "08013836", FirstShown: "2026-12-01", Stage: Rejected, StageAt: "2026-12-03T14:05:06Z",
+			DateApplied: "2026-12-02", Note: "https://example.com/1"},
+		{ID: 2, Company: "Other", Stage: Skipped},
+		{ID: 3, Company: "New", Role: "Developer", KvK: "1", FirstShown: "2026-12-30", Stage: ToApply, Note: "https://example.com/2"},
 	}
 	got := loadAll(t, store)
 	if len(got) != len(want) {
@@ -66,22 +66,22 @@ func TestStoreKeepsEverything(t *testing.T) {
 }
 
 func TestUpdateSavesNothingWhenItFails(t *testing.T) {
-	store := storeWith(t, &Application{Company: "Example", Status: "to apply"})
+	store := storeWith(t, &Application{Company: "Example", Stage: ToApply})
 	mistake := errors.New("mistake")
 	err := store.Update(context.Background(), func(log *Log) error {
-		log.Applications[0].Status = "applied"
+		log.Applications[0].Stage = Applied
 		return mistake
 	})
 	if !errors.Is(err, mistake) {
 		t.Errorf("got %v, want the mistake", err)
 	}
-	if got := loadAll(t, store)[0].Status; got != "to apply" {
-		t.Errorf("status = %q, but nothing should be saved", got)
+	if got := loadAll(t, store)[0].Stage; got != ToApply {
+		t.Errorf("stage = %q, but nothing should be saved", got)
 	}
 }
 
 func TestUpdatesDoNotUndoEachOther(t *testing.T) {
-	store := storeWith(t, &Application{Company: "Example", Status: "to apply"})
+	store := storeWith(t, &Application{Company: "Example", Stage: ToApply})
 	var wait sync.WaitGroup
 	for range 20 {
 		wait.Go(func() {
