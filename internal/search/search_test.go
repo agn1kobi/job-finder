@@ -32,6 +32,10 @@ func TestCheckSponsor(t *testing.T) {
 			"voorbeeldlabs.nl":          `Voorbeeld Labs`,
 			"werkenbijvoorbeeldlabs.nl": `<a href="/1">PLC Engineer</a>`,
 		}, board.Board{Sponsor: sponsor, Kind: "page", Slug: "https://werkenbijvoorbeeldlabs.nl"}, "name"},
+		{"jobs at a job site are not its own", fakeweb.Sites{
+			"voorbeeldlabs.nl":                        `Voorbeeld Labs <a href="https://www.linkedin.com/company/voorbeeld/jobs">Jobs</a>`,
+			"www.linkedin.com/company/voorbeeld/jobs": `<a href="/jobs/1">Backend Developer</a>`,
+		}, board.Board{Sponsor: sponsor}, "name"},
 		{"address for sale", fakeweb.Sites{"voorbeeldlabs.nl": `voorbeeldlabs.nl: this domain is for sale`}, board.Board{Sponsor: sponsor}, ""},
 		{"website of someone else", fakeweb.Sites{"voorbeeldlabs.nl": `Bakery Jansen <a href="/jobs">Jobs</a>`}, board.Board{Sponsor: sponsor}, ""},
 	}
