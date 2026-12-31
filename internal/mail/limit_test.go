@@ -44,13 +44,13 @@ func limitedGmail(emails int, refused *int) *http.Client {
 }
 
 // The clock in a synctest is fake, so the minutes of waiting take no time.
-func TestFetchEmailsRespectsTheLimit(t *testing.T) {
+func TestFetchRespectsTheLimit(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		refused := 0
 		client := limitedGmail(230, &refused)
 		read := func() {
 			t.Helper()
-			emails, err := FetchEmails(client, "https://gmail.example", "anything")
+			emails, err := fetchAll(client, "https://gmail.example")
 			if err != nil || len(emails) != 230 {
 				t.Fatalf("got %d emails and %v, want 230", len(emails), err)
 			}
@@ -75,11 +75,43 @@ func TestARealRefusalIsNotRepeated(t *testing.T) {
 		w.WriteHeader(http.StatusForbidden)
 		fmt.Fprint(w, `{"error": {"message": "Gmail API has not been used", "errors": [{"reason": "accessNotConfigured"}]}}`)
 	})}
-	_, err := FetchEmails(client, "https://gmail.example", "anything")
+	_, err := fetchAll(client, "https://gmail.example")
 	if err == nil || !strings.Contains(err.Error(), "Gmail API has not been used") {
 		t.Errorf("got %v, want the reason from Google", err)
 	}
 	if asked != 1 {
 		t.Errorf("asked %d times, want 1", asked)
+	}
+}
+
+// fetchAll lists every message and downloads it.
+func fetchAll(client *http.Client, address string) ([]Email, error) {
+	ids, err := ListIDs(client, address, "anything")
+	if err != nil {
+		return nil, err
+	}
+	var emails []Email
+	err = FetchMessages(client, address, ids, func(messages []Message) error {
+		for _, message := range messages {
+			emails = append(emails, message.Email)
+		}
+		return nil
+	})
+	return emails, err
+}
+
+func TestADeletedEmailIsSkipped(t *testing.T) {
+	client := &http.Client{Transport: fakeweb.Func(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/messages"):
+			fmt.Fprint(w, `{"messages": [{"id": "gone"}, {"id": "here"}]}`)
+		case strings.HasSuffix(r.URL.Path, "/gone"):
+			w.WriteHeader(http.StatusNotFound)
+		default:
+			fmt.Fprint(w, `{"internalDate": "1796725434000", "payload": {}}`)
+		}
+	})}
+	if emails, err := fetchAll(client, "https://gmail.example"); err != nil || len(emails) != 1 {
+		t.Errorf("got %d emails and %v, want 1", len(emails), err)
 	}
 }

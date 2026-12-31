@@ -1,0 +1,19 @@
+# The database on your own computer. Start it with: docker compose up -d --wait
+services:
+  database:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: job-finder
+      POSTGRES_PASSWORD: job-finder # fine here: only this computer can connect
+      POSTGRES_DB: job-finder
+    ports:
+      - 127.0.0.1:5432:5432
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready --username job-finder --host 127.0.0.1
+      interval: 1s
+      retries: 60
+
+volumes:
+  database:
