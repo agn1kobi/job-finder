@@ -1,0 +1,26 @@
+# GitHub runs golangci-lint with these rules on each pull request.
+version: "2"
+
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - bodyclose # web answers that are never closed
+    - errorlint # errors compared with == instead of errors.Is
+  settings:
+    errcheck:
+      exclude-functions:
+        # A csv.Writer remembers its first error, and we check Error at the end.
+        - (*encoding/csv.Writer).Write
+        # Nobody is left to tell when the browser stops listening.
+        - (net/http.ResponseWriter).Write
+        - (*net/http.Server).Serve
+        - (*net/http.Server).Shutdown
+        # Our flags use ExitOnError, so Parse stops the program itself.
+        - (*flag.FlagSet).Parse
+  exclusions:
+    presets:
+      - std-error-handling # Close and printing
+
+issues: # show everything, not only the first few of a kind
+  max-issues-per-linter: 0
+  max-same-issues: 0

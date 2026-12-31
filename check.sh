@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs every check. GitHub runs this same script on each pull request.
+# GitHub runs this same script on each pull request, and golangci-lint next to it.
 set -eu
 
 echo "format"

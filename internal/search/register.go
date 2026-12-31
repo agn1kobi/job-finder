@@ -70,6 +70,9 @@ func DownloadRegister(client *http.Client, path string) error {
 	if err := out.Error(); err != nil {
 		return err
 	}
+	if err := file.Close(); err != nil {
+		return err
+	}
 	fmt.Printf("%d companies saved to %s\n", len(sponsors), path)
 	return nil
 }
