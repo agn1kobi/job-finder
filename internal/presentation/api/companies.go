@@ -24,6 +24,7 @@ type openJob struct {
 type companyPage struct {
 	ID             string            `json:"id"`
 	Name           string            `json:"name"`
+	OtherNames     []string          `json:"otherNames"`
 	KvK            string            `json:"kvk"`
 	OnRegister     bool              `json:"onRegister"`
 	Website        string            `json:"website"`
@@ -51,7 +52,7 @@ func (api *API) showCompany(r *http.Request, id string) (companyPage, error) {
 		return companyPage{}, err
 	}
 	shown := companyPage{
-		ID: found.ID, Name: found.Name, KvK: found.KvK, OnRegister: found.OnRegister,
+		ID: found.ID, Name: found.Name, OtherNames: found.OtherNames, KvK: found.KvK, OnRegister: found.OnRegister,
 		Website: found.Website, WebsiteIsGuess: found.WebsiteIsGuess, Note: found.Note, JobsPage: (*jobsPage)(found.JobsPage),
 		Jobs: []openJob{}, Applications: []applicationJSON{}, Similar: []sponsor{},
 	}

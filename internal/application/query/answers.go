@@ -167,6 +167,7 @@ type Sponsor struct{ ID, Name, KvK string }
 
 type Company struct {
 	Sponsor
+	OtherNames     []string
 	OnRegister     bool
 	Website        string
 	WebsiteIsGuess bool

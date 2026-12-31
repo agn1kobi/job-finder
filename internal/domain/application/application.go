@@ -33,8 +33,13 @@ type Entry struct {
 
 type Log struct {
 	Applications []*Application
+	OtherNames   map[string][]string // by the id of the company
 
 	names map[string]vacancy.CompanyName
+}
+
+func (log *Log) companyNames(row *Application) []string {
+	return append([]string{row.Company}, log.OtherNames[row.CompanyID]...)
 }
 
 var address = regexp.MustCompile(`https?://\S+`)
@@ -47,7 +52,9 @@ func (row *Application) Address() string {
 func (log *Log) Entries() []Entry {
 	var entries []Entry
 	for _, row := range log.Applications {
-		entries = append(entries, Entry{Company: row.Company, Role: row.Role, Link: row.Address()})
+		for _, name := range log.companyNames(row) {
+			entries = append(entries, Entry{Company: name, Role: row.Role, Link: row.Address()})
+		}
 	}
 	return entries
 }

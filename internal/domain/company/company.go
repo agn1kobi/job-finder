@@ -8,6 +8,7 @@ import (
 
 type Company struct {
 	Board
+	OtherNames []string
 	OnRegister bool
 	Website    string
 	Proof      string

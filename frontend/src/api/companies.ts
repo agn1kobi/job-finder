@@ -12,6 +12,7 @@ export interface JobsPage {
 export interface Company {
   id: string
   name: string
+  otherNames: string[]
   kvk: string
   onRegister: boolean
   website: string

@@ -66,7 +66,7 @@ func TestGuessedWebsitesAreOnlyThoseOfJobsToApplyTo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = store.pool.Exec(ctx, "INSERT INTO applications (company, role, company_id, note) VALUES ('Guess', '', $1, ''), ('Sure', '', $2, '')",
+	_, err = store.pool.Exec(ctx, "INSERT INTO applications (role, company_id, note) VALUES ('', $1, ''), ('', $2, '')",
 		testdb.ID(1), testdb.ID(2))
 	if err != nil {
 		t.Fatal(err)
