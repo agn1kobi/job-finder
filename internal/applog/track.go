@@ -24,26 +24,26 @@ func (log *Log) Apply(updates []mail.Update) (changes []string, unclear []mail.U
 			continue
 		}
 		if row == nil {
-			row = Row{"company": update.Company, "role": update.Role, "status": "applied", "note": "from Gmail"}
+			row = &Application{Company: update.Company, Role: update.Role, Status: "applied", Note: "from Gmail"}
 			if update.Result == mail.Waiting {
-				row["date_applied"] = date
+				row.DateApplied = date
 			}
-			log.Rows = append(log.Rows, row)
+			log.Applications = append(log.Applications, row)
 		} else {
 			if update.Result == mail.Waiting && isFromLinkedIn(row) && date >= linkedInFirst && date < linkedInMarked {
-				changes = append(changes, fmt.Sprintf("%s  %s: %s, date applied %s -> %s", date, row["company"], row["role"], row["date_applied"], date))
-				row["date_applied"] = date
+				changes = append(changes, fmt.Sprintf("%s  %s: %s, date applied %s -> %s", date, row.Company, row.Role, row.DateApplied, date))
+				row.DateApplied = date
 			}
 			if !isNews(row, update.Result, date) {
 				continue
 			}
 		}
-		before := row["result"]
-		row["result"], row["result_date"] = string(update.Result), date
-		if row["status"] == "to apply" {
-			row["status"], row["date_applied"] = "applied", date
+		before := row.Result
+		row.Result, row.ResultDate = string(update.Result), date
+		if row.Status == "to apply" {
+			row.Status, row.DateApplied = "applied", date
 		}
-		changes = append(changes, fmt.Sprintf("%s  %s: %s, %s -> %s", date, row["company"], row["role"], orNew(before), update.Result))
+		changes = append(changes, fmt.Sprintf("%s  %s: %s, %s -> %s", date, row.Company, row.Role, orNew(before), update.Result))
 	}
 	return changes, unclear
 }
@@ -64,32 +64,32 @@ const (
 
 // isFromLinkedIn is false for a row that came from an email, because that has
 // the real date.
-func isFromLinkedIn(row Row) bool {
-	return row["date_applied"] == linkedInMarked && !strings.HasPrefix(row["note"], "from Gmail")
+func isFromLinkedIn(row *Application) bool {
+	return row.DateApplied == linkedInMarked && !strings.HasPrefix(row.Note, "from Gmail")
 }
 
 // earliestApplied is the first day that you can have applied.
-func earliestApplied(row Row) string {
+func earliestApplied(row *Application) string {
 	if isFromLinkedIn(row) {
 		return linkedInFirst
 	}
-	return row["date_applied"]
+	return row.DateApplied
 }
 
 // isNews is false for an email that must not change the row. Dates are text
 // like 2026-12-30, so < compares them correctly.
-func isNews(row Row, result mail.Result, date string) bool {
+func isNews(row *Application, result mail.Result, date string) bool {
 	switch {
-	case date < row["result_date"]:
+	case date < row.ResultDate:
 		return false // the row already knows something newer
 	case result != mail.Waiting && date < earliestApplied(row):
 		return false // about an earlier application for the same role
-	case strings.HasPrefix(row["result"], string(result)):
+	case strings.HasPrefix(row.Result, string(result)):
 		return false // same result; also keeps "rejected after interview"
 	case result == mail.Waiting:
 		// A confirmation is only news for a new application, or when you
 		// applied again after a rejection.
-		return row["result"] == "" || strings.HasPrefix(row["result"], string(mail.Rejected)) && date > row["result_date"]
+		return row.Result == "" || strings.HasPrefix(row.Result, string(mail.Rejected)) && date > row.ResultDate
 	}
 	return true
 }

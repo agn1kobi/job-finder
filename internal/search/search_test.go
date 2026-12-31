@@ -2,7 +2,6 @@ package search
 
 import (
 	"net/http"
-	"path/filepath"
 	"slices"
 	"testing"
 
@@ -50,24 +49,5 @@ func TestSiteNames(t *testing.T) {
 	want := []string{"examplelabseurope", "example-labs-europe", "examplelabs", "example-labs"}
 	if got := siteNames("Example Labs (NL) Europe B.V."); !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
-	}
-}
-
-func TestFoundFile(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "companies.csv")
-	found := []Found{
-		{board.Board{Sponsor: vacancy.Sponsor{Name: "Example, Labs", KvK: "08013836"}, Kind: "page", Slug: "https://example.com/jobs"}, "https://example.com", "name", "2026-12-30"},
-		{board.Board{Sponsor: vacancy.Sponsor{Name: "Nothing", KvK: "1"}, Kind: "", Slug: ""}, "", "", "2026-12-30"},
-	}
-	if err := SaveFound(path, found); err != nil {
-		t.Fatal(err)
-	}
-	if got, err := ReadFound(path); err != nil || !slices.Equal(got, found) {
-		t.Errorf("got %v and %v", got, err)
-	}
-	chosen := []board.Board{{Sponsor: vacancy.Sponsor{Name: "Chosen", KvK: "2"}, Kind: "lever", Slug: "chosen"}}
-	boards, err := AllBoards(chosen, path)
-	if err != nil || len(boards) != 2 || boards[1] != found[0].Board {
-		t.Errorf("boards = %v and %v", boards, err)
 	}
 }

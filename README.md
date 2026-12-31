@@ -30,7 +30,7 @@ docker compose up -d --wait
 go run ./cmd/job-finder web              # open your applications as a page in the browser
 go run ./cmd/job-finder jobs             # show 15 new jobs
 go run ./cmd/job-finder jobs -n 5 -save  # show 5 and add them to the log, so they never come back
-go run ./cmd/job-finder register         # save the sponsor register to data/register.csv
+go run ./cmd/job-finder register         # store the companies on the sponsor register
 go run ./cmd/job-finder search -n 500    # look for the jobs pages of the next 500 sponsors
 go run ./cmd/job-finder sync             # store your new emails in the database
 go run ./cmd/job-finder mail             # show what your email says about your applications
@@ -39,8 +39,7 @@ go test ./...                 # run all tests
 ./check.sh                              # check the format, vet, tests and dead code
 ```
 
-Your log is `data/application-log.csv`. Git ignores `data/`, so put your own log there once.
-Without `-save` nothing is written. Each save keeps the previous log as `application-log.csv.bak`.
+Without `-save` your applications stay as they are.
 
 ## Where the code is
 
@@ -55,7 +54,7 @@ Start at `cmd/job-finder/main.go`: it reads the command and calls one of these p
 | `mail` | Downloads from Gmail and works out what each email means | `vacancy` |
 | `database` | Connects to Postgres and makes the tables | |
 | `inbox` | Keeps a copy of your email in the database | `mail` |
-| `applog` | The application log: what you saw, applied to, and the result | `vacancy`, `mail` |
+| `applog` | Your applications: what you saw, applied to, and the result | `vacancy`, `mail` |
 | `web` | The page in the browser | `applog`, `board`, `search` |
 | `fakeweb`, `testdb` | A small web and an empty database for tests | |
 
@@ -76,18 +75,17 @@ The result is under Actions on GitHub.
 and sort your applications, open a job, and change its status with a button. "Find new jobs"
 does the same as `jobs -save`. Every button saves to the log straight away.
 
-"This is wrong" saves a note in `data/flags.csv`. Later, ask Claude Code to go through that file.
+"This is wrong" saves a note in the `flags` table. Later, ask Claude Code to go through them.
 
 In `internal/`, `applog/status.go` holds the rules (which group a row is in, what each button changes), `web/web.go`
-answers the browser, and `web/web.html` is the page. The page also reads the log again on each
-click, but a click while `mail -save` or `jobs -save` downloads is safe. Only a click at the
-very moment they save can get lost.
+answers the browser, and `web/web.html` is the page. You can click while another command runs:
+`Update` in `applog/store.go` makes them wait for each other, so no change gets lost.
 
 ## Search the whole register
 
-`register` saves the list of sponsors, and `search` looks for their jobs pages. Each search goes
+`register` stores the list of sponsors, and `search` looks for their jobs pages. Each search goes
 on where the last one stopped, technical company names first. The results are in
-`data/companies.csv`, and `jobs` and the page use them straight away.
+the `companies` table, and `jobs` and the page use them straight away.
 
 For each company, `search.go` guesses the web address from the name, follows links such as
 "Vacatures" and "Careers", and looks for a job site it can read (`board.go` and `feeds.go`).
@@ -102,7 +100,11 @@ Know the limits:
 - Jobs from a company's own page have no date, so they get a third of the list at most when
   there are enough others.
 
-To check a company again, remove its line from `data/companies.csv`.
+To check a company again, clear its date and run `search`:
+
+```
+docker compose exec database psql -U job-finder -c "UPDATE companies SET checked_on = NULL WHERE name = 'Example B.V.'"
+```
 
 ## How a job gets on the list
 
@@ -126,7 +128,20 @@ date with the real one. The rule is in `internal/applog/track.go`.
 
 A button you click on the page still wins over older emails.
 
-## Where your email is kept
+## Where your data is kept
+
+Your applications, the companies and your email are in the database. `internal/database/migrations`
+has the tables. Two things stay in files: `boards.csv` has the boards you chose yourself, and
+`data/` has the Gmail sign-in. Git ignores `data/`.
+
+The database runs on your own computer, and only your computer can reach it. It stays when you
+stop it with `docker compose down`. Adding `--volumes` deletes everything in it. To make a copy
+of everything first, and to put it back into an empty database:
+
+```
+docker compose exec -T database pg_dump -U job-finder -Fc job-finder > data/backup.dump
+docker compose exec -T database pg_restore -U job-finder -d job-finder < data/backup.dump
+```
 
 `sync` stores your email in the database, and downloads each one only once. `sync -every 1h`
 keeps running and looks for new ones every hour. `mail` does the same first, and then reads the
@@ -134,9 +149,6 @@ results from the stored emails.
 
 It takes the Primary and Updates tabs of Gmail, and any email with a word such as "application"
 in the subject, because some answers land in Promotions. `internal/inbox/sync.go` has the rule.
-
-The database runs on your own computer, and only your computer can reach it. It stays when you
-stop it with `docker compose down`. Adding `--volumes` deletes everything in it.
 
 ## Let it read your Gmail
 

@@ -22,12 +22,12 @@ const (
 )
 
 // GroupOf puts a row of the log in its group.
-func GroupOf(row Row) Group {
-	result := row["result"]
+func GroupOf(row *Application) Group {
+	result := row.Result
 	switch {
-	case row["status"] == "to apply":
+	case row.Status == "to apply":
 		return ToApply
-	case row["status"] != "applied" || result == "see role rows":
+	case row.Status != "applied" || result == "see role rows":
 		return NotApplied
 	case result == "" || result == "waiting" || result == "no email found":
 		return NoAnswer
@@ -39,8 +39,8 @@ func GroupOf(row Row) Group {
 
 // DaysWaiting is how long ago you applied, or -1 when you are not waiting for
 // an answer or the log does not say when you applied.
-func DaysWaiting(row Row, today time.Time) int {
-	applied, err := time.Parse(time.DateOnly, row["date_applied"])
+func DaysWaiting(row *Application, today time.Time) int {
+	applied, err := time.Parse(time.DateOnly, row.DateApplied)
 	if err != nil || GroupOf(row) != NoAnswer {
 		return -1
 	}
@@ -62,7 +62,7 @@ const (
 )
 
 // ActionsFor returns the buttons that make sense for a row.
-func ActionsFor(row Row) []Action {
+func ActionsFor(row *Application) []Action {
 	switch GroupOf(row) {
 	case ToApply:
 		return []Action{MarkApplied, MarkSkip}
@@ -73,34 +73,34 @@ func ActionsFor(row Row) []Action {
 	case Closed:
 		return []Action{MarkWaiting, MarkInterview}
 	}
-	if row["status"] == "skip" && row["role"] != "" {
+	if row.Status == "skip" && row.Role != "" {
 		return []Action{MarkToApply}
 	}
 	return nil
 }
 
 // Mark changes a row the way a button says.
-func (row Row) Mark(action Action, today time.Time) error {
+func (row *Application) Mark(action Action, today time.Time) error {
 	if !slices.Contains(ActionsFor(row), action) {
-		return fmt.Errorf("%q does not fit %s: %s", action, row["company"], row["role"])
+		return fmt.Errorf("%q does not fit %s: %s", action, row.Company, row.Role)
 	}
 	date := today.Format(time.DateOnly)
 	switch action {
 	case MarkApplied:
-		row["status"], row["date_applied"] = "applied", date
-		row["result"], row["result_date"] = string(mail.Waiting), ""
+		row.Status, row.DateApplied = "applied", date
+		row.Result, row.ResultDate = string(mail.Waiting), ""
 	case MarkSkip:
-		row["status"] = "skip"
+		row.Status = "skip"
 	case MarkToApply:
-		row["status"], row["date_applied"], row["result"], row["result_date"] = "to apply", "", "", ""
+		row.Status, row.DateApplied, row.Result, row.ResultDate = "to apply", "", "", ""
 	// The date matters: isNews ignores older emails, so the mail command
 	// does not undo what you decided here.
 	case MarkWaiting:
-		row["result"], row["result_date"] = string(mail.Waiting), date
+		row.Result, row.ResultDate = string(mail.Waiting), date
 	case MarkInterview:
-		row["result"], row["result_date"] = string(mail.Interview), date
+		row.Result, row.ResultDate = string(mail.Interview), date
 	case MarkRejected:
-		row["result"], row["result_date"] = string(mail.Rejected), date
+		row.Result, row.ResultDate = string(mail.Rejected), date
 	}
 	return nil
 }

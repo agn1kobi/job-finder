@@ -28,7 +28,7 @@ func TestGroupOf(t *testing.T) {
 		{"applied", "on hold", InProgress},
 	}
 	for _, tt := range tests {
-		if got := GroupOf(Row{"status": tt.status, "result": tt.result}); got != tt.want {
+		if got := GroupOf(&Application{Status: tt.status, Result: tt.result}); got != tt.want {
 			t.Errorf("GroupOf(%s, %q) = %q, want %q", tt.status, tt.result, got, tt.want)
 		}
 	}
@@ -38,13 +38,13 @@ func TestDaysWaiting(t *testing.T) {
 	today := time.Date(2026, 12, 30, 23, 0, 0, 0, time.UTC)
 	tests := []struct {
 		name string
-		row  Row
+		row  *Application
 		want int
 	}{
-		{"two days", Row{"status": "applied", "date_applied": "2026-12-28"}, 2},
-		{"today", Row{"status": "applied", "date_applied": "2026-12-30"}, 0},
-		{"no date", Row{"status": "applied"}, -1},
-		{"has an answer", Row{"status": "applied", "date_applied": "2026-12-28", "result": "rejected"}, -1},
+		{"two days", &Application{Status: "applied", DateApplied: "2026-12-28"}, 2},
+		{"today", &Application{Status: "applied", DateApplied: "2026-12-30"}, 0},
+		{"no date", &Application{Status: "applied"}, -1},
+		{"has an answer", &Application{Status: "applied", DateApplied: "2026-12-28", Result: "rejected"}, -1},
 	}
 	for _, tt := range tests {
 		if got := DaysWaiting(tt.row, today); got != tt.want {
@@ -55,12 +55,12 @@ func TestDaysWaiting(t *testing.T) {
 
 func TestOnlyASkippedRoleCanComeBack(t *testing.T) {
 	tests := []struct {
-		row  Row
+		row  *Application
 		want []Action
 	}{
-		{Row{"status": "skip", "role": "Developer"}, []Action{MarkToApply}},
-		{Row{"status": "skip"}, nil}, // a note about a company
-		{Row{"status": "exclude", "role": "Developer"}, nil},
+		{&Application{Status: "skip", Role: "Developer"}, []Action{MarkToApply}},
+		{&Application{Status: "skip"}, nil}, // a note about a company
+		{&Application{Status: "exclude", Role: "Developer"}, nil},
 	}
 	for _, tt := range tests {
 		if got := ActionsFor(tt.row); !slices.Equal(got, tt.want) {
@@ -72,16 +72,16 @@ func TestOnlyASkippedRoleCanComeBack(t *testing.T) {
 func TestIsNews(t *testing.T) {
 	tests := []struct {
 		name   string
-		row    Row
+		row    *Application
 		result string
 		date   string
 		want   bool
 	}{
-		{"on the same day as the last result", Row{"result": "waiting", "result_date": "2026-12-10"}, "rejected", "2026-12-10", true},
-		{"on the day you applied", Row{"result": "waiting", "date_applied": "2026-12-10"}, "rejected", "2026-12-10", true},
-		{"a confirmation after a rejection", Row{"result": "rejected", "result_date": "2026-12-10"}, "waiting", "2026-12-11", true},
-		{"a confirmation on the day of the rejection", Row{"result": "rejected", "result_date": "2026-12-10"}, "waiting", "2026-12-10", false},
-		{"a confirmation after an interview", Row{"result": "interviewing", "result_date": "2026-12-10"}, "waiting", "2026-12-11", false},
+		{"on the same day as the last result", &Application{Result: "waiting", ResultDate: "2026-12-10"}, "rejected", "2026-12-10", true},
+		{"on the day you applied", &Application{Result: "waiting", DateApplied: "2026-12-10"}, "rejected", "2026-12-10", true},
+		{"a confirmation after a rejection", &Application{Result: "rejected", ResultDate: "2026-12-10"}, "waiting", "2026-12-11", true},
+		{"a confirmation on the day of the rejection", &Application{Result: "rejected", ResultDate: "2026-12-10"}, "waiting", "2026-12-10", false},
+		{"a confirmation after an interview", &Application{Result: "interviewing", ResultDate: "2026-12-10"}, "waiting", "2026-12-11", false},
 	}
 	for _, tt := range tests {
 		if got := isNews(tt.row, mail.Result(tt.result), tt.date); got != tt.want {

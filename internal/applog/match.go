@@ -12,30 +12,30 @@ import (
 // find returns the application an update is about, or nil when it is a new
 // one. It is unsure when the update may be about an application in the log but
 // does not say which. A wrong row is worse than an email you check yourself.
-func (log *Log) find(update mail.Update) (row Row, unsure bool) {
+func (log *Log) find(update mail.Update) (row *Application, unsure bool) {
 	if update.Company == "" {
 		return nil, true
 	}
-	var atCompany, fits []Row
-	for _, row := range log.Rows {
-		isRole := row["role"] != "" && row["role"] != "(company)" && row["status"] != "skip"
+	var atCompany, fits []*Application
+	for _, row := range log.Applications {
+		isRole := row.Role != "" && row.Role != "(company)" && row.Status != "skip"
 		if !isRole {
 			continue
 		}
-		sameTitle := update.Role != "" && containsTitle(row["role"], update.Role)
-		if !vacancy.SameCompany(row["company"], update.Company) {
+		sameTitle := update.Role != "" && containsTitle(row.Role, update.Role)
+		if !vacancy.SameCompany(row.Company, update.Company) {
 			// Perhaps the email comes from a parent company or a recruiter.
 			unsure = unsure || sameTitle
 			continue
 		}
-		if update.Role != "" && vacancy.SameRole(row["role"], update.Role) {
+		if update.Role != "" && vacancy.SameRole(row.Role, update.Role) {
 			return row, false
 		}
 		atCompany = append(atCompany, row)
-		if sameTitle && level(row["role"]) == level(update.Role) {
+		if sameTitle && level(row.Role) == level(update.Role) {
 			fits = append(fits, row)
 		}
-		unsure = unsure || resembles(row["role"], update.Role)
+		unsure = unsure || resembles(row.Role, update.Role)
 	}
 	if update.Role == "" {
 		fits = atCompany

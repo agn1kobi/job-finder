@@ -65,8 +65,6 @@ linters:
     errcheck:
       check-type-assertions: true # x.(T) that can panic
       exclude-functions:
-        # A csv.Writer remembers its first error, and we check Error at the end.
-        - (*encoding/csv.Writer).Write
         # Nobody is left to tell when the browser stops listening.
         - (net/http.ResponseWriter).Write
         - (*net/http.Server).Serve

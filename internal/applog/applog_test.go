@@ -1,35 +1,10 @@
 package applog
 
 import (
-	"os"
-	"slices"
 	"testing"
 
 	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
-
-func TestReadsTheLog(t *testing.T) {
-	file, err := os.Open("testdata/log.csv")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer file.Close()
-
-	log, err := Read(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []Entry{
-		{"Demcon", "Junior Software Engineer", "applied"},
-		{"Portbase", "Software Developer Java, Hinterland", "applied"},
-		{"Portbase", "", "skip"},
-		{"Closed Company", "", "exclude"},
-		{"Finished Company", "(company)", "already applied"},
-	}
-	if got := log.Entries(); !slices.Equal(got, want) {
-		t.Errorf("\n got %v\nwant %v", got, want)
-	}
-}
 
 func TestIsSeen(t *testing.T) {
 	log := []Entry{

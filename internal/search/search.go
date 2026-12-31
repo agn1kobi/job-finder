@@ -3,17 +3,13 @@ package search
 
 import (
 	"cmp"
-	"encoding/csv"
-	"errors"
+	"context"
 	"fmt"
-	"io/fs"
 	"net/http"
-	"os"
 	"regexp"
 	"slices"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/vacancy"
@@ -26,10 +22,7 @@ type Found struct {
 	board.Board
 	Website string
 	Proof   string // "kvk" when the site shows the KvK number, "name" when only the name fits
-	Checked string // the day
 }
-
-var foundColumns = []string{"company", "kvk", "board", "slug", "website", "proof", "checked_on"}
 
 const (
 	searchers = 50  // companies checked at the same time
@@ -37,73 +30,41 @@ const (
 	maxPages  = 8   // pages to read for one company
 )
 
-// Files says where the search reads and writes.
-type Files struct {
-	Register string // every sponsor, from DownloadRegister
-	Boards   string // the boards you chose yourself
-	Found    string // what the search learned
-}
-
-// Sponsors is the search command. It goes on where it stopped last time.
-func Sponsors(client *http.Client, files Files, limit int) error {
-	todo, found, err := sponsorsToCheck(files)
+// Sponsors is the search command. It goes on where it stopped last time, and
+// skips the companies whose board you chose yourself.
+func Sponsors(ctx context.Context, client *http.Client, store *Store, chosen []board.Board, limit int) error {
+	todo, err := sponsorsToCheck(ctx, store, chosen)
 	if err != nil {
 		return err
 	}
 	left := len(todo)
 	todo = todo[:min(limit, left)]
 	for batch := range slices.Chunk(todo, saveEvery) {
-		found = append(found, checkSponsors(client, batch)...)
-		if err := SaveFound(files.Found, found); err != nil {
+		if err := store.saveFound(ctx, checkSponsors(client, batch)); err != nil {
 			return err
 		}
 		left -= len(batch)
-		sites, boards := countFound(found)
-		fmt.Printf("%d checked, %d websites, %d with a jobs page, %d companies left\n", len(found), sites, boards, left)
+		done, err := store.progress(ctx)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("%d checked, %d websites, %d with a jobs page, %d companies left\n", done.Checked, done.Websites, done.Boards, left)
 	}
 	return nil
 }
 
-func countFound(found []Found) (sites, boards int) {
-	for _, f := range found {
-		if f.Website != "" {
-			sites++
-		}
-		if f.Kind != "" {
-			boards++
-		}
-	}
-	return sites, boards
-}
-
-// sponsorsToCheck returns the sponsors that were not checked yet and are not
-// in boards.csv, and what earlier searches found.
-func sponsorsToCheck(files Files) ([]vacancy.Sponsor, []Found, error) {
-	sponsors, err := readRegister(files.Register)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil, errors.New("run the register command first")
-	}
+func sponsorsToCheck(ctx context.Context, store *Store, chosen []board.Board) ([]vacancy.Sponsor, error) {
+	todo, err := store.unchecked(ctx)
 	if err != nil {
-		return nil, nil, err
-	}
-	boards, err := board.ReadList(files.Boards)
-	if err != nil {
-		return nil, nil, err
-	}
-	found, err := ReadFound(files.Found)
-	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	known := map[string]bool{}
-	for _, b := range boards {
+	for _, b := range chosen {
 		known[b.Sponsor.KvK] = true
 	}
-	for _, f := range found {
-		known[f.Sponsor.KvK] = true
-	}
-	todo := slices.DeleteFunc(sponsors, func(s vacancy.Sponsor) bool { return known[s.KvK] })
+	todo = slices.DeleteFunc(todo, func(s vacancy.Sponsor) bool { return known[s.KvK] })
 	techFirst(todo)
-	return todo, found, nil
+	return todo, nil
 }
 
 var techName = regexp.MustCompile(`(?i)tech|soft|data|digital|robot|system|cloud|cyber|automat|electron|\b(ai|it|ict|labs?)\b`)
@@ -129,7 +90,6 @@ func checkSponsors(client *http.Client, sponsors []vacancy.Sponsor) []Found {
 			slots <- struct{}{}
 			defer func() { <-slots }()
 			found[i] = checkSponsor(client, sponsor)
-			found[i].Checked = time.Now().Format(time.DateOnly)
 		})
 	}
 	wait.Wait()
@@ -309,89 +269,4 @@ func bestBoard(client *http.Client, sponsor vacancy.Sponsor, pages []*webpage.Pa
 		}
 	}
 	return best
-}
-
-// readRegister reads the file that the register command saved.
-func readRegister(path string) ([]vacancy.Sponsor, error) {
-	lines, err := readCSV(path)
-	if err != nil {
-		return nil, err
-	}
-	var sponsors []vacancy.Sponsor
-	for _, line := range lines {
-		sponsors = append(sponsors, vacancy.Sponsor{Name: line[0], KvK: line[1]})
-	}
-	return sponsors, nil
-}
-
-// ReadFound reads what the search command saved. No file means nothing yet.
-func ReadFound(path string) ([]Found, error) {
-	lines, err := readCSV(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	var found []Found
-	for _, line := range lines {
-		found = append(found, Found{
-			Board:   board.Board{Sponsor: vacancy.Sponsor{Name: line[0], KvK: line[1]}, Kind: line[2], Slug: line[3]},
-			Website: line[4],
-			Proof:   line[5],
-			Checked: line[6],
-		})
-	}
-	return found, nil
-}
-
-// readCSV returns the lines of a file without the heading.
-func readCSV(path string) ([][]string, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer file.Close()
-	lines, err := csv.NewReader(file).ReadAll()
-	if err != nil || len(lines) == 0 {
-		return nil, err
-	}
-	return lines[1:], nil
-}
-
-// SaveFound swaps in a new file, so stopping the search never breaks it.
-func SaveFound(path string, found []Found) error {
-	file, err := os.Create(path + ".new")
-	if err != nil {
-		return err
-	}
-	defer file.Close()
-	out := csv.NewWriter(file)
-	out.Write(foundColumns)
-	for _, f := range found {
-		out.Write([]string{f.Sponsor.Name, f.Sponsor.KvK, f.Kind, f.Slug, f.Website, f.Proof, f.Checked})
-	}
-	out.Flush()
-	if err := out.Error(); err != nil {
-		return err
-	}
-	if err := file.Close(); err != nil {
-		return err
-	}
-	return os.Rename(path+".new", path)
-}
-
-// AllBoards adds the boards that the search command found to those you chose.
-func AllBoards(chosen []board.Board, path string) ([]board.Board, error) {
-	found, err := ReadFound(path)
-	if err != nil {
-		return nil, err
-	}
-	boards := slices.Clone(chosen)
-	for _, f := range found {
-		if f.Kind != "" {
-			boards = append(boards, f.Board)
-		}
-	}
-	return boards, nil
 }
