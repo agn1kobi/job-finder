@@ -30,6 +30,8 @@ type Update struct {
 var (
 	rejection = regexp.MustCompile(`(?i)` + strings.Join([]string{
 		`regret to inform`,
+		`\bnot (\w+ ){0,4}invit(e|ing) you\b`,
+		`nodigen (we|wij) (je|jou|u) .{0,20}niet uit`,
 		`(not|unable to) (to )?(be )?(able to )?(mov(e|ing) forward|proceed(ing)?|progress(ing)?|continu(e|ing))`,
 		`(proceed|move forward|continue|pursue) (with )?(an)?other candidates?`,
 		`(proceed|move forward) with candidates (who|whose)`,
@@ -66,7 +68,13 @@ var (
 
 	// "If your profile fits, we will schedule an interview" is no invitation.
 	// Here the "if" decides about the rest of the sentence, so all of it goes.
-	maybeInterview = regexp.MustCompile(`(?i)\b(if|when|once|should) (we|you|your|there) [^.!?]*(\bwill|['’]ll|\bmay)\b[^.!?]*`)
+	// "You will hear whether we invite you" and "candidates that we invite" are
+	// not about you either.
+	maybeInterview = regexp.MustCompile(`(?i)` + strings.Join([]string{
+		`\b(if|when|once|should) (we|you|your|there) [^.!?]*(\bwill|['’]ll|\bmay)\b[^.!?]*`,
+		`\bwhether (or not )?(we|you) [^.!?]*`,
+		`\b(of|die) (we|wij) [^.!?]*`,
+	}, "|"))
 )
 
 // ReadResult says what an email means for the application. A rejection also
@@ -117,7 +125,7 @@ var (
 	companyName = regexp.MustCompile(`(?:\bat|\bbij|\bjoining|interest in|applying to|application to|application with)(?: de| the)? ([A-Z0-9][\w&.'’-]*(?: (?:[A-Z0-9][\w&.'’-]*|&|van|de|of))*)`)
 
 	// These send email for many companies, so their address says nothing.
-	mailServices = regexp.MustCompile(`(?i)greenhouse|recruitee|ashbyhq|lever\.co|workday|smartrecruiters|teamtailor|jobvite|homerun|hroffice|jobylon|linkedin|indeed|gmail`)
+	mailServices = regexp.MustCompile(`(?i)greenhouse|recruitee|ashbyhq|lever\.co|workday|workable|personio|pinpoint|bamboohr|hibob|breezy|carerix|successfactors|talent-soft|broadbean|onecruiter|idibu|starred|\bjoin\.com|yello\.co|smartrecruiters|teamtailor|jobvite|homerun|hroffice|jobylon|linkedin|indeed|gmail`)
 )
 
 // FindCompany tries the places that name the company, the most reliable one
@@ -129,10 +137,17 @@ func FindCompany(email Email) string {
 	}
 	for _, text := range []string{email.Subject, email.Body} {
 		if match := companyName.FindStringSubmatch(text); match != nil {
-			return strings.TrimRight(match[1], ".'’ ")
+			name, _, _ := strings.Cut(match[1], ". ") // the next sentence starts there
+			name = strings.TrimRight(name, ".'’ ")
+			if !vacancy.LooksTechnical(name) { // "applying to Software Engineer"
+				return name
+			}
 		}
 	}
 	name, _, _ := strings.Cut(email.FromName, "/") // some send as "Company/Role"
+	if _, company, found := strings.Cut(name, " - "); found {
+		name = company // and recruiters as "Name - Company"
+	}
 	name = senderNoise.ReplaceAllString(name, " ")
 	return strings.Trim(strings.Join(strings.Fields(name), " "), " -|/@")
 }

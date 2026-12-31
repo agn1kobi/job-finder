@@ -122,6 +122,7 @@ The app only asks for permission to read. You set this up once:
 While the Google project is in testing, the sign-in ends after 7 days. The app then asks again.
 
 In `internal/`, `mail/gmail.go` signs in and downloads, `mail/mail.go` works out what an email means, and `applog/track.go`
-puts the result in the log. Emails that name no role or company are listed for you to check.
+puts the result in the log. When it is not clear which application
+an email is about, `mail` lists it for you to check instead of guessing. `applog/match.go` decides that.
 
 Google limits how many emails an app can read each minute, so `mail` pauses when there are many.

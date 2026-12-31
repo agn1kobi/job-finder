@@ -15,6 +15,7 @@ func TestSameCompany(t *testing.T) {
 		{"Bits & Bytes", "bits bytes", true},
 		{"de Voorbeeld", "voorbeeld", true},
 		{"Example Group", "examplegroup", true},
+		{"de Voorbeeld", "devoorbeeld", true},
 		{"Example", "Examples", false}, // only whole words count
 		{"Example One", "Example Two", false},
 		{"", "Example", false},

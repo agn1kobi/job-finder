@@ -26,12 +26,20 @@ func Words(text string) string {
 // other in whole words: "Example" and "Example Group B.V." are the same.
 // Spaces alone make no difference: an address like @examplegroup.nl has none.
 func SameCompany(a, b string) bool {
+	if a, b := joined(a), joined(b); a != "" && a == b {
+		return true // before we drop "de", because @devoorbeeld.nl keeps it
+	}
 	a, b = companyWords(a), companyWords(b)
 	if a == "" || b == "" {
 		return false
 	}
 	return strings.ReplaceAll(a, " ", "") == strings.ReplaceAll(b, " ", "") ||
 		strings.HasPrefix(a, b+" ") || strings.HasPrefix(b, a+" ")
+}
+
+// joined is the name the way a web address has it: without spaces.
+func joined(name string) string {
+	return strings.ReplaceAll(Words(WithoutLegalForm(name)), " ", "")
 }
 
 func companyWords(name string) string {

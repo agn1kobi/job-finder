@@ -74,12 +74,40 @@ func TestReadResultIgnoresWhatMayHappenLater(t *testing.T) {
 		{"We looked at whether you fit and are not moving forward.", Rejected},
 		{"Thank you for applying. If your background fits, we will contact you to schedule an interview.", Waiting},
 		{"If you are still interested, we would like to invite you for an interview.", Interview},
+		{"Unfortunately we have decided not to invite you for an interview.", Rejected},
+		{"It is disappointing, but we will not invite you for a interview.", Rejected},
+		{"Unfortunately, we will not be looking to invite you to the next stage of the interview process.", Rejected},
+		{"Daarom nodigen we je niet uit voor een gesprek.", Rejected},
+		{"Bedankt voor je sollicitatie. Binnen vijf dagen hoor je of we je uitnodigen voor een gesprek.", Waiting},
+		{"Bedankt voor je sollicitatie. We hebben kandidaten gekozen die we uitnodigen voor een gesprek.", Waiting},
+		{"Thank you for applying. We will tell you whether we invite you for an interview.", Waiting},
+		{"We willen je graag uitnodigen voor een gesprek.", Interview},
 		{"If you applied twice, note that we are not moving forward.", Rejected},
 	}
 	for _, tt := range tests {
 		if got := ReadResult(tt.text); got != tt.want {
 			t.Errorf("ReadResult(%q) = %q, want %q", tt.text, got, tt.want)
 		}
+	}
+}
+
+func TestFindCompany(t *testing.T) {
+	tests := []struct {
+		name  string
+		email Email
+		want  string
+	}{
+		{"the next sentence is not part of the name", Email{FromAddress: "x@greenhouse.io", Body: "Thank you for applying to Voorbeeld. We will be in touch."}, "Voorbeeld"},
+		{"a job title is no company", Email{FromName: "Fictief", FromAddress: "x@greenhouse.io", Subject: "Thanks for applying to Software Engineer"}, "Fictief"},
+		{"a recruiter with a name", Email{FromName: "Anna Jansen - Fictief", FromAddress: "x@greenhouse.io"}, "Fictief"},
+		{"a service that sends for many companies", Email{FromAddress: "x@candidates.workablemail.com", Subject: "Thanks for applying to Fictief"}, "Fictief"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := FindCompany(tt.email); got != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
 
