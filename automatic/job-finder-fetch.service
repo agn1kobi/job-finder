@@ -1,5 +1,5 @@
 [Unit]
-Description=Job finder: download the jobs of all companies
+Description=Job finder: download the jobs of all companies, and add the best new ones
 # Try again when it fails, for example without internet, but not forever.
 StartLimitIntervalSec=12h
 StartLimitBurst=6
@@ -7,6 +7,6 @@ StartLimitBurst=6
 [Service]
 Type=oneshot
 WorkingDirectory=PROJECT
-ExecStart=%h/.local/bin/job-finder fetch
+ExecStart=%h/.local/bin/job-finder fetch -add 15
 Restart=on-failure
 RestartSec=10min

@@ -50,8 +50,8 @@ Run this once, and again after you change the code:
 ```
 
 From then on your applications are always at http://localhost:8080, while you are logged in. Your
-computer stores new emails every hour, and downloads all jobs, makes a backup and measures the
-tests once a day. When it was off, it catches up after you log in. To see how it went, or to stop it all:
+computer stores new emails every hour. Once a day it downloads all jobs, adds the best new ones
+under "to apply", makes a backup and measures the tests. When it was off, it catches up after you log in. To see how it went, or to stop it all:
 
 ```
 systemctl --user list-timers 'job-finder-*'
