@@ -49,16 +49,3 @@ type Found struct {
 	Website string
 	Proof   string
 }
-
-// BrokenBoard is a board that had jobs before, or that cannot be read anymore.
-type BrokenBoard struct {
-	Board
-	Before  int
-	Problem string
-	Since   time.Time
-}
-
-type Note struct {
-	Company string
-	Text    string
-}

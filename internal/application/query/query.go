@@ -151,26 +151,3 @@ func (q *Queries) History(ctx context.Context, id string) (history History, err 
 	}
 	return history, err
 }
-
-func (q *Queries) Data(ctx context.Context) (data Data, err error) {
-	report, err := q.health(ctx)
-	if err != nil {
-		return data, err
-	}
-	data.Health = answerFreshness(report)
-	broken, err := q.Jobs.BrokenBoards(ctx)
-	if err != nil {
-		return data, err
-	}
-	for _, page := range broken {
-		data.Broken = append(data.Broken, BrokenPage{page.Sponsor.Name, page.Address(), page.Before, page.Problem, page.Since.UTC()})
-	}
-	notes, err := q.CompanyStore.Notes(ctx)
-	if err != nil {
-		return data, err
-	}
-	for _, note := range notes {
-		data.Notes = append(data.Notes, CompanyNote{note.Company, note.Text})
-	}
-	return data, nil
-}

@@ -14,7 +14,6 @@ type Repository interface {
 	List(ctx context.Context, group Group, search string, from, limit int) ([]Company, error)
 	Boards(ctx context.Context) ([]Board, error)
 	GuessedWebsites(ctx context.Context) (map[string]string, error)
-	Notes(ctx context.Context) ([]Note, error)
 
 	SaveRegister(ctx context.Context, sponsors []vacancy.Sponsor) error
 	Unchecked(ctx context.Context) ([]vacancy.Sponsor, error)
@@ -33,7 +32,6 @@ type JobRepository interface {
 	Open(ctx context.Context) ([]vacancy.Job, error)
 	OpenAt(ctx context.Context, companyIDs ...string) ([]vacancy.Job, error)
 	Save(ctx context.Context, fetched []Fetched) error
-	BrokenBoards(ctx context.Context) ([]BrokenBoard, error)
 }
 
 type JobSites interface {

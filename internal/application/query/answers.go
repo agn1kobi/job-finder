@@ -102,9 +102,8 @@ type EmailNews struct {
 }
 
 type Freshness struct {
-	Text          string
-	Bad           bool
-	Found, Failed int
+	Text string
+	Bad  bool
 }
 
 func answerFreshness(report []health.Status) (shown []Freshness) {
@@ -117,21 +116,6 @@ func answerFreshness(report []health.Status) (shown []Freshness) {
 type Status struct {
 	Health   []Freshness
 	Proposed int
-}
-
-type BrokenPage struct {
-	Company, Address string
-	JobsBefore       int
-	Problem          string
-	Since            time.Time
-}
-
-type CompanyNote struct{ Company, Note string }
-
-type Data struct {
-	Health []Freshness
-	Broken []BrokenPage
-	Notes  []CompanyNote
 }
 
 type JobsPage struct {

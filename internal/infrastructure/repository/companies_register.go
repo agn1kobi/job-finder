@@ -68,14 +68,6 @@ func (s *Companies) SaveFound(ctx context.Context, found []company.Found) error 
 	})
 }
 
-func (s *Companies) Notes(ctx context.Context) ([]company.Note, error) {
-	rows, err := s.pool.Query(ctx, "SELECT name, note FROM companies WHERE note <> '' ORDER BY lower(name)")
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[company.Note])
-}
-
 func (s *Companies) Boards(ctx context.Context) ([]company.Board, error) {
 	rows, err := s.pool.Query(ctx, "SELECT id, name, kvk, board, slug FROM companies WHERE board <> '' ORDER BY id")
 	if err != nil {

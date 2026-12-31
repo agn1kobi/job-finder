@@ -26,7 +26,7 @@ func (s *Companies) Count(ctx context.Context, search string) (counts company.Co
 func (s *Companies) List(ctx context.Context, group company.Group, search string, from, limit int) ([]company.Company, error) {
 	rows, err := s.pool.Query(ctx, selectCompanies+`
 		WHERE `+isNamed+` AND ($3 = 'all' OR ($3 = 'mine' AND `+isMine+`) OR ($3 = 'broken' AND `+isBroken+`))
-		ORDER BY `+isMine+` DESC, lower(name), id OFFSET $4 LIMIT $5`, search, tooManyFailures, string(group), from, limit)
+		ORDER BY CASE WHEN $3 = 'broken' THEN last_jobs END DESC NULLS LAST, `+isMine+` DESC, lower(name), id OFFSET $4 LIMIT $5`, search, tooManyFailures, string(group), from, limit)
 	if err != nil {
 		return nil, err
 	}
