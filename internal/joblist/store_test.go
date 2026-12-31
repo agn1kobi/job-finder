@@ -15,9 +15,17 @@ import (
 )
 
 var (
-	alpha = board.Board{Sponsor: vacancy.Sponsor{Name: "Alpha", KvK: "1"}, Kind: "page", Slug: "a"}
-	beta  = board.Board{Sponsor: vacancy.Sponsor{Name: "Beta", KvK: "2"}, Kind: "page", Slug: "b"}
+	alpha = board.Board{Sponsor: vacancy.Sponsor{ID: 1, Name: "Alpha", KvK: "1"}, Kind: "page", Slug: "https://alpha.example/jobs"}
+	beta  = board.Board{Sponsor: vacancy.Sponsor{ID: 2, Name: "Beta", KvK: "2"}, Kind: "page", Slug: "https://beta.example/jobs"}
 )
+
+func newStore(t *testing.T) (*Store, *pgxpool.Pool) {
+	t.Helper()
+	pool := testdb.New(t)
+	testdb.AddCompany(t, pool, alpha)
+	testdb.AddCompany(t, pool, beta)
+	return NewStore(pool), pool
+}
 
 func read(b board.Board, roles ...string) board.Result {
 	result := board.Result{Board: b}
@@ -80,8 +88,7 @@ func TestWhichJobsStayOpen(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			pool := testdb.New(t)
-			store := NewStore(pool)
+			store, pool := newStore(t)
 			save(t, store, read(alpha, "Developer", "Tester"), read(beta, "Engineer"))
 			daysPass(t, pool, tt.days)
 			save(t, store, tt.then...)
@@ -93,8 +100,7 @@ func TestWhichJobsStayOpen(t *testing.T) {
 }
 
 func TestFirstSeenStaysWhenAJobComesBack(t *testing.T) {
-	pool := testdb.New(t)
-	store := NewStore(pool)
+	store, pool := newStore(t)
 	save(t, store, read(alpha, "Developer"))
 	daysPass(t, pool, 3)
 	save(t, store, read(alpha))
@@ -112,7 +118,7 @@ func TestFirstSeenStaysWhenAJobComesBack(t *testing.T) {
 }
 
 func TestSaveKeepsEveryDetail(t *testing.T) {
-	store := NewStore(testdb.New(t))
+	store, _ := newStore(t)
 	dated := vacancy.Job{Company: "Alpha", KvK: "1", Role: "Developer", URL: "https://example.com/1", Location: "Utrecht",
 		PostedOn: time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)}
 	undated := vacancy.Job{Company: "Alpha", KvK: "1", Role: "Zero \x00 and old \xe9"}

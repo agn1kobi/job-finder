@@ -8,13 +8,10 @@ import (
 	"testing"
 
 	"github.com/agn1kobi/job-finder/internal/board"
-	"github.com/agn1kobi/job-finder/internal/testdb"
-	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
 func TestBrokenBoards(t *testing.T) {
-	page := board.Board{Sponsor: vacancy.Sponsor{Name: "Alpha", KvK: "1"}, Kind: "page", Slug: "https://alpha.example/jobs"}
-	good, empty, down := read(page, "Developer", "Tester"), read(page), failed(page)
+	good, empty, down := read(alpha, "Developer", "Tester"), read(alpha), failed(alpha)
 	tests := []struct {
 		name string
 		runs []board.Result
@@ -33,7 +30,7 @@ func TestBrokenBoards(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			store := NewStore(testdb.New(t))
+			store, _ := newStore(t)
 			for _, run := range tt.runs {
 				save(t, store, run)
 			}
@@ -53,22 +50,22 @@ func describe(t *testing.T, store *Store) string {
 	var lines []string
 	for _, b := range broken {
 		if b.Since.IsZero() {
-			t.Errorf("%s has no date", b.Company)
+			t.Errorf("%s has no date", b.Sponsor.Name)
 		}
-		lines = append(lines, fmt.Sprintf("%s: %d before, %s at %s", b.Company, b.Before, cmp.Or(b.Problem, "empty"), b.Address))
+		lines = append(lines, fmt.Sprintf("%s: %d before, %s at %s", b.Sponsor.Name, b.Before, cmp.Or(b.Problem, "empty"), b.Address()))
 	}
 	return strings.Join(lines, "; ")
 }
 
 func TestBrokenBoardsWithTheMostJobsFirst(t *testing.T) {
-	store := NewStore(testdb.New(t))
+	store, _ := newStore(t)
 	save(t, store, read(alpha, "Developer"), read(beta, "Engineer", "Tester"))
 	save(t, store, read(alpha), read(beta))
-	if got, want := describe(t, store), "Beta: 2 before, empty at b; Alpha: 1 before, empty at a"; got != want {
+	if got, want := describe(t, store), "Beta: 2 before, empty at https://beta.example/jobs; Alpha: 1 before, empty at https://alpha.example/jobs"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 	save(t, store, read(beta))
-	if got, want := describe(t, store), "Beta: 2 before, empty at b"; got != want {
+	if got, want := describe(t, store), "Beta: 2 before, empty at https://beta.example/jobs"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }

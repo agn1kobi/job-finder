@@ -31,7 +31,7 @@ func TestDataPage(t *testing.T) {
 	if err := web.health.Record(ctx, health.Sync, func() (health.Result, error) { return health.Result{}, broken }); !errors.Is(err, broken) {
 		t.Fatal(err)
 	}
-	example := board.Board{Sponsor: vacancy.Sponsor{Name: "Example"}, Kind: "page", Slug: "https://example.com/jobs"}
+	example := testdb.AddCompany(t, web.pool, board.Board{Sponsor: vacancy.Sponsor{Name: "Example"}, Kind: "page", Slug: "https://example.com/jobs"})
 	for _, jobs := range [][]vacancy.Job{{{Company: "Example", Role: "Developer"}}, nil} {
 		if err := web.jobs.Save(ctx, []board.Result{{Board: example, Jobs: jobs}}); err != nil {
 			t.Fatal(err)

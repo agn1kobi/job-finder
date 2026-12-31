@@ -13,8 +13,8 @@ import (
 )
 
 var (
-	bakery = vacancy.Sponsor{Name: "Example Bakery", KvK: "08013836"}
-	labs   = vacancy.Sponsor{Name: "Example, Labs", KvK: "2"}
+	bakery = vacancy.Sponsor{ID: 1, Name: "Example Bakery", KvK: "08013836"}
+	labs   = vacancy.Sponsor{ID: 2, Name: "Example, Labs", KvK: "2"}
 	gone   = vacancy.Sponsor{Name: "Gone", KvK: "3"}
 )
 

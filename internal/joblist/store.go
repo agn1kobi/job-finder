@@ -28,46 +28,43 @@ func (s *Store) Save(ctx context.Context, results []board.Result) error {
 		if err := saveBoards(ctx, tx, results); err != nil {
 			return err
 		}
-		var names, numbers []string
+		var failed []int64
 		for _, result := range results {
 			if result.Err != nil {
-				names = append(names, database.CleanText(result.Board.Sponsor.Name))
-				numbers = append(numbers, result.Board.Sponsor.KvK)
+				failed = append(failed, result.Board.Sponsor.ID)
 			}
 		}
 		// now() is the start of this transaction, so what addJobs just saw has exactly that time.
 		_, err := tx.Exec(ctx, `
 			UPDATE jobs SET open = false
-			WHERE open AND last_seen < now() AND (
-				last_seen < now() - interval '7 days'
-				OR (company, kvk) NOT IN (SELECT * FROM unnest($1::text[], $2::text[])))`, names, numbers)
+			WHERE open AND last_seen < now() AND (last_seen < now() - interval '7 days' OR company_id <> ALL(coalesce($1::bigint[], '{}')))`, failed)
 		return err
 	})
 }
 
 func addJobs(ctx context.Context, tx pgx.Tx, results []board.Result) error {
 	_, err := tx.Exec(ctx, `CREATE TEMP TABLE fetched
-		(company text, kvk text, role text, url text, location text, posted_on date) ON COMMIT DROP`)
+		(company_id bigint, role text, url text, location text, posted_on date) ON COMMIT DROP`)
 	if err != nil {
 		return err
 	}
 	var rows [][]any
 	for _, result := range results {
 		for _, job := range result.Jobs {
-			rows = append(rows, []any{database.CleanText(job.Company), job.KvK, database.CleanText(job.Role),
+			rows = append(rows, []any{result.Board.Sponsor.ID, database.CleanText(job.Role),
 				database.CleanText(job.URL), database.CleanText(job.Location), dateOrNull(job.PostedOn)})
 		}
 	}
-	columns := []string{"company", "kvk", "role", "url", "location", "posted_on"}
+	columns := []string{"company_id", "role", "url", "location", "posted_on"}
 	if _, err := tx.CopyFrom(ctx, pgx.Identifier{"fetched"}, columns, pgx.CopyFromRows(rows)); err != nil {
 		return err
 	}
 	// GROUP BY, because some boards list the same job twice.
 	_, err = tx.Exec(ctx, `
-		INSERT INTO jobs (company, kvk, role, url, location, posted_on)
-		SELECT company, kvk, role, url, location, max(posted_on) FROM fetched
-		GROUP BY company, kvk, role, url, location
-		ON CONFLICT (company, kvk, md5(role || ' ' || url || ' ' || location))
+		INSERT INTO jobs (company_id, role, url, location, posted_on)
+		SELECT company_id, role, url, location, max(posted_on) FROM fetched
+		GROUP BY company_id, role, url, location
+		ON CONFLICT (company_id, md5(role || ' ' || url || ' ' || location))
 			DO UPDATE SET last_seen = now(), open = true, posted_on = EXCLUDED.posted_on`)
 	return err
 }
@@ -80,7 +77,9 @@ func dateOrNull(day time.Time) *time.Time {
 }
 
 func (s *Store) Open(ctx context.Context) ([]vacancy.Job, error) {
-	rows, err := s.pool.Query(ctx, "SELECT company, kvk, role, url, location, posted_on FROM jobs WHERE open ORDER BY id")
+	rows, err := s.pool.Query(ctx, `
+		SELECT name, kvk, role, url, location, posted_on
+		FROM jobs JOIN companies ON companies.id = company_id WHERE open ORDER BY jobs.id`)
 	if err != nil {
 		return nil, err
 	}

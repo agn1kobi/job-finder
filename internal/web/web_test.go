@@ -26,11 +26,12 @@ type testSite struct {
 	*Server
 	log    *applog.Store
 	jobs   *joblist.Store
+	pool   *pgxpool.Pool
 	health *health.Store
 }
 
 func newSite(pool *pgxpool.Pool, collector app.Collector) *testSite {
-	return &testSite{New(app.New(pool, collector)), applog.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool)}
+	return &testSite{New(app.New(pool, collector)), applog.NewStore(pool), joblist.NewStore(pool), pool, health.NewStore(pool)}
 }
 
 func testWeb(t *testing.T) *testSite {

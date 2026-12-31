@@ -3,6 +3,7 @@ package vacancy
 import "time"
 
 type Sponsor struct {
+	ID   int64
 	Name string
 	KvK  string
 }

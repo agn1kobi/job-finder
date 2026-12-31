@@ -15,6 +15,7 @@ import (
 	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/inbox"
+	"github.com/agn1kobi/job-finder/internal/testdb"
 	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
@@ -59,8 +60,9 @@ func messageAfter(web *testSite, button string) string {
 
 func storeJob(t *testing.T, web *testSite) {
 	t.Helper()
-	job := vacancy.Job{Company: "New Company", KvK: "1", Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/2"}
-	if err := web.jobs.Save(context.Background(), []board.Result{{Jobs: []vacancy.Job{job}}}); err != nil {
+	company := testdb.AddCompany(t, web.pool, board.Board{Sponsor: vacancy.Sponsor{Name: "New Company", KvK: "1"}})
+	job := vacancy.Job{Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/2"}
+	if err := web.jobs.Save(context.Background(), []board.Result{{Board: company, Jobs: []vacancy.Job{job}}}); err != nil {
 		t.Fatal(err)
 	}
 }
