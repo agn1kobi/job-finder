@@ -1,7 +1,7 @@
 # The database on your own computer. Start it with: docker compose up -d --wait
 services:
   database:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: job-finder
       POSTGRES_PASSWORD: job-finder # fine here: only this computer can connect
