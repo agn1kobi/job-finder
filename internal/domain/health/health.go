@@ -52,7 +52,7 @@ var checks = []struct {
 }{
 	{Sync, "Email", 3 * day, true, `Click "Check email"`},
 	{Fetch, "Jobs", 7 * day, false, `Click "Find new jobs"`},
-	{Register, "Sponsor register", 31 * day, false, `Click "Download the register" on the Data page`},
+	{Register, "Sponsor register", 31 * day, false, `Click "Download the register" on the Companies page`},
 	{Backup, "Backup", 7 * day, false, `Click "Make a backup"`},
 }
 

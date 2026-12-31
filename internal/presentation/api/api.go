@@ -31,6 +31,7 @@ func (api *API) Routes() http.Handler {
 	mux.HandleFunc("GET /api/applications", answer(api.applications))
 	mux.HandleFunc("GET /api/applications/{id}", answer(api.application))
 	mux.HandleFunc("PUT /api/applications/{id}/stage", answer(api.moveTo))
+	mux.HandleFunc("GET /api/companies", answer(api.companies))
 	mux.HandleFunc("GET /api/companies/{id}", answer(api.company))
 	mux.HandleFunc("POST /api/companies/{id}/join", answer(api.joinCompany))
 	mux.HandleFunc("GET /api/proposals", answer(api.proposals))

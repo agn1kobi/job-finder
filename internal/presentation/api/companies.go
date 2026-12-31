@@ -1,8 +1,12 @@
 package api
 
 import (
+	"cmp"
 	"net/http"
+	"strconv"
 	"time"
+
+	"github.com/agn1kobi/job-finder/internal/application/query"
 )
 
 type jobsPage struct {
@@ -51,6 +55,10 @@ func (api *API) showCompany(r *http.Request, id string) (companyPage, error) {
 	if err != nil {
 		return companyPage{}, err
 	}
+	return toCompany(found), nil
+}
+
+func toCompany(found query.Company) companyPage {
 	shown := companyPage{
 		ID: found.ID, Name: found.Name, OtherNames: found.OtherNames, KvK: found.KvK, OnRegister: found.OnRegister,
 		Website: found.Website, WebsiteIsGuess: found.WebsiteIsGuess, Note: found.Note, JobsPage: (*jobsPage)(found.JobsPage),
@@ -65,8 +73,32 @@ func (api *API) showCompany(r *http.Request, id string) (companyPage, error) {
 	for _, similar := range found.Similar {
 		shown.Similar = append(shown.Similar, sponsor(similar))
 	}
-	return shown, nil
+	return shown
 }
+
+type companyList struct {
+	All       int           `json:"all"`
+	Mine      int           `json:"mine"`
+	Broken    int           `json:"broken"`
+	PageSize  int           `json:"pageSize"`
+	Companies []companyPage `json:"companies"`
+}
+
+func (api *API) companies(r *http.Request) (companyList, error) {
+	asked := r.URL.Query()
+	page, err := strconv.Atoi(cmp.Or(asked.Get("page"), "1"))
+	if err != nil || page < 1 || page > lastPage {
+		return companyList{}, errUnreadable
+	}
+	found, err := api.queries.Companies(r.Context(), cmp.Or(asked.Get("show"), "all"), asked.Get("search"), page)
+	list := companyList{All: found.All, Mine: found.Mine, Broken: found.Broken, PageSize: query.CompaniesOnAPage, Companies: []companyPage{}}
+	for _, one := range found.Companies {
+		list.Companies = append(list.Companies, toCompany(one))
+	}
+	return list, err
+}
+
+const lastPage = 1_000_000
 
 type joinRequest struct {
 	Into string `json:"into"`

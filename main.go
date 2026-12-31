@@ -79,7 +79,7 @@ func newServer(pool *pgxpool.Pool, client *http.Client, connect func(context.Con
 		JobSites: jobsite.Sites{Internet: client}, Backups: backup.Maker{Pool: pool},
 		Register: search.Register{Internet: client}, Websites: search.Websites{Internet: &http.Client{Timeout: 10 * time.Second}},
 	}
-	queries := &query.Queries{Now: time.Now, Applications: applications, Companies: companies, Jobs: jobs, Runs: runs}
+	queries := &query.Queries{Now: time.Now, Applications: applications, CompanyStore: companies, Jobs: jobs, Runs: runs}
 	return web.New(commands, queries)
 }
 

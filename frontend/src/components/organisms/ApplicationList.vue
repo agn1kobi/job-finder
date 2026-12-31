@@ -35,7 +35,7 @@ function look(part: { show?: string; sort?: string }) {
   <ProblemMessage v-if="problem" :problem="problem" />
   <MessageText v-if="message">{{ message }}</MessageText>
   <template v-if="rows">
-    <TabList :tabs="tabs" :current="group" @choose="look({ show: $event })" />
+    <TabList label="Which applications" :tabs="tabs" :current="group" @choose="look({ show: $event })" />
     <div class="scroll">
       <table>
         <thead>

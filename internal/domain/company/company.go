@@ -20,6 +20,17 @@ func (c Company) HasPage() bool { return c.Kind != "" }
 
 func (c Company) WebsiteIsGuess() bool { return c.Proof == "name" }
 
+// Group is a part of all companies. Mine are those that you applied to, skipped a job of, or wrote about.
+type Group string
+
+const (
+	All    Group = "all"
+	Mine   Group = "mine"
+	Broken Group = "broken" // those with a jobs page that does not work anymore
+)
+
+type Counts struct{ All, Mine, Broken int }
+
 // Read is what happened the last time that its jobs page was read.
 type Read struct {
 	At      time.Time
@@ -39,8 +50,8 @@ type Found struct {
 	Proof   string
 }
 
-// Broken is a board that had jobs before, or that cannot be read anymore.
-type Broken struct {
+// BrokenBoard is a board that had jobs before, or that cannot be read anymore.
+type BrokenBoard struct {
 	Board
 	Before  int
 	Problem string

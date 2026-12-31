@@ -24,6 +24,14 @@ export interface Company {
   similar: { id: string; name: string; kvk: string }[]
 }
 
+export const groups = ['all', 'mine', 'broken'] as const
+export type Group = (typeof groups)[number]
+
+export type CompanyList = Record<Group, number> & { pageSize: number; companies: Company[] }
+
+export const getCompanies = (show: Group, search: string, page: number) =>
+  get<CompanyList>(`/companies?${new URLSearchParams({ show, search, page: String(page) }).toString()}`)
+
 export const getCompany = (id: string) => get<Company>(`/companies/${id}`)
 
 export const join = (id: string, into: string) => post<Company>(`/companies/${id}/join`, { into })
