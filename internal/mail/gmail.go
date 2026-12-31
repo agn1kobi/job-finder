@@ -113,7 +113,7 @@ func askForToken(ctx context.Context, config *oauth2.Config) (*oauth2.Token, err
 		err  error
 	}
 	answers := make(chan answer, 1)
-	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := &http.Server{ReadHeaderTimeout: 10 * time.Second, Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
 		if query.Get("state") != state {
 			http.Error(w, "This is not the sign-in I asked for.", http.StatusBadRequest)
@@ -153,7 +153,7 @@ func readToken(path string) (*oauth2.Token, error) {
 }
 
 func saveToken(path string, token *oauth2.Token) error {
-	content, err := json.Marshal(token)
+	content, err := json.Marshal(token) //nolint:gosec // saving the token is the point
 	if err != nil {
 		return err
 	}

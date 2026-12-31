@@ -6,8 +6,28 @@ linters:
   enable:
     - bodyclose # web answers that are never closed
     - errorlint # errors compared with == instead of errors.Is
+    - gocognit # functions that are too hard to follow
+    - gosec # weak cryptography, SQL made from text, servers without a timeout
+    - nilerr # an error that is found and then not returned
+    - nolintlint # a nolint comment must name the linter and give a reason
+    - unparam # parameters that always get the same value
   settings:
+    gocognit:
+      min-complexity: 20
+    gosec:
+      excludes:
+        - G104 # ignored errors: errcheck does this
+        - G304 # files at a variable path: our paths are fixed, or from a test
+        - G703 # the same, found another way
+    govet:
+      enable:
+        - nilness # use of something that is always nil
+        - unusedwrite # a field that is set and never read
+    nolintlint:
+      require-explanation: true
+      require-specific: true
     errcheck:
+      check-type-assertions: true # x.(T) that can panic
       exclude-functions:
         # A csv.Writer remembers its first error, and we check Error at the end.
         - (*encoding/csv.Writer).Write
@@ -20,6 +40,17 @@ linters:
   exclusions:
     presets:
       - std-error-handling # Close and printing
+    rules:
+      - path: _test\.go
+        linters: [gosec] # tests use fake servers and made-up data
+
+formatters:
+  enable:
+    - gci
+    - gofmt
+  settings:
+    gci: # the order of imports: Go itself, other people's code, ours
+      sections: [standard, default, localmodule]
 
 issues: # show everything, not only the first few of a kind
   max-issues-per-linter: 0
