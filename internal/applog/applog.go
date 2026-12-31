@@ -1,6 +1,8 @@
 package applog
 
 import (
+	"cmp"
+	"regexp"
 	"slices"
 	"time"
 
@@ -34,10 +36,17 @@ type Log struct {
 	names map[string]vacancy.CompanyName
 }
 
+var address = regexp.MustCompile(`https?://\S+`)
+
+// Address is where the job is. An application without a job of ours can have it in the note.
+func (row *Application) Address() string {
+	return cmp.Or(row.Link, address.FindString(row.Note))
+}
+
 func (log *Log) Entries() []Entry {
 	var entries []Entry
 	for _, row := range log.Applications {
-		entries = append(entries, Entry{Company: row.Company, Role: row.Role, Link: row.Link})
+		entries = append(entries, Entry{Company: row.Company, Role: row.Role, Link: row.Address()})
 	}
 	return entries
 }

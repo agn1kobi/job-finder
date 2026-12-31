@@ -28,3 +28,10 @@ func TestIsSeen(t *testing.T) {
 		})
 	}
 }
+
+func TestEntriesFindTheLinkInTheNote(t *testing.T) {
+	log := &Log{Applications: []*Application{{Company: "Example", Note: "list 1; https://example.com/1"}}}
+	if got := log.Entries()[0].Link; got != "https://example.com/1" {
+		t.Errorf("got %q", got)
+	}
+}
