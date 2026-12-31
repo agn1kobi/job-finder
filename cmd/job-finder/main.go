@@ -22,9 +22,7 @@ import (
 
 const usage = `Usage: job-finder <command>
 
-  fetch [-add 15] [-every 24h]
-                         download the jobs of all companies; -add puts the best new
-                         ones in the log, -every keeps it running
+  fetch [-every 24h]     download the jobs of all companies; -every keeps it running
   jobs [-n 15] [-save]   show new jobs, newest first; -save adds them to the log
   sync [-since 2026-11-10] [-every 1h]
                          store new emails in the database; -every keeps it running
@@ -62,11 +60,10 @@ func run(args []string) error {
 	flags := flag.NewFlagSet(command, flag.ExitOnError)
 	switch command {
 	case "fetch":
-		add := flags.Int("add", 0, "how many of the best new jobs to add to the log")
 		every := flags.Duration("every", 0, "download again after this time, such as 24h")
 		flags.Parse(rest)
 		return repeat(*every, func() error {
-			return withDatabase(ctx, func(pool *pgxpool.Pool) error { return fetchJobs(ctx, client, pool, max(0, *add)) })
+			return withDatabase(ctx, func(pool *pgxpool.Pool) error { return fetchJobs(ctx, client, pool) })
 		})
 	case "jobs":
 		limit := flags.Int("n", 15, "how many jobs to show")
