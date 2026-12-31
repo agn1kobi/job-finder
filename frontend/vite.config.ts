@@ -13,11 +13,12 @@ export default defineConfig({
   },
   test: {
     environment: 'happy-dom',
+    setupFiles: 'src/test-setup.ts',
     restoreMocks: true,
     unstubGlobals: true,
     coverage: {
       include: ['src/**/*.{ts,vue}'],
-      exclude: ['src/main.ts', 'src/**/*.test.ts'],
+      exclude: ['src/main.ts', 'src/test-setup.ts', 'src/**/*.test.ts'],
       thresholds: { lines: 90, branches: 85 },
     },
   },

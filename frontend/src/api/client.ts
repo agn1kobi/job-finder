@@ -7,8 +7,14 @@ export class ApiError extends Error {
   }
 }
 
-export async function get<T>(path: string): Promise<T> {
-  const answer = await fetch(`/api${path}`)
+export const get = <T>(path: string) => request<T>('GET', path)
+export const put = <T>(path: string, body: unknown) => request<T>('PUT', path, body)
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const answer = await fetch(
+    `/api${path}`,
+    body === undefined ? { method } : { method, body: JSON.stringify(body) },
+  )
   if (!answer.ok) throw new ApiError(answer.status, await problemOf(answer))
   return (await answer.json()) as T
 }

@@ -1,0 +1,19 @@
+import type { Application } from '@/api/applications'
+
+export function anApplication(part: Partial<Application> = {}): Application {
+  return {
+    id: '1',
+    company: 'Example',
+    role: 'Developer',
+    link: '',
+    guessedWebsite: '',
+    note: '',
+    stage: 'applied',
+    nextStages: ['in progress', 'rejected', 'to apply'],
+    dateApplied: '2026-12-02',
+    daysWaiting: 28,
+    waitsLong: false,
+    emails: 0,
+    ...part,
+  }
+}

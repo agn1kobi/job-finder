@@ -30,7 +30,7 @@ export function useRequest<T>(ask: () => Promise<T>): Request<T> {
   return { data, problem, load }
 }
 
-function toProblem(error: unknown): Problem {
+export function toProblem(error: unknown): Problem {
   if (error instanceof ApiError) return { message: error.message, signedOut: error.status === 401 }
   return { message: 'The server cannot be reached.', signedOut: false }
 }

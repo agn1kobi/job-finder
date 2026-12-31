@@ -6,6 +6,6 @@ import ApplicationsPage from '@/pages/ApplicationsPage.vue'
 
 describe('ApplicationsPage', () => {
   it('has a title', () => {
-    expect(shallowMount(ApplicationsPage).getComponent(MainTemplate).props('title')).toBe('Applications')
+    expect(shallowMount(ApplicationsPage).getComponent(MainTemplate).props('title')).toBe('My applications')
   })
 })
