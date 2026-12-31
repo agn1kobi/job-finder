@@ -1,4 +1,3 @@
-// Package board reads the jobs on job sites and on companies' own careers pages.
 package board
 
 import (
@@ -16,8 +15,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/webpage"
 )
 
-// Board is one company's job board. Kind says which website hosts it, and
-// Slug is the company's name in that website's address.
 type Board struct {
 	Sponsor vacancy.Sponsor
 	Kind    string
@@ -25,7 +22,7 @@ type Board struct {
 }
 
 type boardKind struct {
-	url   string // %s is the slug
+	url   string
 	parse func(io.Reader, vacancy.Sponsor) ([]vacancy.Job, error)
 }
 
@@ -37,14 +34,13 @@ var boardKinds = map[string]boardKind{
 
 	"smartrecruiters": {"https://api.smartrecruiters.com/v1/companies/%s/postings?country=nl&limit=100", ParseSmartRecruiters},
 	"personio":        {"https://%s.jobs.personio.de/xml", ParsePersonio},
-	"teamtailor":      {"https://%s/jobs.rss", ParseTeamtailor}, // the slug is the whole host name
+	"teamtailor":      {"https://%s/jobs.rss", ParseTeamtailor},
 }
 
 func day(t time.Time) time.Time {
 	return t.UTC().Truncate(24 * time.Hour)
 }
 
-// ParseGreenhouse reads the jobs on a Greenhouse board.
 func ParseGreenhouse(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, error) {
 	var board struct {
 		Jobs []struct {
@@ -64,7 +60,6 @@ func ParseGreenhouse(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, er
 	return jobs, nil
 }
 
-// ParseRecruitee reads the jobs on a Recruitee board.
 func ParseRecruitee(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, error) {
 	var board struct {
 		Offers []struct {
@@ -88,7 +83,6 @@ func ParseRecruitee(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, err
 	return jobs, nil
 }
 
-// ParseAshby reads the jobs on an Ashby board. A job can have more locations.
 func ParseAshby(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, error) {
 	var board struct {
 		Jobs []struct {
@@ -113,8 +107,6 @@ func ParseAshby(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, error) 
 	return jobs, nil
 }
 
-// ParseLever reads the jobs on a Lever board. Its dates are milliseconds
-// since 1970.
 func ParseLever(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, error) {
 	var postings []struct {
 		Title      string `json:"text"`
@@ -132,7 +124,6 @@ func ParseLever(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, error) 
 	return jobs, nil
 }
 
-// ReadList reads the list of boards: company,kvk,board,slug.
 func ReadList(path string) ([]Board, error) {
 	file, err := os.Open(path)
 	if err != nil {
@@ -146,7 +137,7 @@ func ReadList(path string) ([]Board, error) {
 	var boards []Board
 	for i, line := range lines {
 		if i == 0 {
-			continue // heading
+			continue
 		}
 		if _, known := boardKinds[line[2]]; !known {
 			return nil, fmt.Errorf("%s: unknown board %q for %s", path, line[2], line[0])
@@ -156,7 +147,6 @@ func ReadList(path string) ([]Board, error) {
 	return boards, nil
 }
 
-// Address is where we read the jobs of this board.
 func (b Board) Address() string {
 	if b.Kind == "page" {
 		return b.Slug
@@ -179,15 +169,12 @@ func Fetch(client *http.Client, board Board) ([]vacancy.Job, error) {
 
 const boardsAtOnce = 50
 
-// Result is what reading one board gave: its jobs, or an error.
 type Result struct {
 	Board Board
 	Jobs  []vacancy.Job
 	Err   error
 }
 
-// FetchAll reads many boards at the same time. One broken board does not
-// stop the others: its result has the error.
 func FetchAll(client *http.Client, boards []Board) []Result {
 	var wait sync.WaitGroup
 	slots := make(chan struct{}, boardsAtOnce)

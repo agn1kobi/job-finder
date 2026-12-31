@@ -21,7 +21,6 @@ var (
 func TestRegisterKeepsWhatWasFound(t *testing.T) {
 	ctx := context.Background()
 	store := NewStore(testdb.New(t))
-	// The real register has some companies twice.
 	if err := store.SaveRegister(ctx, []vacancy.Sponsor{bakery, labs, bakery, chosen}); err != nil {
 		t.Fatal(err)
 	}
@@ -29,7 +28,7 @@ func TestRegisterKeepsWhatWasFound(t *testing.T) {
 	if err := store.saveFound(ctx, []Found{{Board: page, Website: "https://labs.example", Proof: "name"}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.SaveRegister(ctx, []vacancy.Sponsor{bakery, labs}); err != nil { // Chosen has left
+	if err := store.SaveRegister(ctx, []vacancy.Sponsor{bakery, labs}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -60,7 +59,6 @@ func TestSearchGoesOnWhereItStopped(t *testing.T) {
 	})}
 	boards := []board.Board{{Sponsor: chosen, Kind: "lever", Slug: "chosen"}}
 
-	// The labs go first, because they have a technical name.
 	for _, want := range []progress{{Checked: 1, Websites: 1}, {Checked: 2, Websites: 1}, {Checked: 2, Websites: 1}} {
 		if err := Sponsors(ctx, client, store, boards, 1); err != nil {
 			t.Fatal(err)

@@ -13,8 +13,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/mail"
 )
 
-// download is the sync command: store the emails that we do not have yet, and
-// remember how that went.
 func download(ctx context.Context, pool *pgxpool.Pool, since time.Time) error {
 	return health.NewStore(pool).Record(ctx, health.Sync, func() (health.Result, error) {
 		added, err := newEmails(ctx, inbox.NewStore(pool), since)
@@ -35,7 +33,6 @@ func newEmails(ctx context.Context, store *inbox.Store, since time.Time) (int, e
 	return added, err
 }
 
-// linkEmails works out again which application each stored email is about.
 func linkEmails(ctx context.Context, pool *pgxpool.Pool) error {
 	emails, err := inbox.NewStore(pool).AboutApplications(ctx)
 	if err != nil {

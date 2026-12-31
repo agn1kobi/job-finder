@@ -1,4 +1,3 @@
-// Package web shows your applications as a page in the browser.
 package web
 
 import (
@@ -27,8 +26,8 @@ import (
 )
 
 const (
-	longWait = 30 // days without an answer before the page points it out
-	newJobs  = 15 // how many jobs one click on "Find new jobs" adds
+	longWait = 30
+	newJobs  = 15
 )
 
 //go:embed web.html
@@ -36,8 +35,6 @@ var pageHTML string
 
 var pageTemplate = template.Must(template.New("page").Parse(pageHTML))
 
-// Server is the page with your applications. It reads the database again for
-// every click, so it also shows what the other commands wrote.
 type Server struct {
 	log       *applog.Store
 	companies *search.Store
@@ -45,18 +42,15 @@ type Server struct {
 	jobs      *joblist.Store
 	now       func() time.Time
 
-	lock    sync.Mutex // guards message: clicks can overlap
-	message string     // shown once, on the next page
+	lock    sync.Mutex
+	message string
 }
 
-// New returns the page.
 func New(log *applog.Store, companies *search.Store, jobs *joblist.Store, runs *health.Store) *Server {
 	return &Server{log: log, companies: companies, jobs: jobs, health: runs, now: time.Now}
 }
 
-// Serve is the web command. It runs until you stop it.
 func (web *Server) Serve(port int) error {
-	// 127.0.0.1 means that only this computer can open the page.
 	listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
 		return err
@@ -66,7 +60,6 @@ func (web *Server) Serve(port int) error {
 	return server.Serve(listener)
 }
 
-// Handler connects each address to its function.
 func (web *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", web.show)
@@ -77,8 +70,8 @@ func (web *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /mark", web.mark)
 	mux.HandleFunc("POST /flag", web.flag)
 	mux.HandleFunc("POST /find", web.find)
-	// Other websites in your browser can send requests to this computer too.
-	// These two checks stop them from changing or reading your log.
+	// Other websites in your browser can send requests to this computer too. These two
+	// checks stop them from changing or reading your log.
 	return onlyLocal(http.NewCrossOriginProtection().Handler(mux))
 }
 
@@ -93,16 +86,15 @@ func onlyLocal(next http.Handler) http.Handler {
 	})
 }
 
-// item is one line of the table.
 type item struct {
 	Row     *applog.Application
 	Group   applog.Group
-	Days    int // -1 when unknown
+	Days    int
 	Long    bool
 	Link    string
-	Guessed string // the website, when only its name says it is this company
+	Guessed string
 	Actions []applog.Action
-	Emails  int // how many are about this application
+	Emails  int
 }
 
 type tab struct {
@@ -144,7 +136,6 @@ func (web *Server) show(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// takeMessage returns the message and forgets it, so it shows only once.
 func (web *Server) takeMessage() string {
 	web.lock.Lock()
 	defer web.lock.Unlock()
@@ -175,7 +166,6 @@ func (web *Server) items(ctx context.Context) ([]item, error) {
 
 var link = regexp.MustCompile(`https?://\S+`)
 
-// itemsOf makes the lines of the table. Guessed has websites by KvK number.
 func itemsOf(log *applog.Log, guessed map[string]string, today time.Time) []item {
 	var items []item
 	for _, row := range log.Applications {
@@ -193,7 +183,6 @@ func itemsOf(log *applog.Log, guessed map[string]string, today time.Time) []item
 	return items
 }
 
-// longWaits is the name of the tab for applications without an answer.
 var longWaits = fmt.Sprintf("no answer in %d days", longWait)
 
 func filterItems(items []item, group string) []item {
@@ -206,14 +195,12 @@ func filterItems(items []item, group string) []item {
 	return kept
 }
 
-// sortItems sorts by a column name. A minus in front turns the order around.
-// Lines with nothing in that column always come last.
 func sortItems(items []item, order string) {
 	name, down := strings.CutPrefix(order, "-")
 	slices.SortStableFunc(items, func(a, b item) int {
 		x, y := sortText(a, name), sortText(b, name)
 		if x == "" || y == "" {
-			return cmp.Compare(y, x) // the empty one last
+			return cmp.Compare(y, x)
 		}
 		if down {
 			x, y = y, x
@@ -222,7 +209,6 @@ func sortItems(items []item, order string) {
 	})
 }
 
-// sortText is what a column sorts on. Dates like 2026-12-30 sort as text.
 func sortText(it item, name string) string {
 	switch name {
 	case "company":
@@ -235,7 +221,7 @@ func sortText(it item, name string) string {
 		return it.Row.DateApplied
 	case "days":
 		if it.Days >= 0 {
-			return fmt.Sprintf("%06d", it.Days) // zeros in front: 9 before 10
+			return fmt.Sprintf("%06d", it.Days)
 		}
 	}
 	return ""
@@ -253,7 +239,6 @@ func tabs(items []item, current, order string) []tab {
 	return tabs
 }
 
-// columns makes the headings. A click on the current one turns it around.
 func columns(group, order string) []column {
 	var columns []column
 	for _, name := range []string{"company", "role", "status", "applied", "days"} {
@@ -269,7 +254,6 @@ func columns(group, order string) []column {
 	return columns
 }
 
-// idOf reads which application a form is about.
 func idOf(r *http.Request) (int64, error) {
 	id, err := strconv.ParseInt(r.FormValue("id"), 10, 64)
 	if err != nil {
@@ -304,7 +288,6 @@ func (web *Server) flag(w http.ResponseWriter, r *http.Request) {
 	web.finish(w, r, "Saved your note for Claude.", web.saveFlag(r))
 }
 
-// saveFlag adds to the list of things that Claude should fix.
 func (web *Server) saveFlag(r *http.Request) error {
 	note := strings.TrimSpace(r.FormValue("note"))
 	if note == "" {
@@ -317,7 +300,6 @@ func (web *Server) saveFlag(r *http.Request) error {
 	return web.log.Flag(r.Context(), id, note)
 }
 
-// find adds new jobs from the stored ones. The fetch command downloads them.
 func (web *Server) find(w http.ResponseWriter, r *http.Request) {
 	jobs, err := web.jobs.Open(r.Context())
 	if err != nil {
@@ -338,8 +320,6 @@ func (web *Server) addJobs(ctx context.Context, jobs []vacancy.Job) (added int, 
 	return added, err
 }
 
-// finish sends the browser back to the table, which shows the message. After
-// a redirect, reloading the page does not press the button again.
 func (web *Server) finish(w http.ResponseWriter, r *http.Request, message string, err error) {
 	if err != nil {
 		message = "Not done: " + err.Error()
@@ -349,7 +329,7 @@ func (web *Server) finish(w http.ResponseWriter, r *http.Request, message string
 	web.lock.Unlock()
 	back := "/"
 	if _, query, found := strings.Cut(r.FormValue("back"), "?"); found {
-		back = "/?" + query // only our own page, never another website
+		back = "/?" + query
 	}
 	if r.FormValue("back") == proposalsPath {
 		back = proposalsPath

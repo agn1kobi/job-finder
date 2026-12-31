@@ -1,5 +1,3 @@
-// Package joblist keeps the jobs of all boards in the database, so that showing
-// them does not need a download.
 package joblist
 
 import (
@@ -14,20 +12,14 @@ import (
 	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
-// Store keeps the jobs in the database.
 type Store struct {
 	pool *pgxpool.Pool
 }
 
-// NewStore returns the jobs in a database.
 func NewStore(pool *pgxpool.Pool) *Store {
 	return &Store{pool: pool}
 }
 
-// Save stores what FetchAll read, from all boards at once. New jobs are added,
-// and jobs that are no longer on their board are closed. When a board could
-// not be read we know nothing new, so its jobs stay open. Only after a week
-// without them do we give up.
 func (s *Store) Save(ctx context.Context, results []board.Result) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := addJobs(ctx, tx, results); err != nil {
@@ -36,15 +28,14 @@ func (s *Store) Save(ctx context.Context, results []board.Result) error {
 		if err := saveBoards(ctx, tx, results); err != nil {
 			return err
 		}
-		var names, numbers []string // of the companies whose board failed
+		var names, numbers []string
 		for _, result := range results {
 			if result.Err != nil {
 				names = append(names, database.CleanText(result.Board.Sponsor.Name))
 				numbers = append(numbers, result.Board.Sponsor.KvK)
 			}
 		}
-		// now() is the start of this transaction, so what addJobs just saw has
-		// exactly that time.
+		// now() is the start of this transaction, so what addJobs just saw has exactly that time.
 		_, err := tx.Exec(ctx, `
 			UPDATE jobs SET open = false
 			WHERE open AND last_seen < now() AND (
@@ -54,8 +45,6 @@ func (s *Store) Save(ctx context.Context, results []board.Result) error {
 	})
 }
 
-// addJobs first copies all jobs to a temporary table, because adding thousands
-// one by one is slow.
 func addJobs(ctx context.Context, tx pgx.Tx, results []board.Result) error {
 	_, err := tx.Exec(ctx, `CREATE TEMP TABLE fetched
 		(company text, kvk text, role text, url text, location text, posted_on date) ON COMMIT DROP`)
@@ -90,7 +79,6 @@ func dateOrNull(day time.Time) *time.Time {
 	return &day
 }
 
-// Open returns the jobs that are still on their board.
 func (s *Store) Open(ctx context.Context) ([]vacancy.Job, error) {
 	rows, err := s.pool.Query(ctx, "SELECT company, kvk, role, url, location, posted_on FROM jobs WHERE open ORDER BY id")
 	if err != nil {

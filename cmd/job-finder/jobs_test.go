@@ -12,17 +12,14 @@ import (
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
 
-// exampleBoard makes boards.csv with one company, in a folder of its own.
 func exampleBoard(t *testing.T) {
 	t.Helper()
-	t.Chdir(t.TempDir()) // fetch reads boards.csv here
+	t.Chdir(t.TempDir())
 	if err := os.WriteFile(boardsPath, []byte("company,kvk,board,slug\nExample,1,greenhouse,example\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 }
 
-// From the website to your applications. While all websites are down, the
-// stored jobs must still be there.
 func TestFetchThenShowJobs(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
@@ -46,7 +43,7 @@ func TestFetchThenShowJobs(t *testing.T) {
 	if err := fetchJobs(ctx, client, pool, 0); err == nil {
 		t.Error("nothing could be read, so fetch must say so")
 	}
-	for range 2 { // the second time there is nothing new
+	for range 2 {
 		if err := showJobs(ctx, pool, 15, true); err != nil {
 			t.Fatal(err)
 		}

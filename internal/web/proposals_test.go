@@ -17,7 +17,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
 
-// linkEmails does what the sync command does after a download.
 func linkEmails(t *testing.T, web *Server, pool *pgxpool.Pool) {
 	t.Helper()
 	emails, err := inbox.NewStore(pool).AboutApplications(context.Background())
@@ -29,8 +28,6 @@ func linkEmails(t *testing.T, web *Server, pool *pgxpool.Pool) {
 	}
 }
 
-// webWithProposals has one application with an interview and then a
-// rejection, and a confirmation for an application that is not in the log.
 func webWithProposals(t *testing.T) *Server {
 	t.Helper()
 	pool := testdb.New(t)
@@ -68,8 +65,8 @@ func TestAcceptAndReject(t *testing.T) {
 		name     string
 		decision string
 		emails   []string
-		want     string // the results of all applications after it
-		left     string // what the first page still says
+		want     string
+		left     string
 	}{
 		{"accept", "accept", []string{"invite", "no"}, "rejected", "1 proposed change "},
 		{"accept only what you saw", "accept", []string{"invite"}, "interviewing", "2 proposed changes "},

@@ -13,8 +13,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/health"
 )
 
-// makeBackup is the backup command. The backups are not in the folder of the
-// project, so that deleting that folder does not delete them too.
 func makeBackup(ctx context.Context, pool *pgxpool.Pool) error {
 	home, err := os.UserHomeDir()
 	if err != nil {

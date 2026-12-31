@@ -35,7 +35,6 @@ func testWeb(t *testing.T) *Server {
 	return web
 }
 
-// add stores applications. In a new database they get the ids 1, 2, 3 and so on.
 func add(t *testing.T, web *Server, apps ...*applog.Application) {
 	t.Helper()
 	err := web.log.Update(context.Background(), func(log *applog.Log) error {
@@ -47,7 +46,6 @@ func add(t *testing.T, web *Server, apps ...*applog.Application) {
 	}
 }
 
-// send calls the page like a browser does. A nil form means: open the page.
 func send(web *Server, path string, form url.Values, headers ...string) *httptest.ResponseRecorder {
 	method := http.MethodPost
 	if form == nil {
@@ -92,7 +90,7 @@ func find(t *testing.T, log *applog.Log, id int64) *applog.Application {
 func TestPageFiltersAndSorts(t *testing.T) {
 	tests := []struct {
 		name, path string
-		want       []string // companies, in this order
+		want       []string
 	}{
 		{"newest application first, no date last", "/", []string{"Gamma", "Delta", "Beta", "Alpha", "Closed Company"}},
 		{"by company", "/?sort=company", []string{"Alpha", "Beta", "Closed Company", "Delta", "Gamma"}},
@@ -143,7 +141,6 @@ func TestMarkFromThePage(t *testing.T) {
 	}
 }
 
-// resultAfterInvitation is Beta's result after an email with an invitation.
 func resultAfterInvitation(t *testing.T, web *Server, date time.Time) string {
 	t.Helper()
 	log := load(t, web)
@@ -196,7 +193,7 @@ func TestFlag(t *testing.T) {
 	add(t, web, &applog.Application{Company: "Delta", Status: "applied", Result: "rejected"})
 
 	send(web, "/flag", idForm("1", "note", " this was a confirmation "))
-	send(web, "/mark", idForm("1", "action", string(applog.MarkInterview))) // the flag keeps the old result
+	send(web, "/mark", idForm("1", "action", string(applog.MarkInterview)))
 	for _, wrong := range []url.Values{idForm("1", "note", " "), idForm("99", "note", "who?")} {
 		send(web, "/flag", wrong)
 		if page := send(web, "/", nil).Body.String(); !strings.Contains(page, "Not done:") {
@@ -246,7 +243,7 @@ func TestPageWarnsWhenTheWebsiteIsAGuess(t *testing.T) {
 
 func TestPageSaysHowOldTheDataIs(t *testing.T) {
 	web := testWeb(t)
-	web.now = time.Now // the runs have the real time
+	web.now = time.Now
 	err := web.health.Record(context.Background(), health.Fetch, func() (health.Result, error) { return health.Result{Found: 1}, nil })
 	if err != nil {
 		t.Fatal(err)

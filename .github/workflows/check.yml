@@ -1,4 +1,4 @@
-name: check
+name: Pull request checks
 
 on:
   pull_request:
@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   check:
+    name: Tests pass, enough code is tested, no dead code
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -17,16 +18,29 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - run: ./check.sh
-      # Try strange emails and pages for a moment. ./check.sh only tries the known ones.
-      - name: fuzz
-        run: |
-          go test -run '^$' -fuzz '^FuzzReadUpdates$' -fuzztime 20s ./internal/mail
-          go test -run '^$' -fuzz '^FuzzFetchMessage$' -fuzztime 20s ./internal/mail
-          go test -run '^$' -fuzz '^FuzzParsers$' -fuzztime 20s ./internal/board
-          go test -run '^$' -fuzz '^FuzzJobsOnPage$' -fuzztime 20s ./internal/board
+      - name: Run check.sh
+        run: ./check.sh
+
+  random-input:
+    name: Random emails and job pages do not crash the app
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Read random emails
+        run: go test -run '^$' -fuzz '^FuzzReadUpdates$' -fuzztime 20s ./internal/mail
+      - name: Read random answers from Gmail
+        run: go test -run '^$' -fuzz '^FuzzFetchMessage$' -fuzztime 20s ./internal/mail
+      - name: Read random answers from job sites
+        run: go test -run '^$' -fuzz '^FuzzParsers$' -fuzztime 20s ./internal/board
+      - name: Read random careers pages
+        run: go test -run '^$' -fuzz '^FuzzJobsOnPage$' -fuzztime 20s ./internal/board
 
   security:
+    name: No leaked passwords, no known security holes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -38,9 +52,9 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - name: known security bugs in Go and in the code we use
+      - name: Look for known security holes in Go and in the packages we use
         run: go tool govulncheck ./...
-      - name: passwords and keys in the code or its history
+      - name: Look for passwords and keys in the code and its history
         run: |
           file="gitleaks_${GITLEAKS}_linux_x64.tar.gz"
           address="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS}"
@@ -51,6 +65,7 @@ jobs:
           ./gitleaks git --redact --no-banner "$GITHUB_WORKSPACE"
 
   lint:
+    name: No likely bugs, no overly long or complex functions
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -58,6 +73,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: golangci/golangci-lint-action@v10
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v10
         with:
           version: v2.16.0

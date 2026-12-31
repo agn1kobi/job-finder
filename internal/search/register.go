@@ -15,8 +15,6 @@ import (
 
 const registerURL = "https://ind.nl/en/public-register-recognised-sponsors/public-register-work"
 
-// ParseRegister reads the IND register page and returns every company in its
-// table, in page order. The heading row is not a company.
 func ParseRegister(page io.Reader) ([]vacancy.Sponsor, error) {
 	doc, err := goquery.NewDocumentFromReader(page)
 	if err != nil {
@@ -26,7 +24,7 @@ func ParseRegister(page io.Reader) ([]vacancy.Sponsor, error) {
 	doc.Find("table tr").Each(func(_ int, row *goquery.Selection) {
 		number := row.Find("td").Last()
 		if number.Length() == 0 {
-			return // the heading row has only th cells
+			return
 		}
 		sponsors = append(sponsors, vacancy.Sponsor{
 			Name: strings.TrimSpace(row.Children().First().Text()),
@@ -36,8 +34,6 @@ func ParseRegister(page io.Reader) ([]vacancy.Sponsor, error) {
 	return sponsors, nil
 }
 
-// DownloadRegister is the register command. It stores every company on the
-// register, and returns how many there are.
 func DownloadRegister(ctx context.Context, client *http.Client, store *Store) (int, error) {
 	page, err := webpage.Open(client, registerURL)
 	if err != nil {

@@ -8,7 +8,6 @@ import (
 )
 
 func TestToKeep(t *testing.T) {
-	// Two backups a day for two years.
 	var made []time.Time
 	last := time.Date(2026, 12, 30, 20, 0, 0, 0, time.UTC)
 	for hours := 0; hours < 2*365*24; hours += 12 {
@@ -19,14 +18,14 @@ func TestToKeep(t *testing.T) {
 		moment string
 		want   bool
 	}{
-		{"2026-12-30T20-00-00.dump", true},  // the newest
-		{"2026-12-30T08-00-00.dump", false}, // the same day, but older
-		{"2026-12-24T20-00-00.dump", true},  // seven days, today included
-		{"2026-12-23T20-00-00.dump", false}, // between the days and the weeks
-		{"2026-12-20T20-00-00.dump", true},  // the last day of an earlier week
-		{"2026-06-30T20-00-00.dump", true},  // the last day of a month
+		{"2026-12-30T20-00-00.dump", true},
+		{"2026-12-30T08-00-00.dump", false},
+		{"2026-12-24T20-00-00.dump", true},
+		{"2026-12-23T20-00-00.dump", false},
+		{"2026-12-20T20-00-00.dump", true},
+		{"2026-06-30T20-00-00.dump", true},
 		{"2026-06-29T20-00-00.dump", false},
-		{"2025-12-31T20-00-00.dump", false}, // the 13th month
+		{"2025-12-31T20-00-00.dump", false},
 	}
 	for _, tt := range tests {
 		moment, err := time.Parse(nameLayout, tt.moment)

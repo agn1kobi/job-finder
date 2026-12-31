@@ -8,8 +8,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/mail"
 )
 
-// randomUpdates makes emails about a few applications, on random moments in a
-// few weeks. Few days, so that several emails on one day happen often.
 func randomUpdates(random *rand.Rand) []mail.Update {
 	companies := []string{"Alpha", "Beta"}
 	roles := []string{"Backend Developer", "Data Engineer", "Tester"}
@@ -33,16 +31,13 @@ func copyOf(log *Log) []Application {
 	return all
 }
 
-// Whatever emails there are, two things must always be true. The mail command
-// reads the same emails again each time, so the second matters every day.
 func TestAnOlderEmailNeverUndoesANewerResult(t *testing.T) {
 	for seed := range uint64(2000) {
-		random := rand.New(rand.NewPCG(seed, 0)) // the seed gives the same emails each time
+		random := rand.New(rand.NewPCG(seed, 0))
 		updates := randomUpdates(random)
 		log := &Log{}
 		log.Apply(updates)
 
-		// 1. An email from an earlier day than the result changes nothing.
 		for _, update := range updates {
 			row, _ := log.find(update)
 			if row == nil || update.Email.Date.Format(time.DateOnly) >= row.ResultDate {
@@ -55,7 +50,6 @@ func TestAnOlderEmailNeverUndoesANewerResult(t *testing.T) {
 			}
 		}
 
-		// 2. Reading all emails again changes nothing.
 		before := copyOf(log)
 		log.Apply(updates)
 		after := copyOf(log)

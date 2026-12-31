@@ -1,5 +1,3 @@
-// Job finder finds new jobs at companies on the Dutch register of recognised
-// sponsors. Run it without arguments to see the commands.
 package main
 
 import (
@@ -38,13 +36,12 @@ const usage = `Usage: job-finder <command>
 `
 
 const (
-	boardsPath = "boards.csv" // the boards you chose yourself
+	boardsPath = "boards.csv"
 
 	credentialsPath = "data/credentials.json"
 	tokenPath       = "data/token.json" //nolint:gosec // a path, not the token
 )
 
-// firstEmail is the day from which we keep your email.
 const firstEmail = "2026-11-10"
 
 func main() {
@@ -96,7 +93,6 @@ func run(args []string) error {
 	return runSimple(ctx, client, command, flags.Arg(0))
 }
 
-// runSimple runs the commands without options.
 func runSimple(ctx context.Context, client *http.Client, command, argument string) error {
 	switch command {
 	case "backup":
@@ -114,7 +110,6 @@ func runSimple(ctx context.Context, client *http.Client, command, argument strin
 	return fmt.Errorf("unknown command %q\n\n%s", command, usage)
 }
 
-// withDatabase opens the database for one command, and closes it after.
 func withDatabase(ctx context.Context, command func(*pgxpool.Pool) error) error {
 	pool, err := database.Open(ctx, database.URL())
 	if err != nil {
@@ -124,7 +119,6 @@ func withDatabase(ctx context.Context, command func(*pgxpool.Pool) error) error 
 	return command(pool)
 }
 
-// repeat runs a command once, or keeps running it with a pause of every.
 func repeat(every time.Duration, command func() error) error {
 	for {
 		err := command()
@@ -132,18 +126,16 @@ func repeat(every time.Duration, command func() error) error {
 			return err
 		}
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "job-finder:", err) // the next round may work again
+			fmt.Fprintln(os.Stderr, "job-finder:", err)
 		}
 		time.Sleep(every)
 	}
 }
 
-// openPage is the web command.
 func openPage(pool *pgxpool.Pool, port int) error {
 	return web.New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool)).Serve(port)
 }
 
-// searchSponsors is the search command.
 func searchSponsors(ctx context.Context, client *http.Client, pool *pgxpool.Pool, limit int) error {
 	if limit < 1 {
 		return fmt.Errorf("-n must be at least 1")
@@ -152,11 +144,10 @@ func searchSponsors(ctx context.Context, client *http.Client, pool *pgxpool.Pool
 	if err != nil {
 		return err
 	}
-	client.Timeout = 10 * time.Second // most guessed addresses do not exist
+	client.Timeout = 10 * time.Second
 	return search.Sponsors(ctx, client, search.NewStore(pool), boards, limit)
 }
 
-// dayFlag adds -since, a day like 2026-12-31 that starts at midnight here.
 func dayFlag(flags *flag.FlagSet, day string) *time.Time {
 	since := new(time.Time)
 	read := func(text string) (err error) {
@@ -164,7 +155,7 @@ func dayFlag(flags *flag.FlagSet, day string) *time.Time {
 		return err
 	}
 	if err := read(day); err != nil {
-		panic(err) // the default is ours, so this is a mistake in the code
+		panic(err)
 	}
 	flags.Func("since", "first day to read, such as "+day, read)
 	return since

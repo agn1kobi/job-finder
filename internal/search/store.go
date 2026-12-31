@@ -10,18 +10,14 @@ import (
 	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
-// Store keeps the companies in the database.
 type Store struct {
 	pool *pgxpool.Pool
 }
 
-// NewStore returns the companies in a database.
 func NewStore(pool *pgxpool.Pool) *Store {
 	return &Store{pool: pool}
 }
 
-// SaveRegister adds new companies and marks those that left the register. What
-// the search learned about a company stays.
 func (s *Store) SaveRegister(ctx context.Context, sponsors []vacancy.Sponsor) error {
 	names, numbers := make([]string, len(sponsors)), make([]string, len(sponsors))
 	for i, sponsor := range sponsors {
@@ -41,7 +37,6 @@ func (s *Store) SaveRegister(ctx context.Context, sponsors []vacancy.Sponsor) er
 	})
 }
 
-// unchecked returns the companies on the register that were not searched yet.
 func (s *Store) unchecked(ctx context.Context) ([]vacancy.Sponsor, error) {
 	rows, err := s.pool.Query(ctx, "SELECT name, kvk FROM companies WHERE on_register AND checked_on IS NULL ORDER BY id")
 	if err != nil {
@@ -50,7 +45,6 @@ func (s *Store) unchecked(ctx context.Context) ([]vacancy.Sponsor, error) {
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[vacancy.Sponsor])
 }
 
-// saveFound stores what the search learned today.
 func (s *Store) saveFound(ctx context.Context, found []Found) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		batch := &pgx.Batch{}
@@ -64,7 +58,6 @@ func (s *Store) saveFound(ctx context.Context, found []Found) error {
 	})
 }
 
-// progress is how far the search is.
 type progress struct {
 	Checked, Websites, Boards int
 }
@@ -76,7 +69,6 @@ func (s *Store) progress(ctx context.Context) (p progress, err error) {
 	return p, err
 }
 
-// Boards returns the boards that the search found.
 func (s *Store) Boards(ctx context.Context) ([]board.Board, error) {
 	rows, err := s.pool.Query(ctx, "SELECT name, kvk, board, slug FROM companies WHERE board <> '' ORDER BY id")
 	if err != nil {
@@ -88,8 +80,6 @@ func (s *Store) Boards(ctx context.Context) ([]board.Board, error) {
 	})
 }
 
-// GuessedWebsites returns, by KvK number, the websites that only fit the name
-// of the company. They can belong to another company with that name.
 func (s *Store) GuessedWebsites(ctx context.Context) (map[string]string, error) {
 	rows, err := s.pool.Query(ctx, "SELECT kvk, website FROM companies WHERE proof = 'name' AND kvk <> ''")
 	if err != nil {

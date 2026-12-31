@@ -9,8 +9,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/webpage"
 )
 
-// once turns "Developer Developer Developer" into "Developer". Some websites
-// repeat a title to animate it.
 func once(text string) string {
 	parts := strings.Fields(text)
 	for size := 1; size <= len(parts)/2; size++ {
@@ -22,17 +20,13 @@ func once(text string) string {
 	return text
 }
 
-// A company that sells software has links such as "Software" and "For
-// developers". Only a link that names a person's job is a job.
 var jobTitle = regexp.MustCompile(`(?i)(engineer|developer|ontwikkelaar|programmeur|programmer|administrator|beheerder|specialist|consultant|tester)\b`)
 
 var closedJob = regexp.MustCompile(`(?i)gearchiveerd|archived|vervuld|position (is )?(filled|closed)`)
 
-// JobsOnPage finds the links to technical jobs on a company's own page. Such
-// a page gives no date, so PostedOn stays empty.
 func JobsOnPage(page *webpage.Page, sponsor vacancy.Sponsor) []vacancy.Job {
 	var jobs []vacancy.Job
-	seen := map[string]bool{page.URL.String(): true} // a link to the page itself is no job
+	seen := map[string]bool{page.URL.String(): true}
 	for _, link := range page.Links() {
 		title, around := titleOf(link)
 		address := link.URL.String()
@@ -45,8 +39,6 @@ func JobsOnPage(page *webpage.Page, sponsor vacancy.Sponsor) []vacancy.Job {
 	return jobs
 }
 
-// placeOf looks for a Dutch place in the text around a job. Dutch websites
-// often leave out the country, so an address that ends in .nl counts too.
 func placeOf(page *webpage.Page, around string) string {
 	place := vacancy.DutchPlace(around)
 	if place == "" && strings.HasSuffix(page.URL.Hostname(), ".nl") {
@@ -55,9 +47,6 @@ func placeOf(page *webpage.Page, around string) string {
 	return place
 }
 
-// titleOf returns the job title that belongs to a link, and the text around
-// it, which often names the city. The link can be a whole card with a heading
-// inside, or only the words "Read more" below a heading.
 func titleOf(link webpage.Link) (title, around string) {
 	const headings = "h1, h2, h3, h4, h5"
 	card := link.Node.Closest("li, article, tr")
@@ -74,7 +63,6 @@ func titleOf(link webpage.Link) (title, around string) {
 	return once(link.Text), around
 }
 
-// fetchPageJobs reads a careers page that the search command found.
 func fetchPageJobs(client *http.Client, board Board) ([]vacancy.Job, error) {
 	page, err := webpage.Read(client, board.Slug)
 	if err != nil {

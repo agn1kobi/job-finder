@@ -10,10 +10,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
-// The job sites that the search command can find, next to those in board.go.
-
-// ParseSmartRecruiters reads a SmartRecruiters board. The address already
-// asks for jobs in the Netherlands only, at most 100.
 func ParseSmartRecruiters(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, error) {
 	var board struct {
 		Content []struct {
@@ -37,7 +33,6 @@ func ParseSmartRecruiters(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Jo
 	return jobs, nil
 }
 
-// ParsePersonio reads the XML list of a Personio board.
 func ParsePersonio(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, error) {
 	var board struct {
 		Positions []struct {
@@ -59,7 +54,6 @@ func ParsePersonio(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, erro
 	return jobs, nil
 }
 
-// ParseTeamtailor reads the RSS list of a Teamtailor board.
 func ParseTeamtailor(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, error) {
 	var board struct {
 		Items []struct {

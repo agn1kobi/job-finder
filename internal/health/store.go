@@ -1,6 +1,4 @@
-// Package health remembers how each download went, and says when the data is
-// old or looks wrong. Websites change without telling us: without this, jobs
-// would silently stop to appear.
+// Websites change without telling us. Without this, jobs would silently stop to appear.
 package health
 
 import (
@@ -12,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Command is a command that downloads something.
 type Command string
 
 const (
@@ -22,13 +19,11 @@ const (
 	Backup   Command = "backup"
 )
 
-// Result is what one download gave.
 type Result struct {
 	Found  int
-	Failed int // pages that could not be read
+	Failed int
 }
 
-// run is a line of the runs table.
 type run struct {
 	FinishedAt time.Time
 	Found      int
@@ -36,18 +31,14 @@ type run struct {
 	Problem    string
 }
 
-// Store keeps the runs in the database.
 type Store struct {
 	pool *pgxpool.Pool
 }
 
-// NewStore returns the runs in a database.
 func NewStore(pool *pgxpool.Pool) *Store {
 	return &Store{pool: pool}
 }
 
-// Record does the download and remembers how it went. It returns the error of
-// the download, so a caller handles that as if Record was not there.
 func (s *Store) Record(ctx context.Context, command Command, download func() (Result, error)) error {
 	started := time.Now()
 	result, err := download()
@@ -61,8 +52,6 @@ func (s *Store) Record(ctx context.Context, command Command, download func() (Re
 	return errors.Join(err, saveErr)
 }
 
-// history returns the last run of a command, and the last two that worked,
-// newest first.
 func (s *Store) history(ctx context.Context, command Command) (last, worked []run, err error) {
 	const query = "SELECT finished_at, found, failed, problem FROM runs WHERE command = $1 "
 	if last, err = s.runs(ctx, query+"ORDER BY id DESC LIMIT 1", command); err != nil {

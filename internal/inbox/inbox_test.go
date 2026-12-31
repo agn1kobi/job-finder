@@ -16,10 +16,9 @@ import (
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
 
-// fakeGmail has emails by id, and counts how often each one is downloaded.
 type fakeGmail struct {
 	subjects  map[string]string
-	lock      sync.Mutex // guards downloads: they come at the same time
+	lock      sync.Mutex
 	downloads map[string]int
 }
 
@@ -48,7 +47,7 @@ func TestSyncDownloadsEachEmailOnce(t *testing.T) {
 	store := NewStore(testdb.New(t))
 	gmail := &fakeGmail{subjects: map[string]string{"a": "Your application", "b": "Lunch?"}, downloads: map[string]int{}}
 
-	for _, want := range []int{2, 0} { // the second time there is nothing new
+	for _, want := range []int{2, 0} {
 		if added, err := Sync(ctx, gmail.client(), "https://gmail.example", store, time.Time{}); err != nil || added != want {
 			t.Fatalf("added %d and %v, want %d", added, err, want)
 		}

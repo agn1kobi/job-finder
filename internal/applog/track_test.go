@@ -7,8 +7,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/mail"
 )
 
-// Applications from LinkedIn were all marked on one day, long after the real
-// date. For those, the emails know better.
 func TestEmailBeatsTheLinkedInDate(t *testing.T) {
 	tests := []struct {
 		name        string

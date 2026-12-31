@@ -23,7 +23,6 @@ func TestBoards(t *testing.T) {
 		{"Greenhouse", "testdata/greenhouse.json", ParseGreenhouse, []vacancy.Job{
 			{Company: "Example B.V.", KvK: "08013836", Role: "Backend Engineer", Location: "Amsterdam",
 				URL: "https://job-boards.greenhouse.io/example/jobs/1", PostedOn: day(5)},
-			// 22:30 on the 10th, five hours behind UTC, is already the 11th in UTC
 			{Company: "Example B.V.", KvK: "08013836", Role: "Data Engineer", Location: "Berlin",
 				URL: "https://job-boards.greenhouse.io/example/jobs/2", PostedOn: day(11)},
 		}},

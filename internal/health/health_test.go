@@ -12,13 +12,12 @@ import (
 
 func TestReport(t *testing.T) {
 	now := time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
-	// before is a run of the fetch command that ended this long ago.
 	before := func(ago time.Duration, found int, problem string) run {
 		return run{FinishedAt: now.Add(-ago), Found: found, Problem: problem}
 	}
 	tests := []struct {
 		name string
-		runs []run // oldest first
+		runs []run
 		want string
 		bad  bool
 	}{

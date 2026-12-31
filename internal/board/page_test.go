@@ -27,7 +27,7 @@ func pageAt(t *testing.T, address, html string) *webpage.Page {
 func TestJobsOnPage(t *testing.T) {
 	tests := []struct {
 		name, address, html string
-		want                string // role @ place, or nothing
+		want                string
 	}{
 		{"plain link", "https://example.nl/jobs", `<a href="1">Backend Developer</a>`, "Backend Developer @ Netherlands"},
 		{"card with heading", "https://example.com/jobs", `<a href="1"><h3>Data Engineer</h3><p>Utrecht</p></a>`, "Data Engineer @ Utrecht"},

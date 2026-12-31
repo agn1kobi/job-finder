@@ -15,7 +15,6 @@ import (
 
 var noon = time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
 
-// withData is a database with two applications and an email.
 func withData(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	pool := testdb.New(t)
@@ -30,7 +29,6 @@ func withData(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
-// content is everything in the tables that matter here, as text.
 func content(t *testing.T, pool *pgxpool.Pool) string {
 	t.Helper()
 	var all string
@@ -58,11 +56,10 @@ func TestABackupRestoresEverything(t *testing.T) {
 	if err := Restore(ctx, empty.Config().ConnString(), path); err != nil {
 		t.Fatal(err)
 	}
-	empty.Reset() // its connections still know the old tables
+	empty.Reset()
 	if got, want := content(t, empty), content(t, pool); got != want {
 		t.Errorf("\n got %s\nwant %s", got, want)
 	}
-	// The numbers must go on after the restored ones.
 	if _, err := empty.Exec(ctx, "INSERT INTO applications (company, role, kvk, status, note, result) VALUES ('New', '', '', 'skip', '', '')"); err != nil {
 		t.Error(err)
 	}
@@ -96,7 +93,7 @@ func TestCheckNoticesABadBackup(t *testing.T) {
 		t.Error("an email is missing in the backup, and nobody noticed")
 	}
 	counts["emails"]--
-	if err := os.Truncate(path, 2000); err != nil { // the disk was full
+	if err := os.Truncate(path, 2000); err != nil {
 		t.Fatal(err)
 	}
 	if err := check(ctx, pool, path, counts); err == nil {

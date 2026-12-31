@@ -1,4 +1,3 @@
-// Package search downloads the register of sponsors and looks for their jobs pages.
 package search
 
 import (
@@ -16,22 +15,18 @@ import (
 	"github.com/agn1kobi/job-finder/internal/webpage"
 )
 
-// Found is what the search command learned about one sponsor. Kind is empty
-// when there is nothing to read.
 type Found struct {
 	board.Board
 	Website string
-	Proof   string // "kvk" when the site shows the KvK number, "name" when only the name fits
+	Proof   string
 }
 
 const (
-	searchers = 50  // companies checked at the same time
-	saveEvery = 200 // stopping halfway loses at most this many
-	maxPages  = 8   // pages to read for one company
+	searchers = 50
+	saveEvery = 200
+	maxPages  = 8
 )
 
-// Sponsors is the search command. It goes on where it stopped last time, and
-// skips the companies whose board you chose yourself.
 func Sponsors(ctx context.Context, client *http.Client, store *Store, chosen []board.Board, limit int) error {
 	todo, err := sponsorsToCheck(ctx, store, chosen)
 	if err != nil {
@@ -69,8 +64,6 @@ func sponsorsToCheck(ctx context.Context, store *Store, chosen []board.Board) ([
 
 var techName = regexp.MustCompile(`(?i)tech|soft|data|digital|robot|system|cloud|cyber|automat|electron|\b(ai|it|ict|labs?)\b`)
 
-// techFirst moves companies with a technical name to the front, so the first
-// searches give the most jobs.
 func techFirst(sponsors []vacancy.Sponsor) {
 	rank := func(s vacancy.Sponsor) int {
 		if techName.MatchString(s.Name) {
@@ -96,8 +89,6 @@ func checkSponsors(client *http.Client, sponsors []vacancy.Sponsor) []Found {
 	return found
 }
 
-// checkSponsor looks for the website of a company and the best place on it
-// to read jobs. Not finding anything is normal, so it gives no error.
 func checkSponsor(client *http.Client, sponsor vacancy.Sponsor) Found {
 	found := Found{Board: board.Board{Sponsor: sponsor}}
 	home := findWebsite(client, sponsor)
@@ -116,7 +107,6 @@ func checkSponsor(client *http.Client, sponsor vacancy.Sponsor) Found {
 	return found
 }
 
-// findWebsite tries the addresses that fit the name of the company.
 func findWebsite(client *http.Client, sponsor vacancy.Sponsor) *webpage.Page {
 	for _, name := range siteNames(sponsor.Name) {
 		for _, ending := range []string{".nl", ".com"} {
@@ -143,8 +133,6 @@ var (
 	extraWord = regexp.MustCompile(`\b(holding|group|groep|nederland|netherlands|the netherlands|benelux|europe|international|stichting|coöperatie)\b`)
 )
 
-// siteNames guesses the name in the web address: "Example Labs Europe B.V."
-// can be exampleeurope, example-labs-europe, examplelabs or example-labs.
 func siteNames(company string) []string {
 	full := vacancy.Words(vacancy.WithoutLegalForm(brackets.ReplaceAllString(company, " ")))
 	short := vacancy.Words(extraWord.ReplaceAllString(full, " "))
@@ -162,8 +150,6 @@ func siteNames(company string) []string {
 
 var forSale = regexp.MustCompile(`(?i)domain (name )?(is |may be )?for sale|buy this domain|domein(naam)? (is )?te koop|parked (free|domain)`)
 
-// isSiteOf is false for an address that is for sale, and for a website that
-// never shows the name of the company.
 func isSiteOf(page *webpage.Page, sponsor vacancy.Sponsor) bool {
 	if forSale.MatchString(page.HTML) {
 		return false
@@ -176,8 +162,6 @@ func isSiteOf(page *webpage.Page, sponsor vacancy.Sponsor) bool {
 
 var careersLink = regexp.MustCompile(`(?i)career|carri[eè]re|vacatur|vacanc|\bjobs?\b|werken-?bij|werken bij|join-(us|our)|join (us|our)|work-(with|at)|open-?(positions|roles)`)
 
-// careersPages follows links such as "Vacatures" and "Careers", also from one
-// careers page to the next: "Working here" often leads to "All vacancies".
 func careersPages(client *http.Client, home *webpage.Page, sponsor vacancy.Sponsor) []*webpage.Page {
 	var pages []*webpage.Page
 	seen := map[string]bool{home.URL.String(): true}
@@ -212,8 +196,6 @@ func careersLinks(page *webpage.Page, seen map[string]bool) []string {
 	return found
 }
 
-// boardLinks recognises the job sites in the text of a page. The part in
-// brackets is the slug.
 var boardLinks = []struct {
 	kind    string
 	pattern *regexp.Regexp
@@ -228,10 +210,8 @@ var boardLinks = []struct {
 	{"teamtailor", regexp.MustCompile(`([\w-]+\.teamtailor\.com)`)},
 }
 
-// Parts of these addresses that belong to the job site and not to a company.
 var notSlug = regexp.MustCompile(`(?i)^(www|api|app|embed|static|assets|cdn|careers|jobs|support|help|docs)(\.|$)`)
 
-// boardsOn returns the job boards that a page links to.
 func boardsOn(page *webpage.Page, sponsor vacancy.Sponsor) []board.Board {
 	var boards []board.Board
 	add := func(kind, slug string) {
@@ -252,8 +232,6 @@ func boardsOn(page *webpage.Page, sponsor vacancy.Sponsor) []board.Board {
 	return boards
 }
 
-// bestBoard prefers a job site, because it gives dates and locations. If
-// there is none, it takes the careers page with the most technical jobs.
 func bestBoard(client *http.Client, sponsor vacancy.Sponsor, pages []*webpage.Page) board.Board {
 	for _, page := range pages {
 		for _, b := range boardsOn(page, sponsor) {

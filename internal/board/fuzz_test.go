@@ -13,7 +13,6 @@ import (
 
 var sponsor = vacancy.Sponsor{Name: "Example", KvK: "08013836"}
 
-// checkJobs fails when a job does not belong to the company we asked for.
 func checkJobs(t *testing.T, jobs []vacancy.Job) {
 	t.Helper()
 	for _, job := range jobs {
@@ -23,8 +22,6 @@ func checkJobs(t *testing.T, jobs []vacancy.Job) {
 	}
 }
 
-// Every job site can change its answer any day. We may find no jobs then, or
-// give an error, but never crash.
 func FuzzParsers(f *testing.F) {
 	for _, body := range []string{
 		`{"jobs": [{"title": "Engineer", "location": {"name": "Utrecht"}, "first_published": "2026-12-05T03:57:35Z"}]}`,

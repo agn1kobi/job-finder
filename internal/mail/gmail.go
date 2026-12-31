@@ -19,12 +19,10 @@ import (
 	"github.com/PuerkitoBio/goquery"
 )
 
-// GmailURL is the address of the Gmail API, for ListIDs and FetchMessages.
 const GmailURL = "https://gmail.googleapis.com/gmail/v1/users/me"
 
-// Email is one message, with only the parts we need.
 type Email struct {
-	ID          string // from Gmail
+	ID          string
 	FromName    string
 	FromAddress string
 	Subject     string
@@ -32,21 +30,16 @@ type Email struct {
 	Date        time.Time
 }
 
-// Google allows 6,000 units a minute for each user, and one full email costs
-// 60. That is 100 emails a minute, so stay a little below it.
+// Google allows 6,000 units a minute for each user, and one full email costs 60.
+// That is 100 emails a minute, so stay a little below it.
 const emailsPerMinute = 90
 
-// Message is an email as Gmail has it. Raw is Google's whole answer, so that
-// we can read it better later without asking Google again.
 type Message struct {
 	ThreadID string
 	Email    Email
 	Raw      json.RawMessage
 }
 
-// FetchMessages downloads messages and hands them to save in groups, so that
-// stopping halfway loses little. The address is a parameter so that a test can
-// use its own server.
 func FetchMessages(client *http.Client, address string, ids []string, save func([]Message) error) error {
 	done := 0
 	for batch := range slices.Chunk(ids, emailsPerMinute) {
@@ -69,7 +62,7 @@ func FetchMessages(client *http.Client, address string, ids []string, save func(
 func fetchBatch(client *http.Client, address string, ids []string) ([]Message, error) {
 	var (
 		wait     sync.WaitGroup
-		slots    = make(chan struct{}, 10) // at most 10 downloads at once
+		slots    = make(chan struct{}, 10)
 		messages = make([]Message, len(ids))
 		errs     = make([]error, len(ids))
 	)
@@ -85,18 +78,16 @@ func fetchBatch(client *http.Client, address string, ids []string) ([]Message, e
 	for i, err := range errs {
 		var refused *refusal
 		if errors.As(err, &refused) && refused.status == http.StatusNotFound {
-			continue // you deleted it after we asked for the list
+			continue
 		}
 		if err != nil {
-			return nil, err // one is enough: they mostly fail for the same reason
+			return nil, err
 		}
 		found = append(found, messages[i])
 	}
 	return found, nil
 }
 
-// ListIDs returns the ids of all messages that match a Gmail search. This is
-// cheap: Google gives 500 at a time.
 func ListIDs(client *http.Client, address, search string) ([]string, error) {
 	var ids []string
 	next := ""
@@ -122,7 +113,6 @@ func ListIDs(client *http.Client, address, search string) ([]string, error) {
 	}
 }
 
-// refusal is an answer from Gmail that is not 200 OK, with Google's reason.
 type refusal struct {
 	status  int
 	reason  string
@@ -133,14 +123,12 @@ func (r *refusal) Error() string {
 	return fmt.Sprintf("Gmail answered %d %s: %s", r.status, r.reason, r.message)
 }
 
-// tooFast is true when the same question works later. Google uses 403 for this
-// too, and also for real refusals, so the status alone is not enough.
+// Google uses 403 for going too fast and also for real refusals, so the status
+// alone is not enough.
 func (r *refusal) tooFast() bool {
 	return r.status == http.StatusTooManyRequests || r.reason == "rateLimitExceeded" || r.reason == "userRateLimitExceeded"
 }
 
-// getJSON asks Gmail, and asks again later when we went too fast. The waits
-// together are longer than the minute that the limit counts over.
 func getJSON(client *http.Client, address string, into any) error {
 	const tries, pause = 4, 30 * time.Second
 	for try := 1; ; try++ {
@@ -174,7 +162,7 @@ func readRefusal(response *http.Response) error {
 	}
 	refused := &refusal{status: response.StatusCode, message: "no reason given"}
 	if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
-		return refused // not JSON, so the status is all we know
+		return refused
 	}
 	refused.message = body.Error.Message
 	if len(body.Error.Errors) > 0 {
@@ -183,8 +171,6 @@ func readRefusal(response *http.Response) error {
 	return refused
 }
 
-// part is a piece of an email. An email with a text and an HTML version has
-// both as smaller parts inside it.
 type part struct {
 	Type    string `json:"mimeType"`
 	Headers []struct{ Name, Value string }
@@ -201,7 +187,6 @@ func (p part) header(name string) string {
 	return ""
 }
 
-// find returns the first text of the given type, looking inside parts too.
 func (p part) find(contentType string) string {
 	if p.Type == contentType && p.Body.Data != "" {
 		content, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(p.Body.Data, "="))
@@ -225,7 +210,7 @@ func fetchMessage(client *http.Client, address, id string) (Message, error) {
 	var content struct {
 		ThreadID string
 		Payload  part
-		Date     string `json:"internalDate"` // milliseconds since 1970, as text
+		Date     string `json:"internalDate"`
 	}
 	if err := json.Unmarshal(raw, &content); err != nil {
 		return Message{}, fmt.Errorf("email %s: %w", id, err)
@@ -246,8 +231,7 @@ func fetchMessage(client *http.Client, address, id string) (Message, error) {
 	return Message{ThreadID: content.ThreadID, Email: email, Raw: raw}, nil
 }
 
-// readBody prefers the HTML version: some senders put only "open this in a
-// browser" in the text version.
+// Some senders put only "open this in a browser" in the text version.
 func readBody(payload part) string {
 	if html := payload.find("text/html"); html != "" {
 		if text, err := textOf(strings.NewReader(html)); err == nil && text != "" {
@@ -263,7 +247,6 @@ func textOf(html io.Reader) (string, error) {
 		return "", err
 	}
 	doc.Find("style, script, title").Remove()
-	// Without this, "<p>Hello</p><p>Thanks" would become "HelloThanks".
 	doc.Find("p, div, br, td, li, h1, h2, h3").AfterHtml(" ")
 	return strings.Join(strings.Fields(doc.Text()), " "), nil
 }
