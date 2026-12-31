@@ -37,4 +37,19 @@ describe('PageHeader', () => {
     await flushPromises()
     expect(status.get('[role=alert]').text()).toBe('It is down.')
   })
+
+  it.each([
+    [null, 'Connect Gmail'],
+    ['2026-12-31T10:00:00Z', 'Connect again'],
+  ])('when Gmail is connected since %s, the link says %s', async (gmailConnected, want) => {
+    vi.spyOn(api, 'getStatus').mockResolvedValue({
+      data: [],
+      proposals: 0,
+      canUseGmail: true,
+      gmailConnected,
+    })
+    const status = mount(PageHeader, { global: { stubs: { RouterLink: RouterLinkStub } } })
+    await flushPromises()
+    expect(status.get('li a').text()).toBe(want)
+  })
 })
