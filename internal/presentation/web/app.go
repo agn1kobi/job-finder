@@ -8,7 +8,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/agn1kobi/job-finder/internal/api"
+	"github.com/agn1kobi/job-finder/internal/presentation/api"
 )
 
 const (

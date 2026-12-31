@@ -13,8 +13,9 @@ the pinned "Plan" issue.
 | `presentation` | The controllers: read the request, call one command or query, write the answer | Decide a business rule or use the database |
 | Frontend | How it looks, and what you are typing | Repeat a business rule. The server says which buttons fit |
 
-The code is moving there one layer at a time, so some packages are still directly in `internal`. The rules in
-`.golangci.yml` check the imports of each layer that is there.
+The domain knows no other layer. The other three may use the domain, and presentation also uses the commands and
+queries. Only `main.go` knows all of them, and connects them. The rules in `.golangci.yml` check this for every
+package in a layer.
 
 ## Frontend
 

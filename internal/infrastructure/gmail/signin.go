@@ -8,8 +8,6 @@ import (
 	"golang.org/x/oauth2"
 )
 
-const ReadOnly = "https://www.googleapis.com/auth/gmail.readonly"
-
 var ErrSignInEnded = errors.New("the Gmail sign-in has ended, so connect Gmail again")
 
 func NewClient(ctx context.Context, config *oauth2.Config, token *oauth2.Token) (*http.Client, error) {
