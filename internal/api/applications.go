@@ -72,7 +72,7 @@ func (api *API) application(r *http.Request) (applicationHistory, error) {
 	history, err := api.app.History(r.Context(), id)
 	shown := applicationHistory{Application: toApplication(item), Emails: []linkedEmail{}}
 	for _, email := range history.Emails {
-		shown.Emails = append(shown.Emails, linkedEmail{email.ID, email.SentAt, email.FromName, email.Subject, email.Result})
+		shown.Emails = append(shown.Emails, toEmail(email.ID, email.SentAt, email.FromName, email.Subject, email.Result))
 	}
 	return shown, err
 }

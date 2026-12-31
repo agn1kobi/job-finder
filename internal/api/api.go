@@ -25,6 +25,9 @@ func (api *API) Routes() http.Handler {
 	mux.HandleFunc("GET /api/applications", answer(api.applications))
 	mux.HandleFunc("GET /api/applications/{id}", answer(api.application))
 	mux.HandleFunc("PUT /api/applications/{id}/stage", answer(api.moveTo))
+	mux.HandleFunc("GET /api/proposals", answer(api.proposals))
+	mux.HandleFunc("POST /api/proposals/accept", answer(api.accept))
+	mux.HandleFunc("POST /api/proposals/reject", answer(api.reject))
 	return mux
 }
 
@@ -56,7 +59,7 @@ func explain(err error) (status int, message string) {
 		return http.StatusBadRequest, err.Error()
 	case errors.Is(err, applog.ErrNotFound):
 		return http.StatusNotFound, err.Error()
-	case errors.As(err, &refused):
+	case errors.As(err, &refused), errors.Is(err, applog.ErrNothingToChange):
 		return http.StatusConflict, err.Error()
 	}
 	return http.StatusInternalServerError, "Something went wrong. The log of the server says what."
