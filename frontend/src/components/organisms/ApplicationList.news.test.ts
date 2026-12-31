@@ -7,7 +7,7 @@ import { ApiError } from '@/api/client'
 import * as api from '@/api/proposals'
 import { anApplication } from '@/applications/builder'
 import ApplicationList from '@/components/organisms/ApplicationList.vue'
-import { anEmail, aProposal } from '@/proposals/builder'
+import { anEmail, anUnmatchedEmail, aProposal } from '@/proposals/builder'
 
 const change = aProposal({ applicationId: '2', emails: [anEmail({ id: 'a' })] })
 const isNew = aProposal({ applicationId: '', company: 'Fresh', before: null, emails: [anEmail({ id: 'b' })] })
@@ -82,12 +82,8 @@ describe('news from email in ApplicationList', () => {
     expect(list.get('[role=alert]').text()).toBe('nothing to change')
   })
 
-  it.each([
-    [1, '1 email about'],
-    [2, '2 emails about'],
-  ])('counts %i emails that fit no application', async (count, want) => {
-    const unmatched = Array.from({ length: count }, (_, i) => anEmail({ id: String(i) }))
-    const list = await openWith({ proposals: [], unmatched })
-    expect(list.get('.unmatched summary').text()).toContain(want)
+  it('shows the emails that fit no application', async () => {
+    const list = await openWith({ proposals: [], unmatched: [anUnmatchedEmail()] })
+    expect(list.get('details.unmatched summary').text()).toContain('1 email')
   })
 })

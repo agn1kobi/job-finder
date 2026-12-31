@@ -9,7 +9,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/domain/application"
 	"github.com/agn1kobi/job-finder/internal/domain/company"
 	"github.com/agn1kobi/job-finder/internal/domain/health"
-	"github.com/agn1kobi/job-finder/internal/domain/mail"
 )
 
 type Queries struct {
@@ -107,7 +106,7 @@ func (q *Queries) similar(ctx context.Context, to company.Company) (shown []Spon
 	return shown, err
 }
 
-func (q *Queries) readEmails(ctx context.Context) (changes []*application.Change, unmatched []mail.Update, err error) {
+func (q *Queries) readEmails(ctx context.Context) (changes []*application.Change, unmatched []UnmatchedEmail, err error) {
 	updates, err := q.Applications.Updates(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -116,7 +115,10 @@ func (q *Queries) readEmails(ctx context.Context) (changes []*application.Change
 	if err != nil {
 		return nil, nil, err
 	}
-	changes, unmatched = log.Apply(updates)
+	changes, unclear := log.Apply(updates)
+	for _, update := range slices.Backward(unclear) {
+		unmatched = append(unmatched, answerUnmatched(update, log.AtCompany(update.Company)))
+	}
 	return changes, unmatched, nil
 }
 
@@ -125,9 +127,7 @@ func (q *Queries) EmailNews(ctx context.Context) (news EmailNews, err error) {
 	if err != nil {
 		return news, err
 	}
-	for _, update := range slices.Backward(unmatched) {
-		news.Unmatched = append(news.Unmatched, answerEmail(update))
-	}
+	news.Unmatched = unmatched
 	var ids []string
 	for _, change := range changes {
 		for _, update := range change.Updates {

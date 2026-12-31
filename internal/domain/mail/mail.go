@@ -34,10 +34,11 @@ type Message struct {
 }
 
 type Update struct {
-	Company string
-	Role    string
-	Result  Result
-	Email   Email
+	Company  string
+	Role     string
+	Result   Result
+	Email    Email
+	ChosenID string // the application that you said it is about
 }
 
 // Linked is an email in the history of an application.

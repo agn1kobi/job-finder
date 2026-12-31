@@ -8,11 +8,11 @@ import { keyOf, useEmailNews } from '@/proposals/useEmailNews'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 import MessageText from '@/components/atoms/MessageText.vue'
 import ApplicationRow from '@/components/molecules/ApplicationRow.vue'
-import EmailLine from '@/components/molecules/EmailLine.vue'
 import ProblemMessage from '@/components/molecules/ProblemMessage.vue'
 import ProposalCard from '@/components/molecules/ProposalCard.vue'
 import SortHeader from '@/components/molecules/SortHeader.vue'
 import TabList from '@/components/molecules/TabList.vue'
+import UnmatchedEmails from '@/components/organisms/UnmatchedEmails.vue'
 
 const firstRows = 50
 
@@ -55,13 +55,7 @@ function look(part: { show?: string; sort?: string }) {
     @accept="news.acceptIt(proposal)"
     @reject="news.rejectIt(proposal)"
   />
-  <details v-if="unmatched.length" class="unmatched">
-    <summary>
-      {{ unmatched.length }} {{ unmatched.length === 1 ? 'email' : 'emails' }} about an application, but not
-      clear which one
-    </summary>
-    <EmailLine v-for="email in unmatched" :key="email.id" :email="email" />
-  </details>
+  <UnmatchedEmails :emails="unmatched" :applications="rows ?? []" />
   <template v-if="rows">
     <TabList label="Which applications" :tabs="tabs" :current="group" @choose="look({ show: $event })" />
     <div class="scroll">
@@ -106,13 +100,6 @@ function look(part: { show?: string; sort?: string }) {
 .scroll {
   overflow-x: auto;
   margin-bottom: 1rem;
-}
-.unmatched {
-  margin-bottom: 1rem;
-  color: var(--muted);
-}
-summary {
-  cursor: pointer;
 }
 .news td {
   padding: 0 0.5rem;

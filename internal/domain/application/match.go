@@ -10,6 +10,13 @@ import (
 )
 
 func (log *Log) ApplicationOf(update mail.Update) (row *Application, unsure bool) {
+	if row := log.chosen(update); row != nil {
+		return row, false
+	}
+	return log.findFor(update)
+}
+
+func (log *Log) findFor(update mail.Update) (row *Application, unsure bool) {
 	if update.Company == "" {
 		return nil, true
 	}

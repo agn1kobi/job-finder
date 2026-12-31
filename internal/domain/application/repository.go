@@ -12,6 +12,7 @@ type Repository interface {
 
 	LinkEmails(ctx context.Context, updates []mail.Update) error
 	Accept(ctx context.Context, emails []string) (*Application, error)
+	Place(ctx context.Context, email string, place func(*Log, mail.Update) (*Application, error)) (*Application, error)
 	Reject(ctx context.Context, emails []string) error
 
 	Updates(ctx context.Context) ([]mail.Update, error)

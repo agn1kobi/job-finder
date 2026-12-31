@@ -99,7 +99,21 @@ func answerProposal(change *application.Change, texts map[string]string) Proposa
 // EmailNews is what the emails say. It is not clear which application the unmatched ones are about.
 type EmailNews struct {
 	Proposals []Proposal
-	Unmatched []Email
+	Unmatched []UnmatchedEmail
+}
+
+type UnmatchedEmail struct {
+	Email
+	Company, Role string
+	Applications  []string // the ids of those at that company
+}
+
+func answerUnmatched(update mail.Update, atCompany []*application.Application) UnmatchedEmail {
+	shown := UnmatchedEmail{Email: answerEmail(update), Company: update.Company, Role: update.Role, Applications: []string{}}
+	for _, row := range atCompany {
+		shown.Applications = append(shown.Applications, row.ID)
+	}
+	return shown
 }
 
 type Freshness struct {
