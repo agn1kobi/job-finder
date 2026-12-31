@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/agn1kobi/job-finder/frontend"
-	"github.com/agn1kobi/job-finder/internal/api"
 	"github.com/agn1kobi/job-finder/internal/application/command"
 	"github.com/agn1kobi/job-finder/internal/application/query"
+	"github.com/agn1kobi/job-finder/internal/presentation/api"
 )
 
 type Server struct {

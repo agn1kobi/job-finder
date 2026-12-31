@@ -24,8 +24,8 @@ import (
 	"github.com/agn1kobi/job-finder/internal/infrastructure/jobsite"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/search"
-	"github.com/agn1kobi/job-finder/internal/login"
-	"github.com/agn1kobi/job-finder/internal/web"
+	"github.com/agn1kobi/job-finder/internal/presentation/login"
+	"github.com/agn1kobi/job-finder/internal/presentation/web"
 )
 
 const usage = `Usage: job-finder <command>
