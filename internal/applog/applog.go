@@ -22,6 +22,7 @@ type Application struct {
 	Note        string
 	Result      string
 	ResultDate  string
+	ResultAt    string // the exact time, like 2026-12-30T15:04:05Z, empty when unknown
 }
 
 // Entry is the part of an application that IsSeen needs.

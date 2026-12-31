@@ -18,6 +18,13 @@ jobs:
         with:
           go-version-file: go.mod
       - run: ./check.sh
+      # Try strange emails and pages for a moment. ./check.sh only tries the known ones.
+      - name: fuzz
+        run: |
+          go test -run '^$' -fuzz '^FuzzReadUpdates$' -fuzztime 20s ./internal/mail
+          go test -run '^$' -fuzz '^FuzzFetchMessage$' -fuzztime 20s ./internal/mail
+          go test -run '^$' -fuzz '^FuzzParsers$' -fuzztime 20s ./internal/board
+          go test -run '^$' -fuzz '^FuzzJobsOnPage$' -fuzztime 20s ./internal/board
 
   security:
     runs-on: ubuntu-latest

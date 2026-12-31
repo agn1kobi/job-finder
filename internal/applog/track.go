@@ -34,18 +34,28 @@ func (log *Log) Apply(updates []mail.Update) (changes []string, unclear []mail.U
 				changes = append(changes, fmt.Sprintf("%s  %s: %s, date applied %s -> %s", date, row.Company, row.Role, row.DateApplied, date))
 				row.DateApplied = date
 			}
-			if !isNews(row, update.Result, date) {
+			if !isNews(row, update.Result, update.Email.Date) {
 				continue
 			}
 		}
 		before := row.Result
-		row.Result, row.ResultDate = string(update.Result), date
+		row.setResult(update.Result, update.Email.Date)
 		if row.Status == "to apply" {
 			row.Status, row.DateApplied = "applied", date
 		}
 		changes = append(changes, fmt.Sprintf("%s  %s: %s, %s -> %s", date, row.Company, row.Role, orNew(before), update.Result))
 	}
 	return changes, unclear
+}
+
+// setResult changes the result, and remembers when we heard it.
+func (row *Application) setResult(result mail.Result, heard time.Time) {
+	row.Result, row.ResultDate, row.ResultAt = string(result), heard.Format(time.DateOnly), exactly(heard)
+}
+
+// exactly writes a time in UTC, so that < compares two of them correctly.
+func exactly(moment time.Time) string {
+	return moment.UTC().Format("2006-01-02T15:04:05Z")
 }
 
 func orNew(result string) string {
@@ -78,8 +88,11 @@ func earliestApplied(row *Application) string {
 
 // isNews is false for an email that must not change the row. Dates are text
 // like 2026-12-30, so < compares them correctly.
-func isNews(row *Application, result mail.Result, date string) bool {
+func isNews(row *Application, result mail.Result, sent time.Time) bool {
+	date := sent.Format(time.DateOnly)
 	switch {
+	case exactly(sent) < row.ResultAt:
+		return false // the row already knows something newer from the same day
 	case date < row.ResultDate:
 		return false // the row already knows something newer
 	case result != mail.Waiting && date < earliestApplied(row):

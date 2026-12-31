@@ -65,7 +65,8 @@ func load(ctx context.Context, db querier) (*Log, error) {
 	rows, err := db.Query(ctx, `
 		SELECT id, company, role, kvk, coalesce(to_char(first_shown, 'YYYY-MM-DD'), '') AS first_shown,
 			status, coalesce(to_char(date_applied, 'YYYY-MM-DD'), '') AS date_applied, note,
-			result, coalesce(to_char(result_date, 'YYYY-MM-DD'), '') AS result_date
+			result, coalesce(to_char(result_date, 'YYYY-MM-DD'), '') AS result_date,
+			coalesce(to_char(result_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), '') AS result_at
 		FROM applications ORDER BY id`)
 	if err != nil {
 		return nil, err
@@ -78,20 +79,20 @@ func save(ctx context.Context, tx pgx.Tx, app *Application) error {
 	args := pgx.NamedArgs{
 		"id": app.ID, "company": app.Company, "role": app.Role, "kvk": app.KvK, "first_shown": app.FirstShown,
 		"status": app.Status, "date_applied": app.DateApplied, "note": app.Note,
-		"result": app.Result, "result_date": app.ResultDate,
+		"result": app.Result, "result_date": app.ResultDate, "result_at": app.ResultAt,
 	}
 	if app.ID == 0 {
 		return tx.QueryRow(ctx, `
-			INSERT INTO applications (company, role, kvk, first_shown, status, date_applied, note, result, result_date)
+			INSERT INTO applications (company, role, kvk, first_shown, status, date_applied, note, result, result_date, result_at)
 			VALUES (@company, @role, @kvk, nullif(@first_shown, '')::date, @status,
-				nullif(@date_applied, '')::date, @note, @result, nullif(@result_date, '')::date)
+				nullif(@date_applied, '')::date, @note, @result, nullif(@result_date, '')::date, nullif(@result_at, '')::timestamptz)
 			RETURNING id`, args).Scan(&app.ID)
 	}
 	_, err := tx.Exec(ctx, `
 		UPDATE applications SET company = @company, role = @role, kvk = @kvk,
 			first_shown = nullif(@first_shown, '')::date, status = @status,
 			date_applied = nullif(@date_applied, '')::date, note = @note,
-			result = @result, result_date = nullif(@result_date, '')::date
+			result = @result, result_date = nullif(@result_date, '')::date, result_at = nullif(@result_at, '')::timestamptz
 		WHERE id = @id`, args)
 	return err
 }

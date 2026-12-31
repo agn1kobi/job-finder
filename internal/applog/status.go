@@ -88,19 +88,19 @@ func (row *Application) Mark(action Action, today time.Time) error {
 	switch action {
 	case MarkApplied:
 		row.Status, row.DateApplied = "applied", date
-		row.Result, row.ResultDate = string(mail.Waiting), ""
+		row.Result, row.ResultDate, row.ResultAt = string(mail.Waiting), "", ""
 	case MarkSkip:
 		row.Status = "skip"
 	case MarkToApply:
-		row.Status, row.DateApplied, row.Result, row.ResultDate = "to apply", "", "", ""
-	// The date matters: isNews ignores older emails, so the mail command
+		*row = Application{ID: row.ID, Company: row.Company, Role: row.Role, KvK: row.KvK, FirstShown: row.FirstShown, Note: row.Note, Status: "to apply"}
+	// The time matters: isNews ignores older emails, so the mail command
 	// does not undo what you decided here.
 	case MarkWaiting:
-		row.Result, row.ResultDate = string(mail.Waiting), date
+		row.setResult(mail.Waiting, today)
 	case MarkInterview:
-		row.Result, row.ResultDate = string(mail.Interview), date
+		row.setResult(mail.Interview, today)
 	case MarkRejected:
-		row.Result, row.ResultDate = string(mail.Rejected), date
+		row.setResult(mail.Rejected, today)
 	}
 	return nil
 }
