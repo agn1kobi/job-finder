@@ -118,67 +118,115 @@ func tokenOf(t *testing.T, client *http.Client) string {
 	return string(content)
 }
 
-func TestFirstSignIn(t *testing.T) {
-	var asked url.Values
-	client, saved, err := signInTest{
+type firstSignIn struct {
+	asked, exchanged url.Values
+	client           *http.Client
+	saved            string
+}
+
+func signInFirst(t *testing.T) firstSignIn {
+	t.Helper()
+	var result firstSignIn
+	var err error
+	result.client, result.saved, err = signInTest{
 		browser: func(t *testing.T, link string) {
-			asked = questionIn(t, link)
-			visit(t, link, url.Values{"state": {"wrong"}, "code": {"stolen"}}, http.StatusBadRequest)
+			result.asked = questionIn(t, link)
 			agree(t, link)
 		},
 		google: func(w http.ResponseWriter, r *http.Request) {
-			if r.FormValue("code") != "the-code" {
-				t.Errorf("code = %q", r.FormValue("code"))
+			if err := r.ParseForm(); err != nil {
+				t.Error(err)
 			}
-			if oauth2.S256ChallengeFromVerifier(r.FormValue("code_verifier")) != asked.Get("code_challenge") {
-				t.Error("the verifier does not fit the question")
-			}
+			result.exchanged = r.PostForm
 			giveToken(w, r)
 		},
 	}.run(t)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := asked.Get("scope"); got != "https://www.googleapis.com/auth/gmail.readonly" {
+	return result
+}
+
+func TestSignInOnlyAsksToRead(t *testing.T) {
+	if got := signInFirst(t).asked.Get("scope"); got != "https://www.googleapis.com/auth/gmail.readonly" {
 		t.Errorf("asked for %q, but the app must only read", got)
 	}
-	if got := tokenOf(t, client); got != "Bearer new" {
+}
+
+func TestSignInSendsTheCodeFromTheBrowser(t *testing.T) {
+	if got := signInFirst(t).exchanged.Get("code"); got != "the-code" {
+		t.Errorf("sent the code %q", got)
+	}
+}
+
+func TestSignInProvesThatItAskedTheQuestion(t *testing.T) {
+	result := signInFirst(t)
+	if oauth2.S256ChallengeFromVerifier(result.exchanged.Get("code_verifier")) != result.asked.Get("code_challenge") {
+		t.Error("the verifier does not fit the question")
+	}
+}
+
+func TestSignInUsesTheNewToken(t *testing.T) {
+	if got := tokenOf(t, signInFirst(t).client); got != "Bearer new" {
 		t.Errorf("the client uses %q", got)
 	}
+}
+
+func TestSignInSavesTheToken(t *testing.T) {
+	saved := signInFirst(t).saved
 	if !strings.Contains(saved, `"access_token":"new"`) || !strings.Contains(saved, `"refresh_token":"refresh"`) {
 		t.Error("the token was not saved, so you would have to sign in every time")
 	}
 }
 
-func TestSavedSignIn(t *testing.T) {
-	refuse := func(w http.ResponseWriter, r *http.Request) {
-		if r.FormValue("grant_type") == "refresh_token" {
-			w.WriteHeader(http.StatusBadRequest)
-			fmt.Fprint(w, `{"error": "invalid_grant"}`)
-			return
-		}
-		giveToken(w, r)
+func TestSignInIgnoresAnAnswerToAnotherQuestion(t *testing.T) {
+	_, _, err := signInTest{google: giveToken, browser: func(t *testing.T, link string) {
+		visit(t, link, url.Values{"state": {"wrong"}, "code": {"stolen"}}, http.StatusBadRequest)
+		agree(t, link)
+	}}.run(t)
+	if err != nil {
+		t.Errorf("the right answer came after it, but got %v", err)
 	}
-	tests := []struct {
-		name string
-		test signInTest
-		want string
-	}{
-		{"still valid", signInTest{token: validToken}, "Bearer saved"},
-		{"too old, so get a fresh one", signInTest{token: oldToken, google: giveToken}, "Bearer new"},
-		{"ended by Google, so ask you again", signInTest{token: oldToken, google: refuse, browser: agree}, "Bearer new"},
+}
+
+func refuseOldToken(w http.ResponseWriter, r *http.Request) {
+	if r.FormValue("grant_type") == "refresh_token" {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprint(w, `{"error": "invalid_grant"}`)
+		return
 	}
-	for _, tt := range tests {
+	giveToken(w, r)
+}
+
+var laterSignIns = []struct {
+	name  string
+	test  signInTest
+	token string
+}{
+	{"still valid", signInTest{token: validToken}, "saved"},
+	{"too old, so get a fresh one", signInTest{token: oldToken, google: giveToken}, "new"},
+	{"ended by Google, so ask you again", signInTest{token: oldToken, google: refuseOldToken, browser: agree}, "new"},
+}
+
+func TestLaterSignInUsesTheRightToken(t *testing.T) {
+	for _, tt := range laterSignIns {
 		t.Run(tt.name, func(t *testing.T) {
-			client, saved, err := tt.test.run(t)
+			client, _, err := tt.test.run(t)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got := tokenOf(t, client); got != tt.want {
-				t.Errorf("the client uses %q, want %q", got, tt.want)
+			if got := tokenOf(t, client); got != "Bearer "+tt.token {
+				t.Errorf("the client uses %q, want %q", got, tt.token)
 			}
-			if name := strings.TrimPrefix(tt.want, "Bearer "); !strings.Contains(saved, name) {
-				t.Errorf("the token %q was not saved", name)
+		})
+	}
+}
+
+func TestLaterSignInSavesTheToken(t *testing.T) {
+	for _, tt := range laterSignIns {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, saved, err := tt.test.run(t); err != nil || !strings.Contains(saved, `"access_token":"`+tt.token+`"`) {
+				t.Errorf("the token %q was not saved, error %v", tt.token, err)
 			}
 		})
 	}

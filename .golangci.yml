@@ -76,7 +76,7 @@ linters:
       - std-error-handling # Close and printing
     rules:
       - path: _test\.go
-        linters: [funlen, gocognit, gosec] # tests are long lists of cases, with fake servers and made-up data
+        linters: [funlen, gosec] # tests are long lists of cases, with fake servers and made-up data
 
 formatters:
   enable:

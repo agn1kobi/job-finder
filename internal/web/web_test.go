@@ -87,57 +87,77 @@ func find(t *testing.T, log *applog.Log, id int64) *applog.Application {
 	return app
 }
 
-func TestPageFiltersAndSorts(t *testing.T) {
-	tests := []struct {
-		name, path string
-		want       []string
-	}{
-		{"newest application first, no date last", "/", []string{"Gamma", "Delta", "Beta", "Alpha", "Closed Company"}},
-		{"by company", "/?sort=company", []string{"Alpha", "Beta", "Closed Company", "Delta", "Gamma"}},
-		{"longest wait first", "/?sort=-days&show=waiting", []string{"Beta", "Gamma"}},
-		{"no answer for a long time", "/?show=no+answer+in+30+days", []string{"Beta"}},
-		{"closed", "/?show=closed", []string{"Delta"}},
+func companiesOn(page string) string {
+	var companies []string
+	for line := range strings.Lines(page) {
+		if name, found := strings.CutPrefix(strings.TrimSpace(line), `<td class="company">`); found {
+			companies = append(companies, strings.TrimSuffix(name, "</td>"))
+		}
 	}
+	return strings.Join(companies, ",")
+}
+
+func TestPageFiltersAndSorts(t *testing.T) {
 	web := testWeb(t)
-	for _, tt := range tests {
+	for _, tt := range []struct{ name, path, want string }{
+		{"newest application first, no date last", "/", "Gamma,Delta,Beta,Alpha,Closed Company"},
+		{"by company", "/?sort=company", "Alpha,Beta,Closed Company,Delta,Gamma"},
+		{"longest wait first", "/?sort=-days&show=waiting", "Beta,Gamma"},
+		{"no answer for a long time", "/?show=no+answer+in+30+days", "Beta"},
+		{"closed", "/?show=closed", "Delta"},
+	} {
 		t.Run(tt.name, func(t *testing.T) {
-			page := send(web, tt.path, nil).Body.String()
-			var got []string
-			for _, line := range strings.Split(page, "\n") {
-				if name, found := strings.CutPrefix(strings.TrimSpace(line), `<td class="company">`); found {
-					got = append(got, strings.TrimSuffix(name, "</td>"))
-				}
-			}
-			if strings.Join(got, ",") != strings.Join(tt.want, ",") {
-				t.Errorf("got %v, want %v", got, tt.want)
+			if got := companiesOn(send(web, tt.path, nil).Body.String()); got != tt.want {
+				t.Errorf("got %s, want %s", got, tt.want)
 			}
 		})
 	}
-	if page := send(web, "/", nil).Body.String(); !strings.Contains(page, `<a href="https://example.com/1"`) {
+}
+
+func TestPageLinksToTheJob(t *testing.T) {
+	if page := send(testWeb(t), "/", nil).Body.String(); !strings.Contains(page, `<a href="https://example.com/1"`) {
 		t.Error("the job has no link")
 	}
 }
 
-func TestMarkFromThePage(t *testing.T) {
-	web := testWeb(t)
-	answer := send(web, "/mark", idForm("1", "action", "Applied", "back", "/?show=to+apply"))
+func TestMarkGoesBackToTheSameTab(t *testing.T) {
+	answer := send(testWeb(t), "/mark", idForm("1", "action", "Applied", "back", "/?show=to+apply"))
 	if answer.Code != http.StatusSeeOther || answer.Header().Get("Location") != "/?show=to+apply" {
 		t.Errorf("got %d to %q", answer.Code, answer.Header().Get("Location"))
 	}
+}
+
+func TestMarkAsApplied(t *testing.T) {
+	web := testWeb(t)
+	send(web, "/mark", idForm("1", "action", "Applied"))
 	if row := find(t, load(t, web), 1); row.Status != "applied" || row.DateApplied != "2026-12-30" || row.Result != "waiting" {
 		t.Errorf("Alpha = %+v", row)
 	}
+}
 
+func webWithARejection(t *testing.T) *Server {
+	t.Helper()
+	web := testWeb(t)
 	send(web, "/mark", idForm("2", "action", "Rejected"))
-	row := find(t, load(t, web), 2)
+	return web
+}
+
+func TestMarkAsRejected(t *testing.T) {
+	row := find(t, load(t, webWithARejection(t)), 2)
 	if row.Result != "rejected" || row.ResultDate != "2026-12-30" || row.DateApplied != "2026-11-01" {
 		t.Errorf("Beta = %+v", row)
 	}
-	if got := resultAfterInvitation(t, web, time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC)); got != "rejected" {
-		t.Errorf("an older email must not undo a click: got %q", got)
+}
+
+func TestAnOlderEmailDoesNotUndoAClick(t *testing.T) {
+	if got := resultAfterInvitation(t, webWithARejection(t), time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC)); got != "rejected" {
+		t.Errorf("got %q", got)
 	}
-	if got := resultAfterInvitation(t, web, time.Date(2027, 1, 5, 12, 0, 0, 0, time.UTC)); got != "interviewing" {
-		t.Errorf("a late invitation must still count: got %q", got)
+}
+
+func TestALateInvitationStillCounts(t *testing.T) {
+	if got := resultAfterInvitation(t, webWithARejection(t), time.Date(2027, 1, 5, 12, 0, 0, 0, time.UTC)); got != "interviewing" {
+		t.Errorf("got %q", got)
 	}
 }
 

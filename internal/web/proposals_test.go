@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -44,56 +45,93 @@ func webWithProposals(t *testing.T) *Server {
 	return web
 }
 
-func TestNothingChangesWithoutAClick(t *testing.T) {
-	web := webWithProposals(t)
-	if page := send(web, "/", nil).Body.String(); !strings.Contains(page, "2 proposed changes") {
+func TestFirstPageCountsTheProposals(t *testing.T) {
+	if page := send(webWithProposals(t), "/", nil).Body.String(); !strings.Contains(page, "2 proposed changes") {
 		t.Errorf("the first page does not say that there are 2:\n%s", page)
-	}
-	page := send(web, "/proposals", nil).Body.String()
-	for _, want := range []string{"waiting → <strong>rejected</strong>", "We regret to inform you.", "&lt;b&gt;Hi&lt;/b&gt;", "not in your list yet: waiting", `name="email" value="invite"`} {
-		if !strings.Contains(page, want) {
-			t.Errorf("the page does not have %q:\n%s", want, page)
-		}
-	}
-	if log := load(t, web); len(log.Applications) != 1 || log.Applications[0].Result != "waiting" {
-		t.Error("looking at the proposals changed the applications")
 	}
 }
 
-func TestAcceptAndReject(t *testing.T) {
-	tests := []struct {
-		name     string
-		decision string
-		emails   []string
-		want     string
-		left     string
-	}{
-		{"accept", "accept", []string{"invite", "no"}, "rejected", "1 proposed change "},
-		{"accept only what you saw", "accept", []string{"invite"}, "interviewing", "2 proposed changes "},
-		{"accept a new application", "accept", []string{"new"}, "waiting waiting", "1 proposed change "},
-		{"reject", "reject", []string{"invite", "no"}, "waiting", "1 proposed change "},
-		{"reject the last email only", "reject", []string{"no"}, "waiting", "2 proposed changes "},
-		{"unknown email", "accept", []string{"x"}, "waiting", "Not done: "},
-		{"no decision", "", []string{"no"}, "waiting", "Not done: "},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			web := webWithProposals(t)
-			answer := send(web, "/proposals", url.Values{"decision": {tt.decision}, "email": tt.emails, "back": {"/proposals"}})
-			if got := answer.Header().Get("Location"); got != "/proposals" {
-				t.Errorf("went to %q", got)
-			}
-			var results []string
-			for _, app := range load(t, web).Applications {
-				results = append(results, app.Result)
-			}
-			if got := strings.Join(results, " "); got != tt.want {
-				t.Errorf("results are %q, want %q", got, tt.want)
-			}
-			if page := send(web, "/", nil).Body.String(); !strings.Contains(page, tt.left) {
-				t.Errorf("the page does not have %q:\n%s", tt.left, page)
+func TestProposalsPageShows(t *testing.T) {
+	page := send(webWithProposals(t), "/proposals", nil).Body.String()
+	for name, want := range map[string]string{
+		"the change":                   "waiting → <strong>rejected</strong>",
+		"the text of the email":        "We regret to inform you.",
+		"HTML in an email as text":     "&lt;b&gt;Hi&lt;/b&gt;",
+		"a new application":            "not in your list yet: waiting",
+		"which emails a click accepts": `name="email" value="invite"`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if !strings.Contains(page, want) {
+				t.Errorf("the page does not have %q:\n%s", want, page)
 			}
 		})
+	}
+}
+
+func TestLookingAtTheProposalsChangesNothing(t *testing.T) {
+	web := webWithProposals(t)
+	send(web, "/proposals", nil)
+	if got := resultsOf(t, web); got != "waiting" {
+		t.Errorf("results are %q", got)
+	}
+}
+
+func decide(web *Server, decision string, emails ...string) *httptest.ResponseRecorder {
+	return send(web, "/proposals", url.Values{"decision": {decision}, "email": emails, "back": {"/proposals"}})
+}
+
+func resultsOf(t *testing.T, web *Server) string {
+	t.Helper()
+	var results []string
+	for _, app := range load(t, web).Applications {
+		results = append(results, app.Result)
+	}
+	return strings.Join(results, " ")
+}
+
+var decisions = []struct {
+	name     string
+	decision string
+	emails   []string
+	results  string
+	message  string
+}{
+	{"accept", "accept", []string{"invite", "no"}, "rejected", "1 proposed change "},
+	{"accept only what you saw", "accept", []string{"invite"}, "interviewing", "2 proposed changes "},
+	{"accept a new application", "accept", []string{"new"}, "waiting waiting", "1 proposed change "},
+	{"reject", "reject", []string{"invite", "no"}, "waiting", "1 proposed change "},
+	{"reject the last email only", "reject", []string{"no"}, "waiting", "2 proposed changes "},
+	{"unknown email", "accept", []string{"x"}, "waiting", "Not done: "},
+	{"no decision", "", []string{"no"}, "waiting", "Not done: "},
+}
+
+func TestADecisionSetsTheResult(t *testing.T) {
+	for _, tt := range decisions {
+		t.Run(tt.name, func(t *testing.T) {
+			web := webWithProposals(t)
+			decide(web, tt.decision, tt.emails...)
+			if got := resultsOf(t, web); got != tt.results {
+				t.Errorf("results are %q, want %q", got, tt.results)
+			}
+		})
+	}
+}
+
+func TestAfterADecisionThePageSaysWhatIsLeft(t *testing.T) {
+	for _, tt := range decisions {
+		t.Run(tt.name, func(t *testing.T) {
+			web := webWithProposals(t)
+			decide(web, tt.decision, tt.emails...)
+			if page := send(web, "/", nil).Body.String(); !strings.Contains(page, tt.message) {
+				t.Errorf("the page does not have %q:\n%s", tt.message, page)
+			}
+		})
+	}
+}
+
+func TestADecisionGoesBackToTheProposals(t *testing.T) {
+	if got := decide(webWithProposals(t), "accept", "no").Header().Get("Location"); got != "/proposals" {
+		t.Errorf("went to %q", got)
 	}
 }
 

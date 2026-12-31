@@ -2,6 +2,7 @@ package applog
 
 import (
 	"math/rand/v2"
+	"slices"
 	"testing"
 	"time"
 
@@ -31,35 +32,43 @@ func copyOf(log *Log) []Application {
 	return all
 }
 
-func TestAnOlderEmailNeverUndoesANewerResult(t *testing.T) {
-	for seed := range uint64(2000) {
-		random := rand.New(rand.NewPCG(seed, 0))
-		updates := randomUpdates(random)
-		log := &Log{}
-		log.Apply(updates)
+const randomLogs = 2000
 
-		for _, update := range updates {
-			row, _ := log.find(update)
-			if row == nil || update.Email.Date.Format(time.DateOnly) >= row.ResultDate {
-				continue
-			}
-			before := *row
-			log.Apply([]mail.Update{update})
-			if *row != before {
-				t.Fatalf("seed %d: %s of %s changed\n%+v to\n%+v", seed, update.Result, update.Email.Date, before, *row)
-			}
+func randomLog(seed uint64) (*Log, []mail.Update) {
+	updates := randomUpdates(rand.New(rand.NewPCG(seed, 0)))
+	log := &Log{}
+	log.Apply(updates)
+	return log, updates
+}
+
+func olderThanTheResult(log *Log, updates []mail.Update) (older []mail.Update) {
+	for _, update := range updates {
+		row, _ := log.find(update)
+		if row != nil && update.Email.Date.Format(time.DateOnly) < row.ResultDate {
+			older = append(older, update)
 		}
+	}
+	return older
+}
 
+func TestAnOlderEmailNeverUndoesANewerResult(t *testing.T) {
+	for seed := range uint64(randomLogs) {
+		log, updates := randomLog(seed)
+		before := copyOf(log)
+		log.Apply(olderThanTheResult(log, updates))
+		if after := copyOf(log); !slices.Equal(before, after) {
+			t.Fatalf("seed %d: older emails changed\n%+v to\n%+v", seed, before, after)
+		}
+	}
+}
+
+func TestReadingTheSameEmailsAgainChangesNothing(t *testing.T) {
+	for seed := range uint64(randomLogs) {
+		log, updates := randomLog(seed)
 		before := copyOf(log)
 		log.Apply(updates)
-		after := copyOf(log)
-		if len(after) != len(before) {
-			t.Fatalf("seed %d: %d applications became %d", seed, len(before), len(after))
-		}
-		for i := range before {
-			if before[i] != after[i] {
-				t.Fatalf("seed %d: reading again changed\n%+v to\n%+v\nemails: %+v", seed, before[i], after[i], updates)
-			}
+		if after := copyOf(log); !slices.Equal(before, after) {
+			t.Fatalf("seed %d: reading again changed\n%+v to\n%+v", seed, before, after)
 		}
 	}
 }

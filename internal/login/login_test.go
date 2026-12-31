@@ -182,29 +182,44 @@ func TestCookiesAreSafe(t *testing.T) {
 	}
 }
 
-func TestReadConfig(t *testing.T) {
-	good := map[string]string{
+func goodSettings() map[string]string {
+	return map[string]string{
 		"PUBLIC_URL": "https://jobs.example/", "ALLOWED_EMAIL": "me@example.com", "GOOGLE_CLIENT_ID": "id",
 		"GOOGLE_CLIENT_SECRET": "secret", "SESSION_KEY": strings.Repeat("k", shortestKey),
 	}
-	read := func(name, value string) error {
-		_, err := ReadConfig(func(asked string) string {
-			if asked == name {
-				return value
+}
+
+func readWith(name, value string) error {
+	settings := goodSettings()
+	settings[name] = value
+	_, err := ReadConfig(func(asked string) string { return settings[asked] })
+	return err
+}
+
+func TestReadConfigAcceptsGoodSettings(t *testing.T) {
+	if err := readWith("SESSION_KEY", strings.Repeat("k", shortestKey)); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestReadConfigNamesWhatIsMissing(t *testing.T) {
+	for name := range goodSettings() {
+		t.Run(name, func(t *testing.T) {
+			if err := readWith(name, " "); err == nil || !strings.Contains(err.Error(), name) {
+				t.Errorf("got %v", err)
 			}
-			return good[asked]
 		})
-		return err
 	}
-	if err := read("", ""); err != nil {
-		t.Fatal(err)
+}
+
+func TestReadConfigRefusesAShortKey(t *testing.T) {
+	if readWith("SESSION_KEY", strings.Repeat("k", shortestKey-1)) == nil {
+		t.Error("a short key can be guessed")
 	}
-	for name := range good {
-		if err := read(name, " "); err == nil || !strings.Contains(err.Error(), name) {
-			t.Errorf("without %s: got %v", name, err)
-		}
-	}
-	if read("SESSION_KEY", "short") == nil || read("PUBLIC_URL", "http://jobs.example") == nil {
-		t.Error("a short key or an address without https must be refused")
+}
+
+func TestReadConfigRefusesAnAddressWithoutHTTPS(t *testing.T) {
+	if readWith("PUBLIC_URL", "http://jobs.example") == nil {
+		t.Error("without https, others can read the session")
 	}
 }

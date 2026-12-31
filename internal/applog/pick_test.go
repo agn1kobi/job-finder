@@ -1,6 +1,7 @@
 package applog
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -43,27 +44,26 @@ func TestPickJobs(t *testing.T) {
 	}
 }
 
+func countUndated(jobs []vacancy.Job) (undated int) {
+	for _, job := range jobs {
+		if job.PostedOn.IsZero() {
+			undated++
+		}
+	}
+	return undated
+}
+
 func TestPickMixedLeavesRoomForJobsWithoutDate(t *testing.T) {
 	var jobs []vacancy.Job
 	for _, name := range []string{"A", "B", "C", "D"} {
-		jobs = append(jobs, vacancy.Job{Company: "Dated" + name, Role: "Developer", PostedOn: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)})
-		jobs = append(jobs, vacancy.Job{Company: "Undated" + name, Role: "Developer"})
+		jobs = append(jobs, job("Dated"+name, "Developer", 1), vacancy.Job{Company: "Undated" + name, Role: "Developer"})
 	}
-	count := func(picked []vacancy.Job) (undated int) {
-		for _, job := range picked {
-			if job.PostedOn.IsZero() {
-				undated++
+	for _, tt := range []struct{ limit, dated, undated int }{{3, 2, 1}, {7, 4, 3}, {100, 4, 4}} {
+		t.Run(fmt.Sprintf("limit %d", tt.limit), func(t *testing.T) {
+			got := PickMixed(jobs, nil, tt.limit)
+			if undated := countUndated(got); undated != tt.undated || len(got)-undated != tt.dated {
+				t.Errorf("got %d with a date and %d without, want %d and %d", len(got)-undated, undated, tt.dated, tt.undated)
 			}
-		}
-		return undated
-	}
-	if got := PickMixed(jobs, nil, 3); len(got) != 3 || count(got) != 1 {
-		t.Errorf("limit 3: %v", got)
-	}
-	if got := PickMixed(jobs, nil, 7); len(got) != 7 || count(got) != 3 {
-		t.Errorf("limit 7: %v", got)
-	}
-	if got := PickMixed(jobs, nil, 100); len(got) != 8 {
-		t.Errorf("limit 100: %v", got)
+		})
 	}
 }
