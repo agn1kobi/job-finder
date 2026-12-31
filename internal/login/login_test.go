@@ -287,3 +287,15 @@ func TestAStrangerCannotConnectGmail(t *testing.T) {
 		t.Errorf("got %d", got)
 	}
 }
+
+func TestEverybodyCanReadThePrivacyPage(t *testing.T) {
+	if answer := newSite(me).send(http.MethodGet, "/privacy"); answer.Code != http.StatusOK || !strings.Contains(answer.Body.String(), "<h1>Privacy</h1>") {
+		t.Errorf("got %d", answer.Code)
+	}
+}
+
+func TestTheSignInPageLinksToThePrivacyPage(t *testing.T) {
+	if page := newSite(me).send(http.MethodGet, "/").Body.String(); !strings.Contains(page, `href="/privacy"`) {
+		t.Errorf("got %s", page)
+	}
+}
