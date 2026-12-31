@@ -80,3 +80,33 @@ func TestApply(t *testing.T) {
 		})
 	}
 }
+
+func afterEmail(row Application, result mail.Result) Application {
+	log := &Log{Applications: []*Application{&row}}
+	log.Apply([]mail.Update{{Company: "Example", Role: "Tester", Result: result, Email: mail.Email{Date: time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)}}})
+	return row
+}
+
+func TestAnEmailFillsInTheRole(t *testing.T) {
+	if got := afterEmail(Application{Company: "Example", Stage: Applied}, mail.Rejected); got.Role != "Tester" || got.Stage != Rejected {
+		t.Errorf("got %+v", got)
+	}
+}
+
+func TestAConfirmationFillsInTheDate(t *testing.T) {
+	if got := afterEmail(Application{Company: "Example", Stage: Applied}, mail.Waiting).DateApplied; got != "2026-12-05" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestAConfirmationKeepsTheDateYouKnow(t *testing.T) {
+	if got := afterEmail(Application{Company: "Example", Stage: Applied, DateApplied: "2026-12-04"}, mail.Waiting).DateApplied; got != "2026-12-04" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestAnEmailCanStillChangeAnApplicationYouGaveUpOn(t *testing.T) {
+	if got := afterEmail(Application{Company: "Example", Stage: Rejected}, mail.Interview); got.Role != "Tester" || got.Stage != InProgress {
+		t.Errorf("got %+v", got)
+	}
+}

@@ -32,7 +32,22 @@ func (log *Log) find(update mail.Update) (row *Application, unsure bool) {
 		return row, false
 	}
 	alike := func(row *Application) bool { return resembles(row.Role, update.Role) }
-	return nil, slices.ContainsFunc(atCompany, alike) || slices.ContainsFunc(elsewhere, sameTitle)
+	if slices.ContainsFunc(atCompany, alike) || slices.ContainsFunc(elsewhere, sameTitle) {
+		return nil, true
+	}
+	return only(withoutRole(atCompany)), false
+}
+
+// You can apply somewhere without writing down the role. The email tells it later,
+// also when you had given up on it without knowing any date.
+func withoutRole(rows []*Application) (found []*Application) {
+	for _, row := range rows {
+		givenUp := row.Stage == Rejected && row.DateApplied == "" && row.StageAt == ""
+		if row.Role == "" && (row.Stage == Applied || row.Stage == InProgress || givenUp) {
+			found = append(found, row)
+		}
+	}
+	return found
 }
 
 func only(rows []*Application) *Application {
@@ -44,7 +59,7 @@ func only(rows []*Application) *Application {
 
 func (log *Log) rolesAt(company vacancy.CompanyName) (atCompany, elsewhere []*Application) {
 	for _, row := range log.Applications {
-		if row.Role == "" || row.Stage == Skipped {
+		if row.Stage == Skipped {
 			continue
 		}
 		if log.nameOf(row).Same(company) {

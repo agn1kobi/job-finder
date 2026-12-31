@@ -15,6 +15,7 @@ defineEmits<{ accept: []; reject: [] }>()
       Add this application, which is not in your list yet: <StageLabel :stage="proposal.after.stage" />
     </p>
     <template v-else>
+      <p v-if="proposal.before.role !== proposal.after.role">Role: unknown → {{ proposal.after.role }}</p>
       <p v-if="proposal.before.stage !== proposal.after.stage">
         <StageLabel :stage="proposal.before.stage" /> → <StageLabel :stage="proposal.after.stage" />
       </p>

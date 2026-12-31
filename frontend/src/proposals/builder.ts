@@ -17,8 +17,8 @@ export function aProposal(part: Partial<Proposal> = {}): Proposal {
     applicationId: '1',
     company: 'Example',
     role: 'Developer',
-    before: { stage: 'applied', dateApplied: '2026-12-01' },
-    after: { stage: 'rejected', dateApplied: '2026-12-01' },
+    before: { role: 'Developer', stage: 'applied', dateApplied: '2026-12-01' },
+    after: { role: 'Developer', stage: 'rejected', dateApplied: '2026-12-01' },
     emails: [anEmail()],
     ...part,
   }

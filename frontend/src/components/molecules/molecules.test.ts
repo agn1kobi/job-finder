@@ -127,12 +127,17 @@ describe('ProposalCard', () => {
   })
 
   it('shows a new date', () => {
-    const card = show({ after: { stage: 'applied', dateApplied: '2026-12-03' } })
+    const card = show({ after: { role: 'Developer', stage: 'applied', dateApplied: '2026-12-03' } })
     expect(card.text()).toContain('Applied on: 2026-12-01 → 2026-12-03')
   })
 
   it('says that an application is new', () => {
     expect(show({ before: null }).text()).toContain('not in your list yet')
+  })
+
+  it('says when the email tells the role', () => {
+    const card = show({ before: { role: '', stage: 'applied', dateApplied: '2026-12-01' } })
+    expect(card.text()).toContain('Role: unknown → Developer')
   })
 
   it('shows HTML in an email as text', () => {

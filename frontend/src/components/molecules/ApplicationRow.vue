@@ -20,7 +20,7 @@ defineEmits<{ move: [stage: Stage] }>()
     <td>
       <OutsideLink v-if="row.link" :to="row.link">{{ row.role }}</OutsideLink>
       <template v-else>
-        {{ row.role }}
+        {{ row.role || '(no role)' }}
         <small v-if="row.note">{{ row.note }}</small>
       </template>
       <small v-if="row.emails">
