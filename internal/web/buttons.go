@@ -34,10 +34,9 @@ func (web *Server) markRow(r *http.Request) (message string, err error) {
 	if err != nil {
 		return "", err
 	}
-	action := applog.Action(r.FormValue("action"))
-	row, err := web.app.Mark(r.Context(), id, action)
+	row, err := web.app.MoveTo(r.Context(), id, applog.Stage(r.FormValue("stage")))
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("%s: %s is now marked %q.", row.Company, row.Role, action), nil
+	return fmt.Sprintf("%s: %s is now %q.", row.Company, row.Role, row.Stage), nil
 }

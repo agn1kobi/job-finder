@@ -69,7 +69,7 @@ var longWaits = fmt.Sprintf("no answer in %d days", app.LongWait)
 func filterItems(items []app.Item, group string) []app.Item {
 	var kept []app.Item
 	for _, it := range items {
-		if group == "all" || group == string(it.Group) || group == longWaits && it.Long {
+		if group == "all" || group == string(it.Row.Stage) || group == longWaits && it.Long {
 			kept = append(kept, it)
 		}
 	}
@@ -96,8 +96,8 @@ func sortText(it app.Item, name string) string {
 		return strings.ToLower(it.Row.Company)
 	case "role":
 		return strings.ToLower(it.Row.Role)
-	case "status":
-		return string(it.Group) + " " + it.Row.Result
+	case "stage":
+		return string(it.Row.Stage)
 	case "applied":
 		return it.Row.DateApplied
 	case "days":
@@ -114,7 +114,11 @@ func pageLink(group, order string) string {
 
 func tabs(items []app.Item, current, order string) []tab {
 	var tabs []tab
-	for _, name := range []string{"all", string(applog.ToApply), string(applog.NoAnswer), longWaits, string(applog.InProgress), string(applog.Closed), string(applog.NotApplied)} {
+	names := []string{"all", longWaits}
+	for _, stage := range applog.Stages {
+		names = append(names, string(stage))
+	}
+	for _, name := range names {
 		tabs = append(tabs, tab{name, pageLink(name, order), len(filterItems(items, name)), name == current})
 	}
 	return tabs
@@ -122,7 +126,7 @@ func tabs(items []app.Item, current, order string) []tab {
 
 func columns(group, order string) []column {
 	var columns []column
-	for _, name := range []string{"company", "role", "status", "applied", "days"} {
+	for _, name := range []string{"company", "role", "stage", "applied", "days"} {
 		next, arrow := name, ""
 		switch order {
 		case name:

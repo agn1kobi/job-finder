@@ -17,7 +17,7 @@
 <body>
 <p><a href="/">All applications</a></p>
 <h1>{{.App.Company}}: {{.App.Role}}</h1>
-<p>{{.App.Status}}{{with .App.DateApplied}} on {{.}}{{end}}{{with .App.Result}}, {{.}}{{end}}{{with .App.ResultDate}} on {{.}}{{end}}</p>
+<p>{{.App.Stage}}{{with .App.DateApplied}}, applied on {{.}}{{end}}</p>
 <table>
   <tr><th>Date</th><th>From</th><th>Email</th><th>Seems to say</th></tr>
   {{range .Emails}}<tr><td class="date">{{.SentAt.Local.Format "2 Jan 15:04"}}</td><td>{{.FromName}}</td><td><a href="https://mail.google.com/mail/#all/{{.ID}}" target="_blank" rel="noopener noreferrer">{{or .Subject "(no subject)"}}</a></td><td>{{.Result}}</td></tr>

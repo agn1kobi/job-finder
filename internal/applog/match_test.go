@@ -8,13 +8,13 @@ import (
 
 func logToSearch() *Log {
 	return &Log{Applications: []*Application{
-		{Company: "Voorbeeld", Role: "Python Developer", Status: "applied"},
-		{Company: "Voorbeeld", Role: "Platform Engineer (AWS)", Status: "applied"},
-		{Company: "Fictief", Role: "Senior Data Engineer", Status: "applied"},
-		{Company: "Tweeling", Role: "Backend Engineer Payments", Status: "applied"},
-		{Company: "Tweeling", Role: "Backend Engineer Search", Status: "applied"},
-		{Company: "Voorbeeld", Role: "Embedded Tester", Status: "skip"},
-		{Company: "Nieuw", Role: "", Status: "applied"},
+		{Company: "Voorbeeld", Role: "Python Developer", Stage: Applied},
+		{Company: "Voorbeeld", Role: "Platform Engineer (AWS)", Stage: Applied},
+		{Company: "Fictief", Role: "Senior Data Engineer", Stage: Applied},
+		{Company: "Tweeling", Role: "Backend Engineer Payments", Stage: Applied},
+		{Company: "Tweeling", Role: "Backend Engineer Search", Stage: Applied},
+		{Company: "Voorbeeld", Role: "Embedded Tester", Stage: Skipped},
+		{Company: "Nieuw", Role: "", Stage: Applied},
 	}}
 }
 

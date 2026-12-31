@@ -49,7 +49,7 @@ func (log *Log) Apply(updates []mail.Update) (changes []*Change, unclear []mail.
 }
 
 func (log *Log) add(update mail.Update) *Application {
-	row := &Application{Company: update.Company, Role: update.Role, Status: "applied", Note: "from Gmail"}
+	row := &Application{Company: update.Company, Role: update.Role, Note: "from Gmail"}
 	if update.Result == mail.Waiting {
 		row.DateApplied = update.Email.Date.Format(time.DateOnly)
 	}
@@ -62,17 +62,19 @@ func (row *Application) apply(update mail.Update) {
 	if update.Result == mail.Waiting && isFromLinkedIn(row) && date >= linkedInFirst && date < linkedInMarked {
 		row.DateApplied = date
 	}
-	if !isNews(row, update.Result, update.Email.Date) {
+	stage := stageOf(update.Result)
+	if !isNews(row, stage, update.Email.Date) {
 		return
 	}
-	row.setResult(update.Result, update.Email.Date)
-	if row.Status == "to apply" {
-		row.Status, row.DateApplied = "applied", date
+	if row.Stage == ToApply {
+		row.DateApplied = date
 	}
+	row.Stage, row.StageAt = stage, exactly(update.Email.Date)
 }
 
-func (row *Application) setResult(result mail.Result, heard time.Time) {
-	row.Result, row.ResultDate, row.ResultAt = string(result), heard.Format(time.DateOnly), exactly(heard)
+func dayOf(moment string) string {
+	day, _, _ := strings.Cut(moment, "T")
+	return day
 }
 
 func exactly(moment time.Time) string {
@@ -97,19 +99,13 @@ func earliestApplied(row *Application) string {
 	return row.DateApplied
 }
 
-func isNews(row *Application, result mail.Result, sent time.Time) bool {
-	date := sent.Format(time.DateOnly)
+func isNews(row *Application, stage Stage, sent time.Time) bool {
 	switch {
-	case exactly(sent) < row.ResultAt:
+	case stage == row.Stage || exactly(sent) < row.StageAt:
 		return false
-	case date < row.ResultDate:
-		return false
-	case result != mail.Waiting && date < earliestApplied(row):
-		return false
-	case strings.HasPrefix(row.Result, string(result)):
-		return false
-	case result == mail.Waiting:
-		return row.Result == "" || strings.HasPrefix(row.Result, string(mail.Rejected)) && date > row.ResultDate
+	case stage != Applied:
+		return sent.Format(time.DateOnly) >= earliestApplied(row)
 	}
-	return true
+	// A confirmation only starts an application, or a new one after a rejection.
+	return row.Stage == "" || row.Stage == ToApply || row.Stage == Rejected && dayOf(exactly(sent)) > dayOf(row.StageAt)
 }

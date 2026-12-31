@@ -16,12 +16,11 @@ const LongWait = 30
 
 type Item struct {
 	Row     *applog.Application
-	Group   applog.Group
 	Days    int
 	Long    bool
 	Link    string
 	Guessed string
-	Actions []applog.Action
+	Next    []applog.Stage
 	Emails  int
 }
 
@@ -70,7 +69,7 @@ var link = regexp.MustCompile(`https?://\S+`)
 func (a *App) itemOf(row *applog.Application) Item {
 	days := applog.DaysWaiting(row, a.Now())
 	return Item{
-		Row: row, Group: applog.GroupOf(row), Actions: applog.ActionsFor(row),
+		Row: row, Next: row.NextStages(),
 		Days: days, Long: days >= LongWait, Link: link.FindString(row.Note),
 	}
 }

@@ -44,11 +44,11 @@ func webWithCollector(t *testing.T, collector *fakeCollector) *testSite {
 	web := newSite(testdb.New(t), collector)
 	web.app.Now = func() time.Time { return time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC) }
 	add(t, web,
-		&applog.Application{Company: "Alpha", Role: "Developer", KvK: "11111111", Status: "to apply", Note: "https://example.com/1"},
-		&applog.Application{Company: "Beta", Role: "Tester", Status: "applied", DateApplied: "2026-11-01", Result: "waiting"},
-		&applog.Application{Company: "Gamma", Role: "PLC Engineer", Status: "applied", DateApplied: "2026-12-20", Result: "waiting"},
-		&applog.Application{Company: "Delta", Role: "Developer", Status: "applied", DateApplied: "2026-12-01", Result: "rejected", ResultDate: "2026-12-10"},
-		&applog.Application{Company: "Closed Company", Status: "exclude"},
+		&applog.Application{Company: "Alpha", Role: "Developer", KvK: "11111111", Stage: applog.ToApply, Note: "https://example.com/1"},
+		&applog.Application{Company: "Beta", Role: "Tester", Stage: applog.Applied, DateApplied: "2026-11-01"},
+		&applog.Application{Company: "Gamma", Role: "PLC Engineer", Stage: applog.Applied, DateApplied: "2026-12-20"},
+		&applog.Application{Company: "Delta", Role: "Developer", Stage: applog.Rejected, StageAt: "2026-12-10T00:00:00Z", DateApplied: "2026-12-01"},
+		&applog.Application{Company: "Skipped Company", Stage: applog.Skipped},
 	)
 	return web
 }
@@ -118,11 +118,11 @@ func companiesOn(page string) string {
 func TestPageFiltersAndSorts(t *testing.T) {
 	web := testWeb(t)
 	for _, tt := range []struct{ name, path, want string }{
-		{"newest application first, no date last", "/", "Gamma,Delta,Beta,Alpha,Closed Company"},
-		{"by company", "/?sort=company", "Alpha,Beta,Closed Company,Delta,Gamma"},
-		{"longest wait first", "/?sort=-days&show=waiting", "Beta,Gamma"},
+		{"newest application first, no date last", "/", "Gamma,Delta,Beta,Alpha,Skipped Company"},
+		{"by company", "/?sort=company", "Alpha,Beta,Delta,Gamma,Skipped Company"},
+		{"longest wait first", "/?sort=-days&show=applied", "Beta,Gamma"},
 		{"no answer for a long time", "/?show=no+answer+in+30+days", "Beta"},
-		{"closed", "/?show=closed", "Delta"},
+		{"rejected", "/?show=rejected", "Delta"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := companiesOn(send(web, tt.path, nil).Body.String()); got != tt.want {
@@ -139,7 +139,7 @@ func TestPageLinksToTheJob(t *testing.T) {
 }
 
 func TestMarkGoesBackToTheSameTab(t *testing.T) {
-	answer := send(testWeb(t), "/mark", idForm("1", "action", "Applied", "back", "/?show=to+apply"))
+	answer := send(testWeb(t), "/mark", idForm("1", "stage", "applied", "back", "/?show=to+apply"))
 	if answer.Code != http.StatusSeeOther || answer.Header().Get("Location") != "/?show=to+apply" {
 		t.Errorf("got %d to %q", answer.Code, answer.Header().Get("Location"))
 	}
@@ -147,8 +147,8 @@ func TestMarkGoesBackToTheSameTab(t *testing.T) {
 
 func TestMarkAsApplied(t *testing.T) {
 	web := testWeb(t)
-	send(web, "/mark", idForm("1", "action", "Applied"))
-	if row := find(t, load(t, web), 1); row.Status != "applied" || row.DateApplied != "2026-12-30" || row.Result != "waiting" {
+	send(web, "/mark", idForm("1", "stage", "applied"))
+	if row := find(t, load(t, web), 1); row.Stage != applog.Applied || row.DateApplied != "2026-12-30" {
 		t.Errorf("Alpha = %+v", row)
 	}
 }
@@ -156,34 +156,34 @@ func TestMarkAsApplied(t *testing.T) {
 func webWithARejection(t *testing.T) *testSite {
 	t.Helper()
 	web := testWeb(t)
-	send(web, "/mark", idForm("2", "action", "Rejected"))
+	send(web, "/mark", idForm("2", "stage", "rejected"))
 	return web
 }
 
 func TestMarkAsRejected(t *testing.T) {
 	row := find(t, load(t, webWithARejection(t)), 2)
-	if row.Result != "rejected" || row.ResultDate != "2026-12-30" || row.DateApplied != "2026-11-01" {
+	if row.Stage != applog.Rejected || row.StageAt != "2026-12-30T12:00:00Z" || row.DateApplied != "2026-11-01" {
 		t.Errorf("Beta = %+v", row)
 	}
 }
 
 func TestAnOlderEmailDoesNotUndoAClick(t *testing.T) {
-	if got := resultAfterInvitation(t, webWithARejection(t), time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC)); got != "rejected" {
+	if got := stageAfterInvitation(t, webWithARejection(t), time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC)); got != applog.Rejected {
 		t.Errorf("got %q", got)
 	}
 }
 
 func TestALateInvitationStillCounts(t *testing.T) {
-	if got := resultAfterInvitation(t, webWithARejection(t), time.Date(2027, 1, 5, 12, 0, 0, 0, time.UTC)); got != "interviewing" {
+	if got := stageAfterInvitation(t, webWithARejection(t), time.Date(2027, 1, 5, 12, 0, 0, 0, time.UTC)); got != applog.InProgress {
 		t.Errorf("got %q", got)
 	}
 }
 
-func resultAfterInvitation(t *testing.T, web *testSite, date time.Time) string {
+func stageAfterInvitation(t *testing.T, web *testSite, date time.Time) applog.Stage {
 	t.Helper()
 	log := load(t, web)
 	log.Apply([]mail.Update{{Company: "Beta", Role: "Tester", Result: mail.Interview, Email: mail.Email{Date: date}}})
-	return find(t, log, 2).Result
+	return find(t, log, 2).Stage
 }
 
 func TestMarkRefuses(t *testing.T) {
@@ -191,9 +191,9 @@ func TestMarkRefuses(t *testing.T) {
 		name string
 		form url.Values
 	}{
-		{"no number", idForm("x", "action", "Rejected")},
-		{"a row that does not exist", idForm("99", "action", "Applied")},
-		{"an action that does not fit", idForm("5", "action", "Applied")},
+		{"no number", idForm("x", "stage", "rejected")},
+		{"a row that does not exist", idForm("99", "stage", "applied")},
+		{"a stage that does not fit", idForm("5", "stage", "applied")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -212,7 +212,7 @@ func TestMarkRefuses(t *testing.T) {
 
 func TestOtherWebsitesAreRefused(t *testing.T) {
 	web := testWeb(t)
-	form := idForm("1", "action", "Applied")
+	form := idForm("1", "stage", "applied")
 	if got := send(web, "/mark", form, "Sec-Fetch-Site", "cross-site").Code; got != http.StatusForbidden {
 		t.Errorf("a form on another website: got %d", got)
 	}
@@ -228,8 +228,8 @@ func TestPageWarnsWhenTheWebsiteIsAGuess(t *testing.T) {
 	pool := testdb.New(t)
 	web := newSite(pool, &fakeCollector{})
 	add(t, web,
-		&applog.Application{Company: "Alpha", KvK: "11111111", Status: "to apply"},
-		&applog.Application{Company: "Beta", KvK: "22222222", Status: "to apply"})
+		&applog.Application{Company: "Alpha", KvK: "11111111", Stage: applog.ToApply},
+		&applog.Application{Company: "Beta", KvK: "22222222", Stage: applog.ToApply})
 	_, err := pool.Exec(context.Background(), `INSERT INTO companies (name, kvk, website, proof) VALUES
 		('Alpha', '11111111', 'https://alpha.example', 'name'), ('Beta', '22222222', 'https://beta.example', 'kvk')`)
 	if err != nil {
@@ -259,7 +259,7 @@ func webWithManyRows(t *testing.T) *testSite {
 	web := newSite(testdb.New(t), &fakeCollector{})
 	var apps []*applog.Application
 	for range firstRows + 1 {
-		apps = append(apps, &applog.Application{Company: "Example", Status: "to apply"})
+		apps = append(apps, &applog.Application{Company: "Example", Stage: applog.ToApply})
 	}
 	add(t, web, apps...)
 	return web

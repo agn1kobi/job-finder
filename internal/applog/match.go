@@ -44,7 +44,7 @@ func only(rows []*Application) *Application {
 
 func (log *Log) rolesAt(company vacancy.CompanyName) (atCompany, elsewhere []*Application) {
 	for _, row := range log.Applications {
-		if row.Role == "" || row.Status == "skip" {
+		if row.Role == "" || row.Stage == Skipped {
 			continue
 		}
 		if log.nameOf(row).Same(company) {

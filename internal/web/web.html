@@ -49,15 +49,15 @@
   <tbody>
   {{range .Items}}
   <tr>
-    <td class="company">{{.Row.Company}}{{if and .Guessed (eq .Group "to apply")}}<small>Found by name: check that <a href="{{.Guessed}}" target="_blank" rel="noopener noreferrer">this website</a> is the company on the register</small>{{end}}</td>
+    <td class="company">{{.Row.Company}}{{if and .Guessed (eq .Row.Stage "to apply")}}<small>Found by name: check that <a href="{{.Guessed}}" target="_blank" rel="noopener noreferrer">this website</a> is the company on the register</small>{{end}}</td>
     <td>{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noopener noreferrer">{{.Row.Role}}</a>{{else}}{{.Row.Role}}{{with .Row.Note}}<small>{{.}}</small>{{end}}{{end}}{{if .Emails}}<small><a href="/application?id={{.Row.ID}}">{{.Emails}} email{{if gt .Emails 1}}s{{end}}</a></small>{{end}}</td>
-    <td>{{.Group}}{{with .Row.Result}}<small>{{.}}</small>{{end}}</td>
+    <td>{{.Row.Stage}}</td>
     <td class="date">{{.Row.DateApplied}}</td>
     <td{{if .Long}} class="late" title="No answer in {{$.LongWait}} days or more"{{end}}>{{if ge .Days 0}}{{.Days}}{{end}}</td>
     <td>
-      {{if .Actions}}<form method="post" action="/mark">
+      {{if .Next}}<form method="post" action="/mark">
         {{template "row" .}}<input type="hidden" name="back" value="{{$.Back}}">
-        {{range .Actions}}<button name="action" value="{{.}}">{{.}}</button>{{end}}
+        {{range .Next}}<button name="stage" value="{{.}}">{{.}}</button>{{end}}
       </form>{{end}}
     </td>
   </tr>

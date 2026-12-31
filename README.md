@@ -78,7 +78,7 @@ websites that had jobs before and now have none, and emails that fit no applicat
 Below a role is a link to its emails. `applog/emails.go` links each email to an application after
 every "Check email", by company and role, or by the conversation it is in.
 
-In `internal/`, `applog/status.go` holds the rules (which group a row is in, what each button changes), `web/web.go`
+In `internal/`, `applog/stage.go` holds the rules (which stage comes after which, and what each one changes), `web/web.go`
 answers the browser, `web/list.go` filters and sorts, and `web/web.html` is the page. You can click while something else runs:
 `Update` in `applog/store.go` makes them wait for each other, so no change gets lost.
 

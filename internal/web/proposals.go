@@ -45,7 +45,7 @@ func (web *Server) decideEmails(r *http.Request) (message string, err error) {
 		if err != nil {
 			return "", err
 		}
-		return fmt.Sprintf("Saved: %s: %s is now %q.", app.Company, app.Role, app.Result), nil
+		return fmt.Sprintf("Saved: %s: %s is now %q.", app.Company, app.Role, app.Stage), nil
 	case "reject":
 		return "Rejected. These emails will not propose this again.", web.app.RejectEmails(r.Context(), emails)
 	}
