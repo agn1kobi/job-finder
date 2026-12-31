@@ -1,9 +1,7 @@
 package app
 
 import (
-	"cmp"
 	"context"
-	"regexp"
 	"slices"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
@@ -99,13 +97,11 @@ func (a *App) Company(ctx context.Context, id string) (found Company, err error)
 	return found, err
 }
 
-var link = regexp.MustCompile(`https?://\S+`)
-
 func (a *App) itemOf(row *applog.Application) Item {
 	days := applog.DaysWaiting(row, a.Now())
 	return Item{
 		Row: row, Next: row.NextStages(),
-		Days: days, Long: row.Stage == applog.Applied && days >= longWait, Link: cmp.Or(row.Link, link.FindString(row.Note)),
+		Days: days, Long: row.Stage == applog.Applied && days >= longWait, Link: row.Address(),
 	}
 }
 

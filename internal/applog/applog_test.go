@@ -8,8 +8,8 @@ import (
 
 func TestIsSeen(t *testing.T) {
 	log := []Entry{
-		{"Example", "Junior Software Engineer"},
-		{"Unknown Role", ""},
+		{Company: "Example", Role: "Junior Software Engineer"},
+		{Company: "Unknown Role"},
 	}
 	tests := []struct {
 		name, company, role string
@@ -26,5 +26,12 @@ func TestIsSeen(t *testing.T) {
 				t.Errorf("IsSeen(%q, %q) = %v, want %v", tt.company, tt.role, got, tt.want)
 			}
 		})
+	}
+}
+
+func TestEntriesFindTheLinkInTheNote(t *testing.T) {
+	log := &Log{Applications: []*Application{{Company: "Example", Note: "list 1; https://example.com/1"}}}
+	if got := log.Entries()[0].Link; got != "https://example.com/1" {
+		t.Errorf("got %q", got)
 	}
 }

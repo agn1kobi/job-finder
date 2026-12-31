@@ -1,6 +1,8 @@
 package applog
 
 import (
+	"cmp"
+	"regexp"
 	"slices"
 	"time"
 
@@ -25,6 +27,7 @@ type Application struct {
 type Entry struct {
 	Company string
 	Role    string
+	Link    string
 }
 
 type Log struct {
@@ -33,10 +36,17 @@ type Log struct {
 	names map[string]vacancy.CompanyName
 }
 
+var address = regexp.MustCompile(`https?://\S+`)
+
+// Address is where the job is. An application without a job of ours can have it in the note.
+func (row *Application) Address() string {
+	return cmp.Or(row.Link, address.FindString(row.Note))
+}
+
 func (log *Log) Entries() []Entry {
 	var entries []Entry
 	for _, row := range log.Applications {
-		entries = append(entries, Entry{Company: row.Company, Role: row.Role})
+		entries = append(entries, Entry{Company: row.Company, Role: row.Role, Link: row.Address()})
 	}
 	return entries
 }
@@ -50,8 +60,11 @@ func (log *Log) AddShown(jobs []vacancy.Job, today time.Time) {
 	}
 }
 
+// IsSeen also knows a job by its link, because sister companies often share one jobs page.
+// Only the link is not enough: some companies have one address for all their jobs.
 func IsSeen(job vacancy.Job, log []Entry) bool {
 	return slices.ContainsFunc(log, func(entry Entry) bool {
-		return vacancy.SameCompany(job.Company, entry.Company) && vacancy.SameRole(job.Role, entry.Role)
+		return vacancy.SameRole(job.Role, entry.Role) &&
+			(job.URL != "" && job.URL == entry.Link || vacancy.SameCompany(job.Company, entry.Company))
 	})
 }

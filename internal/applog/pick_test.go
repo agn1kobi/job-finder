@@ -31,7 +31,7 @@ func TestPickJobs(t *testing.T) {
 		{"stops at the limit", []vacancy.Job{oldBackend, newData, newBackend}, nil, 2,
 			[]vacancy.Job{newBackend, oldBackend}},
 		{"skips seen jobs before counting", []vacancy.Job{oldBackend, newData, newBackend},
-			[]Entry{{"C", "Backend Developer"}}, 2, []vacancy.Job{oldBackend, newData}},
+			[]Entry{{Company: "C", Role: "Backend Developer"}}, 2, []vacancy.Job{oldBackend, newData}},
 		{"skips a level that does not fit", []vacancy.Job{seniorData, oldBackend}, nil, 15,
 			[]vacancy.Job{oldBackend}},
 	}
@@ -65,5 +65,45 @@ func TestPickMixedLeavesRoomForJobsWithoutDate(t *testing.T) {
 				t.Errorf("got %d with a date and %d without, want %d and %d", len(got)-undated, undated, tt.dated, tt.undated)
 			}
 		})
+	}
+}
+
+func TestPickJobsTakesTheSameJobOnce(t *testing.T) {
+	linked := func(company, link string) vacancy.Job {
+		return vacancy.Job{Company: company, Role: "Backend Developer", URL: link}
+	}
+	for _, tt := range []struct {
+		name  string
+		other vacancy.Job
+		want  int
+	}{
+		{"a sister company with the same link", linked("Sister", "https://example.com/1"), 1},
+		{"the same role in another place", linked("Example", "https://example.com/2"), 1},
+		{"the same role at another company", linked("Other", "https://example.org/1"), 2},
+		{"another company, both without a link", linked("Other", ""), 2},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			first := linked("Example", "https://example.com/1")
+			if tt.other.URL == "" {
+				first.URL = ""
+			}
+			if got := PickJobs([]vacancy.Job{first, tt.other}, nil, 15); len(got) != tt.want {
+				t.Errorf("got %d jobs, want %d", len(got), tt.want)
+			}
+		})
+	}
+}
+
+func TestPickJobsKeepsTheNewestOfTheSameJob(t *testing.T) {
+	older, newer := job("Example", "Developer", 1), job("Example", "Developer", 20)
+	if got := PickJobs([]vacancy.Job{older, newer}, nil, 15); !slices.Equal(got, []vacancy.Job{newer}) {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestPickJobsKnowsAnApplicationAtTheSisterCompany(t *testing.T) {
+	log := []Entry{{Company: "Example", Role: "Developer", Link: "https://example.com/1"}}
+	if got := PickJobs([]vacancy.Job{{Company: "Sister", Role: "Developer", URL: "https://example.com/1"}}, log, 15); len(got) != 0 {
+		t.Errorf("got %v", got)
 	}
 }
