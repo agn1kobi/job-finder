@@ -9,7 +9,7 @@ import (
 
 	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/database"
-	"github.com/agn1kobi/job-finder/internal/vacancy"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 )
 
 type Store struct {

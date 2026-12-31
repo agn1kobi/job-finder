@@ -1,10 +1,10 @@
-package applog
+package application
 
 import (
 	"testing"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/mail"
+	"github.com/agn1kobi/job-finder/internal/domain/mail"
 )
 
 func TestDaysWaiting(t *testing.T) {

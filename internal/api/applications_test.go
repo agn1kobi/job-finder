@@ -5,21 +5,21 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/domain/application"
 )
 
-func waiting() *applog.Application {
-	return &applog.Application{
-		Company: "Example", Role: "Developer", Stage: applog.Applied, FirstShown: "2026-11-01", DateApplied: "2026-11-02",
+func waiting() *application.Application {
+	return &application.Application{
+		Company: "Example", Role: "Developer", Stage: application.Applied, FirstShown: "2026-11-01", DateApplied: "2026-11-02",
 		Note: "https://example.com/1",
 	}
 }
 
-func addEmail(t *testing.T, api *testAPI, application string) {
+func addEmail(t *testing.T, api *testAPI, id string) {
 	t.Helper()
 	api.exec(t, `INSERT INTO emails (id, thread_id, sent_at, from_name, from_address, subject, body, raw)
 		VALUES ('first', '', '2026-12-01', '', 'jobs@example.com', 'Thank you', '', '{}')`)
-	api.exec(t, "INSERT INTO email_links (email_id, application_id, company, role, result) VALUES ('first', $1, '', '', 'waiting')", application)
+	api.exec(t, "INSERT INTO email_links (email_id, application_id, company, role, result) VALUES ('first', $1, '', '', 'waiting')", id)
 }
 
 func TestApplicationsWithoutAny(t *testing.T) {
@@ -41,7 +41,7 @@ func TestApplicationsHaveEverythingTheListShows(t *testing.T) {
 }
 
 func TestNoDaysForAnApplicationThatDoesNotWait(t *testing.T) {
-	api := newAPI(t, &applog.Application{Company: "Example", Stage: applog.ToApply})
+	api := newAPI(t, &application.Application{Company: "Example", Stage: application.ToApply})
 	list := decode[applicationList](t, api.ask(http.MethodGet, "/api/applications", ""))
 	if days := list.Applications[0].DaysWaiting; days != nil {
 		t.Errorf("got %d days", *days)
@@ -51,7 +51,7 @@ func TestNoDaysForAnApplicationThatDoesNotWait(t *testing.T) {
 func TestAWebsiteIsOnlyAGuessWithoutProof(t *testing.T) {
 	for proof, want := range map[string]string{"name": "https://example.com", "kvk": ""} {
 		t.Run(proof, func(t *testing.T) {
-			api := newAPI(t, &applog.Application{Company: "Example", Stage: applog.ToApply})
+			api := newAPI(t, &application.Application{Company: "Example", Stage: application.ToApply})
 			api.exec(t, "UPDATE companies SET website = 'https://example.com', proof = $1", proof)
 			list := decode[applicationList](t, api.ask(http.MethodGet, "/api/applications", ""))
 			if got := list.Applications[0].GuessedWebsite; got != want {
@@ -84,7 +84,7 @@ func move(api *testAPI, id, body string) (status int, answer string) {
 func TestMoveToAnotherStageIsSaved(t *testing.T) {
 	api := newAPI(t, waiting())
 	move(api, api.stored(t)[0].ID, `{"stage":"in progress"}`)
-	if got := api.stored(t)[0].Stage; got != applog.InProgress {
+	if got := api.stored(t)[0].Stage; got != application.InProgress {
 		t.Errorf("got %q", got)
 	}
 }
@@ -114,7 +114,7 @@ func TestMoveIsRefused(t *testing.T) {
 			if status, answer := move(api, tt.id, tt.body); status != tt.status {
 				t.Errorf("got %d %s, want %d", status, answer, tt.status)
 			}
-			if got := api.stored(t)[0].Stage; got != applog.Applied {
+			if got := api.stored(t)[0].Stage; got != application.Applied {
 				t.Errorf("the stage is now %q", got)
 			}
 		})

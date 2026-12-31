@@ -5,13 +5,16 @@ the pinned "Plan" issue.
 
 ## Layers
 
-| Layer | Decides | Never does |
+| Layer | Has | Never does |
 | --- | --- | --- |
-| Domain | The business rules: what an application is, which changes are allowed, what an email means | Use the database, the internet or HTTP |
-| Commands and queries (`app`) | What you can do and see: one function for each use case | Know about HTML, JSON or status codes |
-| Storage | How the domain is saved and read | Decide a business rule |
-| Controllers | Read the request, call one command or query, write the answer | Decide a business rule or use the database |
+| `domain` | The business rules: what an application is, which changes are allowed, what an email means | Use the database, the internet or HTTP |
+| `application` | The commands and queries: one for each use case | Know about HTML, JSON or status codes |
+| `infrastructure` | The repositories with the SQL, and everything of others: Gmail, websites, job sites | Decide a business rule |
+| `presentation` | The controllers: read the request, call one command or query, write the answer | Decide a business rule or use the database |
 | Frontend | How it looks, and what you are typing | Repeat a business rule. The server says which buttons fit |
+
+The code is moving there one layer at a time, so some packages are still directly in `internal`. The rules in
+`.golangci.yml` check the imports of each layer that is there.
 
 ## Frontend
 

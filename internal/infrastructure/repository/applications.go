@@ -1,31 +1,32 @@
-package applog
+package repository
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/agn1kobi/job-finder/internal/domain/application"
 )
 
-type Store struct {
+type Applications struct {
 	pool *pgxpool.Pool
 }
 
-func NewStore(pool *pgxpool.Pool) *Store {
-	return &Store{pool: pool}
+func NewApplications(pool *pgxpool.Pool) *Applications {
+	return &Applications{pool: pool}
 }
 
-func (s *Store) Load(ctx context.Context) (*Log, error) {
+func (s *Applications) Load(ctx context.Context) (*application.Log, error) {
 	return load(ctx, s.pool)
 }
 
-func (s *Store) Update(ctx context.Context, change func(*Log) error) error {
+func (s *Applications) Update(ctx context.Context, change func(*application.Log) error) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return update(ctx, tx, change) })
 }
 
-func update(ctx context.Context, tx pgx.Tx, change func(*Log) error) error {
+func update(ctx context.Context, tx pgx.Tx, change func(*application.Log) error) error {
 	if _, err := tx.Exec(ctx, "LOCK TABLE applications IN SHARE ROW EXCLUSIVE MODE"); err != nil {
 		return err
 	}
@@ -33,7 +34,7 @@ func update(ctx context.Context, tx pgx.Tx, change func(*Log) error) error {
 	if err != nil {
 		return err
 	}
-	before := map[string]Application{}
+	before := map[string]application.Application{}
 	for _, app := range log.Applications {
 		before[app.ID] = *app
 	}
@@ -43,7 +44,7 @@ func update(ctx context.Context, tx pgx.Tx, change func(*Log) error) error {
 	return saveChanged(ctx, tx, log, before)
 }
 
-func saveChanged(ctx context.Context, tx pgx.Tx, log *Log, before map[string]Application) error {
+func saveChanged(ctx context.Context, tx pgx.Tx, log *application.Log, before map[string]application.Application) error {
 	for _, app := range log.Applications {
 		if *app == before[app.ID] {
 			continue
@@ -59,7 +60,7 @@ type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-func load(ctx context.Context, db querier) (*Log, error) {
+func load(ctx context.Context, db querier) (*application.Log, error) {
 	rows, err := db.Query(ctx, `
 		SELECT applications.id, company, applications.role, applications.company_id::text AS company_id, coalesce(job_id::text, '') AS job_id,
 			coalesce(url, '') AS link, coalesce(to_char(first_shown, 'YYYY-MM-DD'), '') AS first_shown,
@@ -69,11 +70,11 @@ func load(ctx context.Context, db querier) (*Log, error) {
 	if err != nil {
 		return nil, err
 	}
-	apps, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Application])
-	return &Log{Applications: apps}, err
+	apps, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[application.Application])
+	return &application.Log{Applications: apps}, err
 }
 
-func save(ctx context.Context, tx pgx.Tx, app *Application) (err error) {
+func save(ctx context.Context, tx pgx.Tx, app *application.Application) (err error) {
 	if app.CompanyID == "" {
 		if app.CompanyID, err = companyNamed(ctx, tx, app.Company); err != nil {
 			return err
@@ -96,15 +97,4 @@ func save(ctx context.Context, tx pgx.Tx, app *Application) (err error) {
 			date_applied = nullif(@date_applied, '')::date, note = @note
 		WHERE id = @id`, args)
 	return err
-}
-
-var ErrNotFound = errors.New("this application does not exist")
-
-func (log *Log) Find(id string) (*Application, error) {
-	for _, app := range log.Applications {
-		if app.ID == id {
-			return app, nil
-		}
-	}
-	return nil, ErrNotFound
 }

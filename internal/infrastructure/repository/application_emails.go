@@ -1,19 +1,19 @@
-package applog
+package repository
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/agn1kobi/job-finder/internal/database"
-	"github.com/agn1kobi/job-finder/internal/mail"
+	"github.com/agn1kobi/job-finder/internal/domain/application"
+	"github.com/agn1kobi/job-finder/internal/domain/mail"
 )
 
 // This replaces all older links, so updates must come from all stored emails.
-func (s *Store) LinkEmails(ctx context.Context, updates []mail.Update) error {
+func (s *Applications) LinkEmails(ctx context.Context, updates []mail.Update) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, "LOCK TABLE email_links IN SHARE ROW EXCLUSIVE MODE"); err != nil {
 			return err
@@ -26,7 +26,7 @@ func (s *Store) LinkEmails(ctx context.Context, updates []mail.Update) error {
 		batch.Queue("DELETE FROM email_links")
 		for _, update := range updates {
 			var id *string
-			if app, _ := log.find(update); app != nil {
+			if app, _ := log.ApplicationOf(update); app != nil {
 				id = &app.ID
 			}
 			batch.Queue("INSERT INTO email_links (email_id, application_id, company, role, result) VALUES ($1, $2, $3, $4, $5)",
@@ -50,7 +50,7 @@ const linkConversations = `
 	ON CONFLICT (email_id) DO UPDATE SET application_id = excluded.application_id
 	WHERE email_links.application_id IS NULL`
 
-func (s *Store) Updates(ctx context.Context) ([]mail.Update, error) {
+func (s *Applications) Updates(ctx context.Context) ([]mail.Update, error) {
 	return readUpdates(ctx, s.pool)
 }
 
@@ -69,7 +69,7 @@ func readUpdates(ctx context.Context, db querier) ([]mail.Update, error) {
 	})
 }
 
-func (s *Store) Texts(ctx context.Context, ids []string) (map[string]string, error) {
+func (s *Applications) Texts(ctx context.Context, ids []string) (map[string]string, error) {
 	rows, err := s.pool.Query(ctx, "SELECT id, body FROM emails WHERE id = ANY($1)", ids)
 	if err != nil {
 		return nil, err
@@ -83,22 +83,16 @@ func (s *Store) Texts(ctx context.Context, ids []string) (map[string]string, err
 	return texts, err
 }
 
-var ErrNothingToChange = errors.New("these emails change nothing anymore")
-
-func (s *Store) Accept(ctx context.Context, ids []string) (changed *Application, err error) {
+func (s *Applications) Accept(ctx context.Context, ids []string) (changed *application.Application, err error) {
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		updates, err := readUpdates(ctx, tx)
 		if err != nil {
 			return err
 		}
 		updates = slices.DeleteFunc(updates, func(u mail.Update) bool { return !slices.Contains(ids, u.Email.ID) })
-		err = update(ctx, tx, func(log *Log) error {
-			changes, _ := log.Apply(updates)
-			if len(changes) != 1 {
-				return ErrNothingToChange
-			}
-			changed = changes[0].After
-			return nil
+		err = update(ctx, tx, func(log *application.Log) (err error) {
+			changed, err = log.Accept(updates)
+			return err
 		})
 		if err != nil {
 			return err
@@ -109,7 +103,7 @@ func (s *Store) Accept(ctx context.Context, ids []string) (changed *Application,
 	return changed, err
 }
 
-func (s *Store) Reject(ctx context.Context, ids []string) error {
+func (s *Applications) Reject(ctx context.Context, ids []string) error {
 	_, err := s.pool.Exec(ctx, `
 		INSERT INTO rejected_emails (email_id) SELECT id FROM emails WHERE id = ANY($1)
 		ON CONFLICT DO NOTHING`, ids)
@@ -124,7 +118,7 @@ type LinkedEmail struct {
 	Result   string
 }
 
-func (s *Store) Emails(ctx context.Context, id string) ([]LinkedEmail, error) {
+func (s *Applications) Emails(ctx context.Context, id string) ([]LinkedEmail, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT emails.id, sent_at, coalesce(nullif(from_name, ''), from_address) AS from_name, subject, result
 		FROM email_links JOIN emails ON emails.id = email_id
@@ -135,7 +129,7 @@ func (s *Store) Emails(ctx context.Context, id string) ([]LinkedEmail, error) {
 	return pgx.CollectRows(rows, pgx.RowToStructByName[LinkedEmail])
 }
 
-func (s *Store) CountEmails(ctx context.Context) (map[string]int, error) {
+func (s *Applications) CountEmails(ctx context.Context) (map[string]int, error) {
 	rows, err := s.pool.Query(ctx, "SELECT application_id, count(*) FROM email_links WHERE application_id IS NOT NULL GROUP BY 1")
 	if err != nil {
 		return nil, err

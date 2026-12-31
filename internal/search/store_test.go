@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	"github.com/agn1kobi/job-finder/internal/board"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 	"github.com/agn1kobi/job-finder/internal/fakeweb"
 	"github.com/agn1kobi/job-finder/internal/testdb"
-	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
 var (

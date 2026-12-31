@@ -1,4 +1,4 @@
-package applog
+package repository
 
 import (
 	"context"
@@ -6,10 +6,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/agn1kobi/job-finder/internal/domain/application"
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
 
-func storeWithRejection(t *testing.T) (*Store, *pgxpool.Pool) {
+func storeWithRejection(t *testing.T) (*Applications, *pgxpool.Pool) {
 	t.Helper()
 	pool := testdb.New(t)
 	_, err := pool.Exec(context.Background(), `
@@ -20,7 +21,7 @@ func storeWithRejection(t *testing.T) (*Store, *pgxpool.Pool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return NewStore(pool), pool
+	return NewApplications(pool), pool
 }
 
 func TestAcceptSavesNothingWhenTheLinkFails(t *testing.T) {
@@ -35,7 +36,7 @@ func TestAcceptSavesNothingWhenTheLinkFails(t *testing.T) {
 		t.Fatal("the link could not be saved, so it must say so")
 	}
 	log, err := store.Load(context.Background())
-	if err != nil || log.Applications[0].Stage != Applied {
+	if err != nil || log.Applications[0].Stage != application.Applied {
 		t.Errorf("got %+v and %v, want no change", log.Applications[0], err)
 	}
 }

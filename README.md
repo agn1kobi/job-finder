@@ -53,9 +53,11 @@ from there to the rules and the database.
 | `api` | Answers the pages in JSON. It asks `app`, and never the database |
 | `app` | Everything you can do and see, as commands and queries |
 | `company` | One company: its website, and what is up with its jobs page |
-| `applog` | Your applications: the stages, which email belongs to which one, and which jobs to pick |
-| `vacancy` | What a job is, and which roles, companies and places fit |
-| `mail`, `inbox` | Downloads from Gmail, works out what each email means, and keeps a copy |
+| `domain/application` | Your applications: the stages, which email belongs to which one, and which jobs to pick |
+| `domain/vacancy` | What a job is, and which roles, companies and places fit |
+| `domain/mail` | What an email means |
+| `infrastructure/repository` | Saves and reads your applications |
+| `infrastructure/gmail`, `inbox` | Downloads from Gmail, and keeps a copy |
 | `search` | Downloads the register and finds the jobs pages of sponsors |
 | `board`, `joblist` | Reads the jobs on job sites and careers pages, and keeps them |
 | `collect`, `health` | The work behind the buttons, and how each download went |
@@ -68,10 +70,10 @@ When something surprises you:
 
 | You see | Look in |
 | --- | --- |
-| A job that should not be there, or is missing | `vacancy/roles.go`, `vacancy/place.go`, `applog/pick.go` |
-| Two companies taken for one | `vacancy/names.go` |
-| An email at the wrong application | `applog/match.go`, `applog/emails.go` |
-| A strange proposal | `mail/mail.go`, `applog/track.go` |
+| A job that should not be there, or is missing | `roles.go` and `place.go` in `domain/vacancy`, `domain/application/pick.go` |
+| Two companies taken for one | `domain/vacancy/names.go` |
+| An email at the wrong application | `domain/application/match.go`, `infrastructure/repository/application_emails.go` |
+| A strange proposal | `domain/mail/mail.go`, `domain/application/track.go` |
 | A company without jobs | `search/search.go`, `board/page.go` |
 
 ## How it runs online

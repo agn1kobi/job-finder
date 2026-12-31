@@ -1,12 +1,13 @@
-package applog
+package application
 
 import (
 	"cmp"
+	"errors"
 	"regexp"
 	"slices"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/vacancy"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 )
 
 // Dates are text like 2026-12-30, so < compares them. Empty means unknown.
@@ -67,4 +68,15 @@ func IsSeen(job vacancy.Job, log []Entry) bool {
 		return vacancy.SameRole(job.Role, entry.Role) &&
 			(job.URL != "" && job.URL == entry.Link || vacancy.SameCompany(job.Company, entry.Company))
 	})
+}
+
+var ErrNotFound = errors.New("this application does not exist")
+
+func (log *Log) Find(id string) (*Application, error) {
+	for _, app := range log.Applications {
+		if app.ID == id {
+			return app, nil
+		}
+	}
+	return nil, ErrNotFound
 }

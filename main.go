@@ -20,8 +20,8 @@ import (
 	"github.com/agn1kobi/job-finder/internal/database"
 	"github.com/agn1kobi/job-finder/internal/gmailkey"
 	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/gmail"
 	"github.com/agn1kobi/job-finder/internal/login"
-	"github.com/agn1kobi/job-finder/internal/mail"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/web"
 )
@@ -89,9 +89,9 @@ func runSimple(ctx context.Context, client *http.Client, command, argument strin
 	return fmt.Errorf("unknown command %q\n\n%s", command, usage)
 }
 
-func newCollector(pool *pgxpool.Pool, client *http.Client, gmail func(context.Context) (*http.Client, error)) *collect.Collector {
+func newCollector(pool *pgxpool.Pool, client *http.Client, connect func(context.Context) (*http.Client, error)) *collect.Collector {
 	return &collect.Collector{
-		Pool: pool, Internet: client, Gmail: gmail, GmailURL: mail.GmailURL, Since: firstEmail,
+		Pool: pool, Internet: client, Gmail: connect, GmailURL: gmail.URL, Since: firstEmail,
 	}
 }
 
@@ -125,15 +125,15 @@ func serveOnline(ctx context.Context, client *http.Client) error {
 	if err != nil {
 		return err
 	}
-	gmail := func(ctx context.Context) (*http.Client, error) {
+	connect := func(ctx context.Context) (*http.Client, error) {
 		token, err := keys.Load(ctx)
 		if err != nil {
 			return nil, err
 		}
-		return mail.NewClient(ctx, config.OAuth(), token)
+		return gmail.NewClient(ctx, config.OAuth(), token)
 	}
 	guard := login.New(config, client, keys)
-	return web.New(app.New(pool, newCollector(pool, client, gmail))).ServeOnline(ctx, cmp.Or(os.Getenv("PORT"), "8080"), guard, keys)
+	return web.New(app.New(pool, newCollector(pool, client, connect))).ServeOnline(ctx, cmp.Or(os.Getenv("PORT"), "8080"), guard, keys)
 }
 
 func searchSponsors(ctx context.Context, client *http.Client, pool *pgxpool.Pool, limit int) error {

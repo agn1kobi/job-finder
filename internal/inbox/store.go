@@ -7,7 +7,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/agn1kobi/job-finder/internal/database"
-	"github.com/agn1kobi/job-finder/internal/mail"
+	"github.com/agn1kobi/job-finder/internal/domain/mail"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/gmail"
 )
 
 type Store struct {
@@ -29,7 +30,7 @@ func (s *Store) missing(ctx context.Context, ids []string) ([]string, error) {
 	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
-func (s *Store) save(ctx context.Context, messages []mail.Message) error {
+func (s *Store) save(ctx context.Context, messages []gmail.Message) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		batch := &pgx.Batch{}
 		for _, m := range messages {

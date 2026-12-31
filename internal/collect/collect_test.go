@@ -12,13 +12,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/board"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 	"github.com/agn1kobi/job-finder/internal/fakeweb"
 	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
 	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/testdb"
-	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
 func gmailWithOneEmail(w http.ResponseWriter, r *http.Request) {
@@ -70,7 +70,7 @@ func TestEmailIsLinkedToItsApplication(t *testing.T) {
 	if _, err := c.Email(context.Background(), ignore); err != nil {
 		t.Fatal(err)
 	}
-	updates, err := applog.NewStore(c.Pool).Updates(context.Background())
+	updates, err := repository.NewApplications(c.Pool).Updates(context.Background())
 	if err != nil || len(updates) != 1 || updates[0].Role != "Data Engineer" {
 		t.Errorf("got %+v and %v", updates, err)
 	}

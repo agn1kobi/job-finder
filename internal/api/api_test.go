@@ -13,28 +13,29 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/agn1kobi/job-finder/internal/app"
-	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/domain/application"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
 
 type testAPI struct {
 	http.Handler
 	pool *pgxpool.Pool
-	log  *applog.Store
+	log  *repository.Applications
 
 	collector *fakeCollector
 	app       *app.App
 }
 
-func newAPI(t *testing.T, applications ...*applog.Application) *testAPI {
+func newAPI(t *testing.T, applications ...*application.Application) *testAPI {
 	t.Helper()
 	t.Parallel()
 	pool := testdb.New(t)
 	collector := &fakeCollector{}
 	everything := app.New(pool, collector)
 	everything.Now = func() time.Time { return time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC) }
-	api := &testAPI{New(everything, nil).Routes(), pool, applog.NewStore(pool), collector, everything}
-	err := api.log.Update(context.Background(), func(log *applog.Log) error {
+	api := &testAPI{New(everything, nil).Routes(), pool, repository.NewApplications(pool), collector, everything}
+	err := api.log.Update(context.Background(), func(log *application.Log) error {
 		log.Applications = applications
 		return nil
 	})
@@ -61,7 +62,7 @@ func (api *testAPI) exec(t *testing.T, sql string, values ...any) {
 	}
 }
 
-func (api *testAPI) stored(t *testing.T) []*applog.Application {
+func (api *testAPI) stored(t *testing.T) []*application.Application {
 	t.Helper()
 	log, err := api.log.Load(context.Background())
 	if err != nil {

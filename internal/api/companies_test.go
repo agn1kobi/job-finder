@@ -5,13 +5,13 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/domain/application"
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
 
 func apiWithCompany(t *testing.T) *testAPI {
 	t.Helper()
-	api := newAPI(t, &applog.Application{Company: "Other", Role: "Tester", Stage: applog.Applied})
+	api := newAPI(t, &application.Application{Company: "Other", Role: "Tester", Stage: application.Applied})
 	api.exec(t, "INSERT INTO companies (id, name, kvk, board, slug) VALUES ($1, 'Example', '1', 'page', 'https://example.com/jobs')", testdb.ID(1))
 	api.exec(t, `INSERT INTO jobs (company_id, role, url, location, open) VALUES
 		($1, 'Developer', 'https://example.com/1', 'Utrecht', true), ($1, 'Closed Job', 'https://example.com/2', '', false)`, testdb.ID(1))
@@ -67,7 +67,7 @@ func TestJoinWithAnUnknownCompanyIsRefused(t *testing.T) {
 }
 
 func TestACompanyOutsideTheRegisterHasSimilarOnes(t *testing.T) {
-	api := newAPI(t, &applog.Application{Company: "Example", Stage: applog.Applied})
+	api := newAPI(t, &application.Application{Company: "Example", Stage: application.Applied})
 	api.exec(t, "INSERT INTO companies (name, kvk) VALUES ('Example Nederland B.V.', '1')")
 	got := decode[companyPage](t, api.ask(http.MethodGet, "/api/companies/"+api.stored(t)[0].CompanyID, ""))
 	if len(got.Similar) != 1 || got.Similar[0].Name != "Example Nederland B.V." {

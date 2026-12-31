@@ -11,8 +11,8 @@ import (
 	"strings"
 
 	"github.com/agn1kobi/job-finder/internal/app"
-	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/company"
+	"github.com/agn1kobi/job-finder/internal/domain/application"
 )
 
 type API struct {
@@ -67,13 +67,13 @@ func sendProblem(w http.ResponseWriter, r *http.Request, err error) {
 var errUnreadable = errors.New("the request is not in the right form")
 
 func explain(err error) (status int, message string) {
-	var refused *applog.StageError
+	var refused *application.StageError
 	switch {
 	case errors.Is(err, errUnreadable):
 		return http.StatusBadRequest, err.Error()
-	case errors.Is(err, applog.ErrNotFound), errors.Is(err, company.ErrNotFound):
+	case errors.Is(err, application.ErrNotFound), errors.Is(err, company.ErrNotFound):
 		return http.StatusNotFound, err.Error()
-	case errors.As(err, &refused), errors.Is(err, applog.ErrNothingToChange), errors.Is(err, company.ErrCannotJoin), errors.Is(err, app.ErrBusy):
+	case errors.As(err, &refused), errors.Is(err, application.ErrNothingToChange), errors.Is(err, company.ErrCannotJoin), errors.Is(err, app.ErrBusy):
 		return http.StatusConflict, err.Error()
 	}
 	return http.StatusInternalServerError, "Something went wrong. The log of the server says what."

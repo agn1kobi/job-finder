@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/vacancy"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 	"github.com/agn1kobi/job-finder/internal/webpage"
 )
 

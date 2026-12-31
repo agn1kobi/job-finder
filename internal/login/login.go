@@ -16,7 +16,7 @@ import (
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/endpoints"
 
-	"github.com/agn1kobi/job-finder/internal/mail"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/gmail"
 )
 
 //go:embed privacy.html
@@ -102,7 +102,7 @@ func (g *Guard) start(w http.ResponseWriter, r *http.Request) {
 func (g *Guard) connectGmail(w http.ResponseWriter, r *http.Request) {
 	g.askGoogle(w, r, forGmail, oauth2.AccessTypeOffline, oauth2.ApprovalForce,
 		oauth2.SetAuthURLParam("login_hint", g.config.Email),
-		oauth2.SetAuthURLParam("scope", strings.Join(append(g.oauth.Scopes, mail.ReadOnly), " ")))
+		oauth2.SetAuthURLParam("scope", strings.Join(append(g.oauth.Scopes, gmail.ReadOnly), " ")))
 }
 
 func (g *Guard) askGoogle(w http.ResponseWriter, r *http.Request, purpose string, options ...oauth2.AuthCodeOption) {
@@ -147,7 +147,7 @@ func (g *Guard) finish(w http.ResponseWriter, r *http.Request) {
 
 func (g *Guard) keepGmailKey(ctx context.Context, token *oauth2.Token) error {
 	granted, _ := token.Extra("scope").(string)
-	if !slices.Contains(strings.Fields(granted), mail.ReadOnly) || token.RefreshToken == "" {
+	if !slices.Contains(strings.Fields(granted), gmail.ReadOnly) || token.RefreshToken == "" {
 		return errors.New("you did not allow this app to read your Gmail")
 	}
 	return g.keys.Save(ctx, token)
