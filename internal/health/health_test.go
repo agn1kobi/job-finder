@@ -22,7 +22,7 @@ func TestReport(t *testing.T) {
 		want string
 		bad  bool
 	}{
-		{"never", nil, "Jobs: never downloaded. Run the fetch command", true},
+		{"never", nil, "Jobs: never. Run the fetch command", true},
 		{"fresh", []run{before(time.Minute, 100, "")}, "Jobs: just updated", false},
 		{"exactly at the limit", []run{before(48*time.Hour, 100, "")}, "Jobs: updated 2 days ago", false},
 		{"too old", []run{before(73*time.Hour, 100, "")}, "Jobs: updated 3 days ago. This is too old. Run the fetch command", true},

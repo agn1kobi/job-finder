@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/backup"
 	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/database"
 	"github.com/agn1kobi/job-finder/internal/health"
@@ -31,6 +32,8 @@ const usage = `Usage: job-finder <command>
                          read results from your email; -save writes them to the log
   web [-port 8080]       open your applications as a page in the browser
   register               download the sponsor register
+  backup                 copy the database to a file, and test that it restores
+  restore <file>         put a backup into an empty database
   search [-n 500]        look for the jobs pages of the next companies on the register
 `
 
@@ -92,8 +95,19 @@ func run(args []string) error {
 		limit := flags.Int("n", 500, "how many companies to check")
 		flags.Parse(rest)
 		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return searchSponsors(ctx, client, pool, *limit) })
+	}
+	flags.Parse(rest)
+	return runSimple(ctx, client, command, flags.Arg(0))
+}
+
+// runSimple runs the commands without options.
+func runSimple(ctx context.Context, client *http.Client, command, argument string) error {
+	switch command {
+	case "backup":
+		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return makeBackup(ctx, pool) })
+	case "restore":
+		return backup.Restore(ctx, database.URL(), argument)
 	case "register":
-		flags.Parse(rest)
 		return withDatabase(ctx, func(pool *pgxpool.Pool) error {
 			return health.NewStore(pool).Record(ctx, health.Register, func() (health.Result, error) {
 				count, err := search.DownloadRegister(ctx, client, search.NewStore(pool))
