@@ -48,14 +48,13 @@ Start at `cmd/job-finder/main.go`: it reads the command and calls one of these p
 | `collect` | The work behind the buttons: check email, find jobs, make a backup | `inbox`, `applog`, `search`, `joblist`, `backup`, `health` |
 | `database` | Connects to Postgres and makes the tables | |
 | `health` | Remembers how each download went, and says when data is old | |
-| `codehealth` | Measures the code and its tests | |
 | `backup` | Copies the database to a file, and puts it back | |
 | `inbox` | Keeps a copy of your email in the database | `mail` |
 | `applog` | Your applications: what you saw, applied to, and the result | `vacancy`, `mail` |
 | `login` | Lets only the owner in, with a Google sign-in, and connects Gmail | `mail` |
 | `gmailkey` | Keeps the key to Gmail in the database, encrypted | |
 | `app` | Everything you can do and see: commands change something and return it or its id, queries only read | `applog`, `search`, `joblist`, `health` |
-| `web` | The pages in the browser. It asks `app`, and never the database | `app`, `codehealth` |
+| `web` | The pages in the browser. It asks `app`, and never the database | `app` |
 | `fakeweb`, `testdb` | A small web and an empty database for tests | |
 
 Run every command from the top folder of the project, because the path to `boards.csv`
@@ -66,9 +65,6 @@ known security bugs with govulncheck, and passwords or keys with gitleaks. The r
 which package may use which, and how long a function or file may get.
 
 `check.sh` measures how much of the code the tests run, and fails when it is too little.
-http://localhost:8080/health measures your code each time you open it: the tests, how much they run,
-the most complex functions, the longest files, known security holes and packages with an update.
-It also has a button for each package to see whether its tests notice mistakes. Nothing is stored.
 
 ## The page
 
