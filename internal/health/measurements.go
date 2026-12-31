@@ -19,7 +19,7 @@ type Measurement struct {
 // Measurements returns the newest of each kind. automatic/measure.sh adds them.
 func (s *Store) Measurements(ctx context.Context, now time.Time) ([]Measurement, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT DISTINCT ON (name) name, percent, 
+		SELECT DISTINCT ON (name) name, percent,
 			lag(percent, 1, 0) OVER (PARTITION BY name ORDER BY id),  commit, measured_at
 		FROM measurements ORDER BY name, id DESC`)
 	if err != nil {

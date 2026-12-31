@@ -10,6 +10,9 @@ if [ -n "$unformatted" ]; then
 	exit 1
 fi
 
+echo "spaces at the end of a line"
+git diff --check "$(git hash-object -t tree /dev/null)" # compared with nothing, so it looks at every line
+
 echo "dependencies"
 go mod tidy -diff
 
