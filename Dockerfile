@@ -3,7 +3,7 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -ldflags=-s -o /job-finder ./cmd/job-finder
+RUN CGO_ENABLED=0 go build -trimpath -ldflags=-s -o /job-finder .
 
 # This image has the pg_dump that fits the database.
 FROM postgres:19-alpine

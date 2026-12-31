@@ -25,7 +25,7 @@ You need Go and Docker. This uses a database to try things with, not the real on
 
 ```
 docker compose up -d --wait
-go run ./cmd/job-finder web   # try the app at http://localhost:8080, without a sign-in and without Gmail
+go run . web   # try the app at http://localhost:8080, without a sign-in and without Gmail
 go test ./...                 # run all tests
 ./scripts/check.sh            # what GitHub checks: format, vet, tests, coverage and dead code
 ```
@@ -34,7 +34,7 @@ go test ./...                 # run all tests
 
 ## Where the code is
 
-Start at `cmd/job-finder/main.go`. A click goes from `web` to `app`, and from there to the rules and the database.
+Start at `main.go`. A click goes from `web` to `app`, and from there to the rules and the database.
 
 | Package in `internal/` | What it does |
 | --- | --- |
@@ -86,9 +86,9 @@ make an OAuth client of type "Web application" with `<PUBLIC_URL>/login/callback
 
 ```
 export DATABASE_URL="$(gcloud secrets versions access latest --secret database-owner-url)"
-go run ./cmd/job-finder register         # download the list of sponsors
-go run ./cmd/job-finder search -n 500    # look for jobs pages, and go on where the last search stopped
-go run ./cmd/job-finder restore <file>   # put a backup back, only into a database without applications
+go run . register         # download the list of sponsors
+go run . search -n 500    # look for jobs pages, and go on where the last search stopped
+go run . restore <file>   # put a backup back, only into a database without applications
 unset DATABASE_URL
 ```
 

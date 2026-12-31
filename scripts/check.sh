@@ -3,7 +3,7 @@
 set -eu
 
 echo "format"
-unformatted=$(gofmt -l cmd internal)
+unformatted=$(gofmt -l main.go internal)
 if [ -n "$unformatted" ]; then
 	echo "Run gofmt -w on these files:"
 	echo "$unformatted"
