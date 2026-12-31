@@ -8,6 +8,7 @@ defineProps<{ proposals: number }>()
     <RouterLink to="/proposals"
       >Proposed changes <strong v-if="proposals">{{ proposals }}</strong></RouterLink
     >
+    <RouterLink to="/data">Data</RouterLink>
   </nav>
 </template>
 
