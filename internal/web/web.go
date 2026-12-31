@@ -65,6 +65,12 @@ func (web *Server) Serve(port int) error {
 }
 
 func (web *Server) Handler() http.Handler {
+	// Other websites in your browser can send requests to this computer too. These two
+	// checks stop them from changing or reading your log.
+	return onlyLocal(http.NewCrossOriginProtection().Handler(web.routes()))
+}
+
+func (web *Server) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", web.show)
 	mux.HandleFunc("GET /health", web.showHealth)
@@ -76,9 +82,7 @@ func (web *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /mark", web.mark)
 	mux.HandleFunc("POST /flag", web.flag)
 	mux.HandleFunc("POST /find", web.find)
-	// Other websites in your browser can send requests to this computer too. These two
-	// checks stop them from changing or reading your log.
-	return onlyLocal(http.NewCrossOriginProtection().Handler(mux))
+	return mux
 }
 
 func onlyLocal(next http.Handler) http.Handler {

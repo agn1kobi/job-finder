@@ -78,6 +78,7 @@ Start at `cmd/job-finder/main.go`: it reads the command and calls one of these p
 | `backup` | Copies the database to a file, and tests that it restores | |
 | `inbox` | Keeps a copy of your email in the database | `mail` |
 | `applog` | Your applications: what you saw, applied to, and the result | `vacancy`, `mail` |
+| `login` | Lets only the owner in, with a Google sign-in | |
 | `web` | The page in the browser | `applog`, `search`, `joblist`, `health`, `codehealth` |
 | `fakeweb`, `testdb` | A small web and an empty database for tests | |
 
@@ -112,6 +113,13 @@ every `sync`, by company and role, or by the conversation it is in.
 In `internal/`, `applog/status.go` holds the rules (which group a row is in, what each button changes), `web/web.go`
 answers the browser, and `web/web.html` is the page. You can click while another command runs:
 `Update` in `applog/store.go` makes them wait for each other, so no change gets lost.
+
+## The page on a server
+
+`serve` is the page for a server. It asks for a Google sign-in and only lets one address in. It refuses to
+start when one of these settings is missing: `PUBLIC_URL`, `ALLOWED_EMAIL`, `GOOGLE_CLIENT_ID`,
+`GOOGLE_CLIENT_SECRET` and `SESSION_KEY`, a random text of 32 characters or more. A new `SESSION_KEY` signs
+every browser out. `internal/login` has the rules.
 
 ## Search the whole register
 
