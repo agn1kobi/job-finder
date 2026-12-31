@@ -1,10 +1,10 @@
 # The database on your own computer. Start it with: docker compose up -d --wait
 services:
   database:
-    # A new major version cannot read the data of the old one, and then the
-    # database does not start. To upgrade: make a backup, see the README, and
-    # restore it into the new version.
-    image: postgres:18-alpine
+    # A new major version cannot read the data of the old one. To upgrade: make
+    # a backup, change the version here and in the name of the volume, start the
+    # new database, and restore the backup into it. The old volume stays.
+    image: postgres:19-alpine
     restart: unless-stopped # start again after a crash, or a restart of the computer
     environment:
       POSTGRES_USER: job-finder
@@ -13,11 +13,11 @@ services:
     ports:
       - 127.0.0.1:5432:5432
     volumes:
-      - database:/var/lib/postgresql
+      - database-19:/var/lib/postgresql
     healthcheck:
       test: pg_isready --username job-finder --host 127.0.0.1
       interval: 1s
       retries: 60
 
 volumes:
-  database:
+  database-19:
