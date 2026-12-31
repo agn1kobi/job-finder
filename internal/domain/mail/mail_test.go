@@ -1,13 +1,6 @@
 package mail
 
-import (
-	"encoding/base64"
-	"fmt"
-	"net/http"
-	"net/http/httptest"
-	"testing"
-	"time"
-)
+import "testing"
 
 func TestReadUpdates(t *testing.T) {
 	tests := []struct {
@@ -107,34 +100,5 @@ func TestFindCompany(t *testing.T) {
 				t.Errorf("got %q, want %q", got, tt.want)
 			}
 		})
-	}
-}
-
-func TestFetchReadsEveryPage(t *testing.T) {
-	html := base64.URLEncoding.EncodeToString([]byte("<style>p {}</style><p>Hello</p><p>Thanks</p>"))
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.URL.Path != "/messages":
-			fmt.Fprintf(w, `{"internalDate": "1796725434000", "payload": {"mimeType": "multipart/alternative",
-				"headers": [{"name": "From", "value": "\"Example Jobs\" <jobs@example.com>"}, {"name": "Subject", "value": %q}],
-				"parts": [{"mimeType": "text/plain", "body": {"data": "SGk"}}, {"mimeType": "text/html", "body": {"data": %q}}]}}`, r.URL.Path, html)
-		case r.URL.Query().Get("pageToken") == "":
-			fmt.Fprint(w, `{"messages": [{"id": "a"}, {"id": "b"}], "nextPageToken": "2"}`)
-		default:
-			fmt.Fprint(w, `{"messages": [{"id": "c"}]}`)
-		}
-	}))
-	defer server.Close()
-
-	emails, err := fetchAll(server.Client(), server.URL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(emails) != 3 {
-		t.Fatalf("got %d emails, want 3", len(emails))
-	}
-	want := Email{ID: "c", FromName: "Example Jobs", FromAddress: "jobs@example.com", Subject: "/messages/c", Body: "Hello Thanks", Date: time.UnixMilli(1796725434000)}
-	if emails[2] != want {
-		t.Errorf("\n got %+v\nwant %+v", emails[2], want)
 	}
 }

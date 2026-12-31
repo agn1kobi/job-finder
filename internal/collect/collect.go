@@ -13,13 +13,13 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/backup"
 	"github.com/agn1kobi/job-finder/internal/board"
+	"github.com/agn1kobi/job-finder/internal/domain/mail"
 	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/inbox"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
 	"github.com/agn1kobi/job-finder/internal/joblist"
-	"github.com/agn1kobi/job-finder/internal/mail"
 	"github.com/agn1kobi/job-finder/internal/search"
 )
 
@@ -54,7 +54,7 @@ func (c *Collector) linkEmails(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	return applog.NewStore(c.Pool).LinkEmails(ctx, mail.ReadUpdates(emails))
+	return repository.NewApplications(c.Pool).LinkEmails(ctx, mail.ReadUpdates(emails))
 }
 
 func (c *Collector) Jobs(ctx context.Context) (counts health.Result, err error) {

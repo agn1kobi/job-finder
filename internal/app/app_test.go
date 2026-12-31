@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/board"
+	"github.com/agn1kobi/job-finder/internal/domain/application"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/inbox"
 	"github.com/agn1kobi/job-finder/internal/testdb"
-	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
 var ctx = context.Background()
@@ -113,15 +113,15 @@ func TestOnlyOneLongJobAtATime(t *testing.T) {
 
 func TestMoveToReturnsTheChangedApplication(t *testing.T) {
 	a := appWithJob(t)
-	changed, err := a.MoveTo(ctx, findJobs(t, a)[0], applog.Applied)
-	if err != nil || changed.Stage != applog.Applied {
+	changed, err := a.MoveTo(ctx, findJobs(t, a)[0], application.Applied)
+	if err != nil || changed.Stage != application.Applied {
 		t.Errorf("got %+v and %v", changed, err)
 	}
 }
 
 func TestMoveToAnUnknownApplication(t *testing.T) {
 	a, _ := newApp(t)
-	if _, err := a.MoveTo(ctx, "no id", applog.Applied); !errors.Is(err, applog.ErrNotFound) {
+	if _, err := a.MoveTo(ctx, "no id", application.Applied); !errors.Is(err, application.ErrNotFound) {
 		t.Errorf("got %v", err)
 	}
 }
@@ -131,15 +131,15 @@ func TestApplicationsSayWhatYouCanDo(t *testing.T) {
 	findJobs(t, a)
 	items, err := a.Applications(ctx)
 	must(t, err)
-	if got := items[0].Next; !slices.Equal(got, []applog.Stage{applog.Applied, applog.Skipped}) {
+	if got := items[0].Next; !slices.Equal(got, []application.Stage{application.Applied, application.Skipped}) {
 		t.Errorf("got %v", got)
 	}
 }
 
 func TestFindJobsSuggestsAnotherRoleWhereYouApplied(t *testing.T) {
 	a := appWithJob(t)
-	err := a.log.Update(ctx, func(log *applog.Log) error {
-		log.Applications = append(log.Applications, &applog.Application{Company: "Example", Role: "Another Role", Stage: applog.Applied})
+	err := a.log.Update(ctx, func(log *application.Log) error {
+		log.Applications = append(log.Applications, &application.Application{Company: "Example", Role: "Another Role", Stage: application.Applied})
 		return nil
 	})
 	must(t, err)

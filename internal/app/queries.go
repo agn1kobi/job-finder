@@ -4,24 +4,25 @@ import (
 	"context"
 	"slices"
 
-	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/company"
+	"github.com/agn1kobi/job-finder/internal/domain/application"
+	"github.com/agn1kobi/job-finder/internal/domain/mail"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
 	"github.com/agn1kobi/job-finder/internal/joblist"
-	"github.com/agn1kobi/job-finder/internal/mail"
 	"github.com/agn1kobi/job-finder/internal/search"
-	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
 const longWait = 30
 
 type Item struct {
-	Row     *applog.Application
+	Row     *application.Application
 	Days    int
 	Long    bool
 	Link    string
 	Guessed string
-	Next    []applog.Stage
+	Next    []application.Stage
 	Emails  int
 }
 
@@ -68,7 +69,7 @@ func (a *App) Application(ctx context.Context, id string) (Item, error) {
 	}
 	i := slices.IndexFunc(items, func(item Item) bool { return item.Row.ID == id })
 	if i < 0 {
-		return Item{}, applog.ErrNotFound
+		return Item{}, application.ErrNotFound
 	}
 	return items[i], nil
 }
@@ -97,15 +98,15 @@ func (a *App) Company(ctx context.Context, id string) (found Company, err error)
 	return found, err
 }
 
-func (a *App) itemOf(row *applog.Application) Item {
-	days := applog.DaysWaiting(row, a.Now())
+func (a *App) itemOf(row *application.Application) Item {
+	days := application.DaysWaiting(row, a.Now())
 	return Item{
 		Row: row, Next: row.NextStages(),
-		Days: days, Long: row.Stage == applog.Applied && days >= longWait, Link: row.Address(),
+		Days: days, Long: row.Stage == application.Applied && days >= longWait, Link: row.Address(),
 	}
 }
 
-func (a *App) readEmails(ctx context.Context) (changes []*applog.Change, unmatched []mail.Update, err error) {
+func (a *App) readEmails(ctx context.Context) (changes []*application.Change, unmatched []mail.Update, err error) {
 	updates, err := a.log.Updates(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -119,7 +120,7 @@ func (a *App) readEmails(ctx context.Context) (changes []*applog.Change, unmatch
 }
 
 type Proposals struct {
-	Changes []*applog.Change
+	Changes []*application.Change
 	Texts   map[string]string
 }
 
@@ -138,8 +139,8 @@ func (a *App) Proposals(ctx context.Context) (proposals Proposals, err error) {
 }
 
 type History struct {
-	App    *applog.Application
-	Emails []applog.LinkedEmail
+	App    *application.Application
+	Emails []repository.LinkedEmail
 }
 
 func (a *App) History(ctx context.Context, id string) (history History, err error) {

@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/mail"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/gmail"
 )
 
 // Answers to applications come in Primary and Updates, but some land in
@@ -17,7 +17,7 @@ const search = `-in:sent -in:drafts {category:primary category:updates subject:a
 type Progress func(done, total int)
 
 func Sync(ctx context.Context, client *http.Client, address string, store *Store, since time.Time, progress Progress) (int, error) {
-	ids, err := mail.ListIDs(ctx, client, address, fmt.Sprintf("after:%d %s", since.Unix(), search))
+	ids, err := gmail.ListIDs(ctx, client, address, fmt.Sprintf("after:%d %s", since.Unix(), search))
 	if err != nil {
 		return 0, err
 	}
@@ -26,7 +26,7 @@ func Sync(ctx context.Context, client *http.Client, address string, store *Store
 		return 0, err
 	}
 	added := 0
-	err = mail.FetchMessages(ctx, client, address, ids, func(messages []mail.Message) error {
+	err = gmail.FetchMessages(ctx, client, address, ids, func(messages []gmail.Message) error {
 		if err := store.save(ctx, messages); err != nil {
 			return err
 		}

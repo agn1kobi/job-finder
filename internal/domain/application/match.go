@@ -1,15 +1,15 @@
-package applog
+package application
 
 import (
 	"regexp"
 	"slices"
 	"strings"
 
-	"github.com/agn1kobi/job-finder/internal/mail"
-	"github.com/agn1kobi/job-finder/internal/vacancy"
+	"github.com/agn1kobi/job-finder/internal/domain/mail"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 )
 
-func (log *Log) find(update mail.Update) (row *Application, unsure bool) {
+func (log *Log) ApplicationOf(update mail.Update) (row *Application, unsure bool) {
 	if update.Company == "" {
 		return nil, true
 	}

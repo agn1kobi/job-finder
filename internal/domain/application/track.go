@@ -1,11 +1,12 @@
-package applog
+package application
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/mail"
+	"github.com/agn1kobi/job-finder/internal/domain/mail"
 )
 
 type Change struct {
@@ -22,7 +23,7 @@ func (log *Log) Apply(updates []mail.Update) (changes []*Change, unclear []mail.
 
 	changeOf := map[*Application]*Change{}
 	for _, update := range updates {
-		row, unsure := log.find(update)
+		row, unsure := log.ApplicationOf(update)
 		if unsure {
 			unclear = append(unclear, update)
 			continue
@@ -46,6 +47,17 @@ func (log *Log) Apply(updates []mail.Update) (changes []*Change, unclear []mail.
 		change.Updates = append(change.Updates, update)
 	}
 	return changes, unclear
+}
+
+var ErrNothingToChange = errors.New("these emails change nothing anymore")
+
+// Accept is for the emails of one proposal, so they must change exactly one application.
+func (log *Log) Accept(updates []mail.Update) (*Application, error) {
+	changes, _ := log.Apply(updates)
+	if len(changes) != 1 {
+		return nil, ErrNothingToChange
+	}
+	return changes[0].After, nil
 }
 
 func (log *Log) add(update mail.Update) *Application {

@@ -6,7 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/agn1kobi/job-finder/internal/vacancy"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 )
 
 var ErrCannotJoin = errors.New("only a company outside the register, without jobs of its own, can join one on the register")

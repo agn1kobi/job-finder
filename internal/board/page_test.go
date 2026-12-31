@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 	"github.com/agn1kobi/job-finder/internal/fakeweb"
-	"github.com/agn1kobi/job-finder/internal/vacancy"
 	"github.com/agn1kobi/job-finder/internal/webpage"
 )
 

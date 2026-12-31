@@ -1,4 +1,4 @@
-package applog
+package repository
 
 import (
 	"context"
@@ -6,10 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/mail"
+	"github.com/agn1kobi/job-finder/internal/domain/application"
+	"github.com/agn1kobi/job-finder/internal/domain/mail"
 )
 
-func storeEmail(t *testing.T, store *Store, id, thread string, day int, read mail.Update) mail.Update {
+func storeEmail(t *testing.T, store *Applications, id, thread string, day int, read mail.Update) mail.Update {
 	t.Helper()
 	sent := time.Date(2026, 12, day, 9, 0, 0, 0, time.UTC)
 	_, err := store.pool.Exec(context.Background(), `
@@ -22,7 +23,7 @@ func storeEmail(t *testing.T, store *Store, id, thread string, day int, read mai
 	return read
 }
 
-func emailIDs(t *testing.T, store *Store, application string) []string {
+func emailIDs(t *testing.T, store *Applications, application string) []string {
 	t.Helper()
 	emails, err := store.Emails(context.Background(), application)
 	if err != nil {
@@ -38,8 +39,8 @@ func emailIDs(t *testing.T, store *Store, application string) []string {
 func TestLinkEmails(t *testing.T) {
 	ctx := context.Background()
 	store := storeWith(t,
-		&Application{Company: "Example", Role: "Backend Developer", Stage: Applied},
-		&Application{Company: "Example", Role: "Data Engineer", Stage: Applied})
+		&application.Application{Company: "Example", Role: "Backend Developer", Stage: application.Applied},
+		&application.Application{Company: "Example", Role: "Data Engineer", Stage: application.Applied})
 	updates := []mail.Update{
 		storeEmail(t, store, "backend", "talk", 1, mail.Update{Role: "Backend Developer", Result: mail.Interview}),
 		storeEmail(t, store, "data", "both", 1, mail.Update{Role: "Data Engineer", Result: mail.Waiting}),

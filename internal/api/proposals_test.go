@@ -6,15 +6,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/domain/application"
+	"github.com/agn1kobi/job-finder/internal/domain/mail"
 	"github.com/agn1kobi/job-finder/internal/inbox"
-	"github.com/agn1kobi/job-finder/internal/mail"
 )
 
 // apiWithProposals has one application with two emails, and an email about a new one.
 func apiWithProposals(t *testing.T) *testAPI {
 	t.Helper()
-	api := newAPI(t, &applog.Application{Company: "Example", Role: "Data Engineer", Stage: applog.Applied, DateApplied: "2026-12-01"})
+	api := newAPI(t, &application.Application{Company: "Example", Role: "Data Engineer", Stage: application.Applied, DateApplied: "2026-12-01"})
 	api.exec(t, `INSERT INTO emails (id, thread_id, sent_at, from_name, from_address, subject, body, raw) VALUES
 		('invite', '', '2026-12-05', '', 'jobs@example.com', 'Your application for Data Engineer', 'We invite you to an interview.', '{}'),
 		('no', '', '2026-12-09', '', 'jobs@example.com', 'Your application for Data Engineer', 'We regret to inform you.', '{}'),
@@ -51,7 +51,7 @@ func TestNoProposals(t *testing.T) {
 
 func TestAProposalShowsWhatChanges(t *testing.T) {
 	got := proposalsOf(t, apiWithProposals(t))[0]
-	if got.Before == nil || got.Before.Stage != applog.Applied || got.After.Stage != applog.Rejected {
+	if got.Before == nil || got.Before.Stage != application.Applied || got.After.Stage != application.Rejected {
 		t.Errorf("got %+v", got)
 	}
 }
@@ -64,7 +64,7 @@ func TestAProposalHasTheTextOfItsEmails(t *testing.T) {
 }
 
 func TestAProposalForANewApplicationHasNoBefore(t *testing.T) {
-	if got := proposalsOf(t, apiWithProposals(t))[1]; got.Before != nil || got.After.Stage != applog.Applied {
+	if got := proposalsOf(t, apiWithProposals(t))[1]; got.Before != nil || got.After.Stage != application.Applied {
 		t.Errorf("got %+v", got)
 	}
 }
@@ -101,8 +101,8 @@ func TestADecisionAboutEmails(t *testing.T) {
 }
 
 func TestAcceptAnswersWithTheChangedApplication(t *testing.T) {
-	got := decode[application](t, apiWithProposals(t).ask(http.MethodPost, "/api/proposals/accept", `{"emails":["new"]}`))
-	if got.Stage != applog.Applied || got.Role != "Software Tester" || got.Emails != 1 {
+	got := decode[applicationJSON](t, apiWithProposals(t).ask(http.MethodPost, "/api/proposals/accept", `{"emails":["new"]}`))
+	if got.Stage != application.Applied || got.Role != "Software Tester" || got.Emails != 1 {
 		t.Errorf("got %+v", got)
 	}
 }

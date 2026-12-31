@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/agn1kobi/job-finder/internal/vacancy"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 )
 
 func TestIsOfSomebodyElse(t *testing.T) {

@@ -1,4 +1,4 @@
-package mail
+package gmail
 
 import (
 	"context"

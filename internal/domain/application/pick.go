@@ -1,10 +1,10 @@
-package applog
+package application
 
 import (
 	"cmp"
 	"slices"
 
-	"github.com/agn1kobi/job-finder/internal/vacancy"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 )
 
 func PickJobs(jobs []vacancy.Job, log []Entry, limit int) []vacancy.Job {

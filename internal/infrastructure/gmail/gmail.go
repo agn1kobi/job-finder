@@ -1,4 +1,4 @@
-package mail
+package gmail
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/mail"
+	netmail "net/mail"
 	"net/url"
 	"slices"
 	"strconv"
@@ -17,18 +17,11 @@ import (
 	"time"
 
 	"github.com/PuerkitoBio/goquery"
+
+	"github.com/agn1kobi/job-finder/internal/domain/mail"
 )
 
-const GmailURL = "https://gmail.googleapis.com/gmail/v1/users/me"
-
-type Email struct {
-	ID          string
-	FromName    string
-	FromAddress string
-	Subject     string
-	Body        string
-	Date        time.Time
-}
+const URL = "https://gmail.googleapis.com/gmail/v1/users/me"
 
 // Google allows 6,000 units a minute for each user, and one full email costs 60.
 // That is 100 emails a minute, so stay a little below it.
@@ -36,7 +29,7 @@ const emailsPerMinute = 90
 
 type Message struct {
 	ThreadID string
-	Email    Email
+	Email    mail.Email
 	Raw      json.RawMessage
 }
 
@@ -231,13 +224,13 @@ func fetchMessage(ctx context.Context, client *http.Client, address, id string) 
 	if err != nil {
 		return Message{}, fmt.Errorf("date of email %s: %w", id, err)
 	}
-	email := Email{
+	email := mail.Email{
 		ID:      id,
 		Subject: content.Payload.header("Subject"),
 		Date:    time.UnixMilli(millis),
 		Body:    readBody(content.Payload),
 	}
-	if from, err := mail.ParseAddress(content.Payload.header("From")); err == nil {
+	if from, err := netmail.ParseAddress(content.Payload.header("From")); err == nil {
 		email.FromName, email.FromAddress = from.Name, from.Address
 	}
 	return Message{ThreadID: content.ThreadID, Email: email, Raw: raw}, nil

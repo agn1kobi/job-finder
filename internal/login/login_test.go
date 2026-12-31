@@ -13,7 +13,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/agn1kobi/job-finder/internal/fakeweb"
-	"github.com/agn1kobi/job-finder/internal/mail"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/gmail"
 )
 
 var testConfig = Config{
@@ -247,7 +247,7 @@ func (s *site) connectGmail(t *testing.T) *httptest.ResponseRecorder {
 
 func TestConnectGmailKeepsTheKey(t *testing.T) {
 	s := signedInSite(t)
-	s.scope = "openid " + mail.ReadOnly
+	s.scope = "openid " + gmail.ReadOnly
 	s.connectGmail(t)
 	if s.saved == nil || s.saved.RefreshToken != "refresh" {
 		t.Errorf("saved %+v", s.saved)
@@ -255,7 +255,7 @@ func TestConnectGmailKeepsTheKey(t *testing.T) {
 }
 
 func TestConnectGmailOnlyAsksToRead(t *testing.T) {
-	if got := signedInSite(t).start(t, connectPath).Get("scope"); got != "openid email "+mail.ReadOnly {
+	if got := signedInSite(t).start(t, connectPath).Get("scope"); got != "openid email "+gmail.ReadOnly {
 		t.Errorf("asked for %q", got)
 	}
 }
@@ -276,7 +276,7 @@ func TestConnectGmailNeedsPermission(t *testing.T) {
 
 func TestConnectGmailRefusesAnotherAddress(t *testing.T) {
 	s := signedInSite(t)
-	s.scope, s.person = mail.ReadOnly, `{"email": "you@example.com", "email_verified": true}`
+	s.scope, s.person = gmail.ReadOnly, `{"email": "you@example.com", "email_verified": true}`
 	if got := s.connectGmail(t).Code; got != http.StatusForbidden || s.saved != nil {
 		t.Errorf("got %d, and saved %+v", got, s.saved)
 	}

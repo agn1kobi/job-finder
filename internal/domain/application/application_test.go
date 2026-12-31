@@ -1,9 +1,9 @@
-package applog
+package application
 
 import (
 	"testing"
 
-	"github.com/agn1kobi/job-finder/internal/vacancy"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 )
 
 func TestIsSeen(t *testing.T) {

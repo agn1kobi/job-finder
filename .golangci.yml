@@ -20,19 +20,32 @@ linters:
       # knowing everything. A new package needs a decision here.
       rules:
         basis:
-          files: ["**/internal/vacancy/*.go", "**/internal/webpage/*.go", "**/internal/database/*.go", "**/internal/health/*.go", "!$test"]
+          files: ["**/internal/webpage/*.go", "**/internal/database/*.go", "**/internal/health/*.go", "!$test"]
           deny:
             - pkg: github.com/agn1kobi/job-finder
               desc: this package is at the bottom and uses none of ours
-        mail:
-          files: ["**/internal/mail/*.go", "!$test"]
+        domain:
+          files: ["**/internal/domain/**/*.go", "!$test"]
+          list-mode: strict # everything that is not allowed here is refused
+          allow:
+            - $gostd
+            - github.com/agn1kobi/job-finder/internal/domain
+        domain-standard-library: # apart, because $gostd allows these again
+          files: ["**/internal/domain/**/*.go", "!$test"]
           deny:
-            - pkg: github.com/agn1kobi/job-finder/internal/applog
-              desc: mail does not know about the log
-            - pkg: github.com/agn1kobi/job-finder/internal/database
-              desc: mail only reads and understands email, inbox stores it
-            - pkg: github.com/jackc/pgx
-              desc: mail only reads and understands email, inbox stores it
+            - pkg: net/http
+              desc: the domain has only rules, so it knows no internet
+            - pkg: database/sql
+              desc: the domain has only rules, so it knows no database
+        infrastructure:
+          files: ["**/internal/infrastructure/**/*.go", "!$test"]
+          deny:
+            - pkg: github.com/agn1kobi/job-finder/internal/app$
+              desc: the commands and queries use infrastructure, and not the other way around
+            - pkg: github.com/agn1kobi/job-finder/internal/web$
+              desc: infrastructure does not know who shows its data
+            - pkg: github.com/agn1kobi/job-finder/internal/api$
+              desc: infrastructure does not know who shows its data
         app:
           files: ["**/internal/app/*.go", "!$test"]
           deny:
@@ -50,10 +63,10 @@ linters:
         company:
           files: ["**/internal/company/*.go", "!$test"]
           deny:
-            - pkg: github.com/agn1kobi/job-finder/internal/applog
+            - pkg: github.com/agn1kobi/job-finder/internal/domain/application
               desc: an application knows its company, and not the other way around
         web:
-          files: ["**/internal/app/*.go", "**/internal/applog/*.go", "**/internal/backup/*.go", "**/internal/board/*.go", "**/internal/collect/*.go", "**/internal/company/*.go", "**/internal/inbox/*.go", "**/internal/joblist/*.go", "**/internal/mail/*.go", "**/internal/search/*.go"]
+          files: ["**/internal/app/*.go", "**/internal/backup/*.go", "**/internal/board/*.go", "**/internal/collect/*.go", "**/internal/company/*.go", "**/internal/inbox/*.go", "**/internal/joblist/*.go", "**/internal/search/*.go"]
           deny:
             - pkg: github.com/agn1kobi/job-finder/internal/web$
               desc: web is on top, so only the command uses it

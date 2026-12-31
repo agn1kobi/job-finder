@@ -1,9 +1,9 @@
-package applog
+package application
 
 import (
 	"testing"
 
-	"github.com/agn1kobi/job-finder/internal/mail"
+	"github.com/agn1kobi/job-finder/internal/domain/mail"
 )
 
 func logToSearch() *Log {
@@ -29,7 +29,7 @@ func TestFindsTheApplication(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			row, _ := logToSearch().find(mail.Update{Company: tt.company, Role: tt.role})
+			row, _ := logToSearch().ApplicationOf(mail.Update{Company: tt.company, Role: tt.role})
 			if row == nil || row.Role != tt.want {
 				t.Errorf("got %+v, want %s", row, tt.want)
 			}
@@ -48,7 +48,7 @@ func TestDoesNotGuess(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if row, unsure := logToSearch().find(mail.Update{Company: tt.company, Role: tt.role}); row != nil || !unsure {
+			if row, unsure := logToSearch().ApplicationOf(mail.Update{Company: tt.company, Role: tt.role}); row != nil || !unsure {
 				t.Errorf("got %+v, unsure %v; want no application, and unsure", row, unsure)
 			}
 		})
@@ -62,7 +62,7 @@ func TestSeesANewApplication(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if row, unsure := logToSearch().find(mail.Update{Company: tt.company, Role: tt.role}); row != nil || unsure {
+			if row, unsure := logToSearch().ApplicationOf(mail.Update{Company: tt.company, Role: tt.role}); row != nil || unsure {
 				t.Errorf("got %+v, unsure %v; want no application, and sure", row, unsure)
 			}
 		})

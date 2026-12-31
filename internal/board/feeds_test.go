@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/vacancy"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 )
 
 func TestFeeds(t *testing.T) {

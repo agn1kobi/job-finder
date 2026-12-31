@@ -3,8 +3,9 @@ package mail
 import (
 	"regexp"
 	"strings"
+	"time"
 
-	"github.com/agn1kobi/job-finder/internal/vacancy"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 )
 
 type Result string
@@ -15,6 +16,15 @@ const (
 	Interview Result = "interviewing"
 	Rejected  Result = "rejected"
 )
+
+type Email struct {
+	ID          string
+	FromName    string
+	FromAddress string
+	Subject     string
+	Body        string
+	Date        time.Time
+}
 
 type Update struct {
 	Company string

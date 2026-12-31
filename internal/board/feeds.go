@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/vacancy"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 )
 
 func ParseSmartRecruiters(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, error) {

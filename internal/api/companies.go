@@ -24,17 +24,17 @@ type openJob struct {
 }
 
 type companyPage struct {
-	ID             string        `json:"id"`
-	Name           string        `json:"name"`
-	KvK            string        `json:"kvk"`
-	OnRegister     bool          `json:"onRegister"`
-	Website        string        `json:"website"`
-	WebsiteIsGuess bool          `json:"websiteIsGuess"`
-	Note           string        `json:"note"`
-	JobsPage       *jobsPage     `json:"jobsPage"`
-	Jobs           []openJob     `json:"jobs"`
-	Applications   []application `json:"applications"`
-	Similar        []sponsor     `json:"similar"`
+	ID             string            `json:"id"`
+	Name           string            `json:"name"`
+	KvK            string            `json:"kvk"`
+	OnRegister     bool              `json:"onRegister"`
+	Website        string            `json:"website"`
+	WebsiteIsGuess bool              `json:"websiteIsGuess"`
+	Note           string            `json:"note"`
+	JobsPage       *jobsPage         `json:"jobsPage"`
+	Jobs           []openJob         `json:"jobs"`
+	Applications   []applicationJSON `json:"applications"`
+	Similar        []sponsor         `json:"similar"`
 }
 
 type sponsor struct {
@@ -55,7 +55,7 @@ func (api *API) showCompany(r *http.Request, id string) (companyPage, error) {
 	shown := companyPage{
 		ID: found.Sponsor.ID, Name: found.Sponsor.Name, KvK: found.Sponsor.KvK, OnRegister: found.OnRegister,
 		Website: found.Website, WebsiteIsGuess: found.WebsiteIsGuess(), Note: found.Note, JobsPage: toJobsPage(found),
-		Jobs: []openJob{}, Applications: []application{}, Similar: []sponsor{},
+		Jobs: []openJob{}, Applications: []applicationJSON{}, Similar: []sponsor{},
 	}
 	for _, job := range found.Jobs {
 		posted := ""

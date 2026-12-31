@@ -1,4 +1,4 @@
-package applog
+package application
 
 import (
 	"math/rand/v2"
@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/mail"
+	"github.com/agn1kobi/job-finder/internal/domain/mail"
 )
 
 func randomUpdates(random *rand.Rand) []mail.Update {
@@ -43,7 +43,7 @@ func randomLog(seed uint64) (*Log, []mail.Update) {
 
 func olderThanTheResult(log *Log, updates []mail.Update) (older []mail.Update) {
 	for _, update := range updates {
-		row, _ := log.find(update)
+		row, _ := log.ApplicationOf(update)
 		if row != nil && exactly(update.Email.Date) < row.StageAt {
 			older = append(older, update)
 		}

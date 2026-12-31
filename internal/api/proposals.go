@@ -6,13 +6,13 @@ import (
 	"time"
 
 	"github.com/agn1kobi/job-finder/internal/app"
-	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/domain/application"
 )
 
 type proposedState struct {
-	Role        string       `json:"role"`
-	Stage       applog.Stage `json:"stage"`
-	DateApplied string       `json:"dateApplied"`
+	Role        string            `json:"role"`
+	Stage       application.Stage `json:"stage"`
+	DateApplied string            `json:"dateApplied"`
 }
 
 type proposalEmail struct {
@@ -42,7 +42,7 @@ func (api *API) proposals(r *http.Request) (proposalList, error) {
 	return list, err
 }
 
-func toProposal(change *applog.Change, found app.Proposals) proposal {
+func toProposal(change *application.Change, found app.Proposals) proposal {
 	shown := proposal{
 		ApplicationID: change.After.ID, Company: change.After.Company, Role: change.After.Role,
 		After: proposedState{change.After.Role, change.After.Stage, change.After.DateApplied},
@@ -68,14 +68,14 @@ type emailsRequest struct {
 	Emails []string `json:"emails"`
 }
 
-func (api *API) accept(r *http.Request) (application, error) {
+func (api *API) accept(r *http.Request) (applicationJSON, error) {
 	request, err := read[emailsRequest](r)
 	if err != nil {
-		return application{}, err
+		return applicationJSON{}, err
 	}
 	changed, err := api.app.AcceptEmails(r.Context(), request.Emails)
 	if err != nil {
-		return application{}, err
+		return applicationJSON{}, err
 	}
 	return api.show(r, changed.ID)
 }

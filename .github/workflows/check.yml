@@ -97,9 +97,9 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Read random emails
-        run: go test -run '^$' -fuzz '^FuzzReadUpdates$' -fuzztime 20s ./internal/mail
+        run: go test -run '^$' -fuzz '^FuzzReadUpdates$' -fuzztime 20s ./internal/domain/mail
       - name: Read random answers from Gmail
-        run: go test -run '^$' -fuzz '^FuzzFetchMessage$' -fuzztime 20s ./internal/mail
+        run: go test -run '^$' -fuzz '^FuzzFetchMessage$' -fuzztime 20s ./internal/infrastructure/gmail
       - name: Read random answers from job sites
         run: go test -run '^$' -fuzz '^FuzzParsers$' -fuzztime 20s ./internal/board
       - name: Read random careers pages

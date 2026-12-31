@@ -1,28 +1,29 @@
-package applog
+package repository
 
 import (
 	"context"
 	"testing"
 
 	"github.com/agn1kobi/job-finder/internal/board"
+	"github.com/agn1kobi/job-finder/internal/domain/application"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 	"github.com/agn1kobi/job-finder/internal/testdb"
-	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
-func storeWithCompanies(t *testing.T, names ...string) *Store {
+func storeWithCompanies(t *testing.T, names ...string) *Applications {
 	t.Helper()
-	store := NewStore(testdb.New(t))
+	store := NewApplications(testdb.New(t))
 	for i, name := range names {
 		testdb.AddCompany(t, store.pool, board.Board{Sponsor: vacancy.Sponsor{ID: testdb.ID(i + 1), Name: name, KvK: testdb.ID(i + 1)}})
 	}
 	return store
 }
 
-func apply(t *testing.T, store *Store, companies ...string) []*Application {
+func apply(t *testing.T, store *Applications, companies ...string) []*application.Application {
 	t.Helper()
-	err := store.Update(context.Background(), func(log *Log) error {
+	err := store.Update(context.Background(), func(log *application.Log) error {
 		for _, company := range companies {
-			log.Applications = append(log.Applications, &Application{Company: company, Stage: Applied})
+			log.Applications = append(log.Applications, &application.Application{Company: company, Stage: application.Applied})
 		}
 		return nil
 	})
@@ -65,8 +66,8 @@ func TestTwoApplicationsAtANewCompanyShareIt(t *testing.T) {
 
 func TestAnApplicationGoesToTheCompanyYouChoseBefore(t *testing.T) {
 	store := storeWithCompanies(t, "Example Nederland B.V.")
-	first := &Application{Company: "Example", CompanyID: testdb.ID(1), Stage: Applied}
-	err := store.Update(context.Background(), func(log *Log) error {
+	first := &application.Application{Company: "Example", CompanyID: testdb.ID(1), Stage: application.Applied}
+	err := store.Update(context.Background(), func(log *application.Log) error {
 		log.Applications = append(log.Applications, first)
 		return nil
 	})

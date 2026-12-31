@@ -5,10 +5,10 @@ import (
 	"io"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/applog"
+	"github.com/agn1kobi/job-finder/internal/domain/application"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/inbox"
-	"github.com/agn1kobi/job-finder/internal/vacancy"
 )
 
 const (
@@ -50,10 +50,10 @@ func (a *App) addJobs(ctx context.Context) (ids []string, err error) {
 	if err != nil {
 		return nil, err
 	}
-	var added []*applog.Application
-	err = a.log.Update(ctx, func(log *applog.Log) error {
+	var added []*application.Application
+	err = a.log.Update(ctx, func(log *application.Log) error {
 		before := len(log.Applications)
-		log.AddShown(applog.PickMixed(vacancy.Fitting(jobs), log.Entries(), newJobs), a.Now())
+		log.AddShown(application.PickMixed(vacancy.Fitting(jobs), log.Entries(), newJobs), a.Now())
 		added = log.Applications[before:]
 		return nil
 	})
@@ -70,8 +70,8 @@ func (a *App) Backup(ctx context.Context, w io.Writer) error {
 	return a.one(func() error { return a.collector.Backup(ctx, w) })
 }
 
-func (a *App) MoveTo(ctx context.Context, id string, stage applog.Stage) (changed *applog.Application, err error) {
-	err = a.log.Update(ctx, func(log *applog.Log) (err error) {
+func (a *App) MoveTo(ctx context.Context, id string, stage application.Stage) (changed *application.Application, err error) {
+	err = a.log.Update(ctx, func(log *application.Log) (err error) {
 		if changed, err = log.Find(id); err != nil {
 			return err
 		}
@@ -84,7 +84,7 @@ func (a *App) JoinCompany(ctx context.Context, id, into string) error {
 	return a.companies.Join(ctx, id, into)
 }
 
-func (a *App) AcceptEmails(ctx context.Context, ids []string) (*applog.Application, error) {
+func (a *App) AcceptEmails(ctx context.Context, ids []string) (*application.Application, error) {
 	return a.log.Accept(ctx, ids)
 }
 

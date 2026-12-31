@@ -1,10 +1,12 @@
-package mail
+package gmail
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"sync"
@@ -12,6 +14,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/agn1kobi/job-finder/internal/domain/mail"
 	"github.com/agn1kobi/job-finder/internal/fakeweb"
 )
 
@@ -81,12 +84,12 @@ func TestARealRefusalIsNotRepeated(t *testing.T) {
 	}
 }
 
-func fetchAll(client *http.Client, address string) ([]Email, error) {
+func fetchAll(client *http.Client, address string) ([]mail.Email, error) {
 	ids, err := ListIDs(context.Background(), client, address, "anything")
 	if err != nil {
 		return nil, err
 	}
-	var emails []Email
+	var emails []mail.Email
 	err = FetchMessages(context.Background(), client, address, ids, func(messages []Message) error {
 		for _, message := range messages {
 			emails = append(emails, message.Email)
@@ -125,4 +128,33 @@ func TestFetchKeepsWhatItReadWhenTimeIsUp(t *testing.T) {
 			t.Errorf("saved %d and got %v", saved, err)
 		}
 	})
+}
+
+func TestFetchReadsEveryPage(t *testing.T) {
+	html := base64.URLEncoding.EncodeToString([]byte("<style>p {}</style><p>Hello</p><p>Thanks</p>"))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path != "/messages":
+			fmt.Fprintf(w, `{"internalDate": "1796725434000", "payload": {"mimeType": "multipart/alternative",
+				"headers": [{"name": "From", "value": "\"Example Jobs\" <jobs@example.com>"}, {"name": "Subject", "value": %q}],
+				"parts": [{"mimeType": "text/plain", "body": {"data": "SGk"}}, {"mimeType": "text/html", "body": {"data": %q}}]}}`, r.URL.Path, html)
+		case r.URL.Query().Get("pageToken") == "":
+			fmt.Fprint(w, `{"messages": [{"id": "a"}, {"id": "b"}], "nextPageToken": "2"}`)
+		default:
+			fmt.Fprint(w, `{"messages": [{"id": "c"}]}`)
+		}
+	}))
+	defer server.Close()
+
+	emails, err := fetchAll(server.Client(), server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(emails) != 3 {
+		t.Fatalf("got %d emails, want 3", len(emails))
+	}
+	want := mail.Email{ID: "c", FromName: "Example Jobs", FromAddress: "jobs@example.com", Subject: "/messages/c", Body: "Hello Thanks", Date: time.UnixMilli(1796725434000)}
+	if emails[2] != want {
+		t.Errorf("\n got %+v\nwant %+v", emails[2], want)
+	}
 }
