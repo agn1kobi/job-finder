@@ -16,7 +16,6 @@ import (
 
 	"github.com/agn1kobi/job-finder/internal/app"
 	"github.com/agn1kobi/job-finder/internal/backup"
-	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/collect"
 	"github.com/agn1kobi/job-finder/internal/database"
 	"github.com/agn1kobi/job-finder/internal/gmailkey"
@@ -36,8 +35,6 @@ const usage = `Usage: job-finder <command>
   search [-n 500]        look for the jobs pages of the next companies on the register
   restore <file>         put a backup into an empty database
 `
-
-const boardsPath = "boards.csv"
 
 var firstEmail = time.Date(2026, 11, 10, 0, 0, 0, 0, time.Local)
 
@@ -94,7 +91,7 @@ func runSimple(ctx context.Context, client *http.Client, command, argument strin
 
 func newCollector(pool *pgxpool.Pool, client *http.Client, gmail func(context.Context) (*http.Client, error)) *collect.Collector {
 	return &collect.Collector{
-		Pool: pool, Internet: client, Gmail: gmail, GmailURL: mail.GmailURL, Boards: boardsPath, Since: firstEmail,
+		Pool: pool, Internet: client, Gmail: gmail, GmailURL: mail.GmailURL, Since: firstEmail,
 	}
 }
 
@@ -143,10 +140,6 @@ func searchSponsors(ctx context.Context, client *http.Client, pool *pgxpool.Pool
 	if limit < 1 {
 		return fmt.Errorf("-n must be at least 1")
 	}
-	boards, err := board.ReadList(boardsPath)
-	if err != nil {
-		return err
-	}
 	client.Timeout = 10 * time.Second
-	return search.Sponsors(ctx, client, search.NewStore(pool), boards, limit)
+	return search.Sponsors(ctx, client, search.NewStore(pool), limit)
 }

@@ -11,5 +11,5 @@ changed() {
 go='^(cmd|internal)/|^go\.(mod|sum)$'
 changed code "$go|^(scripts/check\.sh|compose\.yaml|\.golangci\.yml)$"
 changed readers '^internal/(mail|board|vacancy|webpage)/|^go\.(mod|sum)$'
-changed container "$go|^(Dockerfile|\.dockerignore|boards\.csv|scripts/check-online\.sh)$"
-changed online "$go|^(Dockerfile|\.dockerignore|boards\.csv|scripts/(deploy|check-online)\.sh|\.github/workflows/deploy\.yml)$"
+changed container "$go|^(Dockerfile|\.dockerignore|scripts/check-online\.sh)$"
+changed online "$go|^(Dockerfile|\.dockerignore|scripts/(deploy|check-online)\.sh|\.github/workflows/deploy\.yml)$"

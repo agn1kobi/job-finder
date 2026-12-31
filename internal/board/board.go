@@ -1,12 +1,10 @@
 package board
 
 import (
-	"encoding/csv"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -122,29 +120,6 @@ func ParseLever(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, error) 
 		jobs = append(jobs, vacancy.Job{Company: sponsor.Name, KvK: sponsor.KvK, Role: j.Title, URL: j.URL, Location: j.Categories.Location, PostedOn: day(time.UnixMilli(j.Created))})
 	}
 	return jobs, nil
-}
-
-func ReadList(path string) ([]Board, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer file.Close()
-	lines, err := csv.NewReader(file).ReadAll()
-	if err != nil {
-		return nil, err
-	}
-	var boards []Board
-	for i, line := range lines {
-		if i == 0 {
-			continue
-		}
-		if _, known := boardKinds[line[2]]; !known {
-			return nil, fmt.Errorf("%s: unknown board %q for %s", path, line[2], line[0])
-		}
-		boards = append(boards, Board{Sponsor: vacancy.Sponsor{Name: line[0], KvK: line[1]}, Kind: line[2], Slug: line[3]})
-	}
-	return boards, nil
 }
 
 func (b Board) Address() string {
