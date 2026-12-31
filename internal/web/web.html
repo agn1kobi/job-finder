@@ -39,6 +39,7 @@
 </header>
 {{with .Message}}<p class="message" role="status">{{.}}</p>{{end}}
 <p class="health">{{range .Health}}<span{{if .Bad}} class="late"{{end}}>{{.Text}}</span> {{end}}<a href="/health">More</a></p>
+{{if .Proposed}}<p class="message"><a href="/proposals">{{.Proposed}} proposed change{{if gt .Proposed 1}}s{{end}} from your email</a>, for you to accept or reject</p>{{end}}
 <nav>
   {{range .Tabs}}<a href="{{.Link}}"{{if .Current}} aria-current="page"{{end}}>{{.Name}} ({{.Count}})</a>
   {{end}}

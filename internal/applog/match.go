@@ -16,6 +16,7 @@ func (log *Log) find(update mail.Update) (row *Application, unsure bool) {
 	if update.Company == "" {
 		return nil, true
 	}
+	company := vacancy.NameOf(update.Company)
 	var atCompany, fits []*Application
 	for _, row := range log.Applications {
 		isRole := row.Role != "" && row.Role != "(company)" && row.Status != "skip"
@@ -23,7 +24,7 @@ func (log *Log) find(update mail.Update) (row *Application, unsure bool) {
 			continue
 		}
 		sameTitle := update.Role != "" && containsTitle(row.Role, update.Role)
-		if !vacancy.SameCompany(row.Company, update.Company) {
+		if !log.nameOf(row).Same(company) {
 			// Perhaps the email comes from a parent company or a recruiter.
 			unsure = unsure || sameTitle
 			continue
@@ -45,6 +46,20 @@ func (log *Log) find(update mail.Update) (row *Application, unsure bool) {
 		return fits[0], false
 	}
 	return nil, unsure
+}
+
+// nameOf remembers the prepared names, because find looks at every application
+// for every email.
+func (log *Log) nameOf(row *Application) vacancy.CompanyName {
+	name, known := log.names[row.Company]
+	if !known {
+		if log.names == nil {
+			log.names = map[string]vacancy.CompanyName{}
+		}
+		name = vacancy.NameOf(row.Company)
+		log.names[row.Company] = name
+	}
+	return name
 }
 
 // containsTitle is true when one title has all the words of the other. Emails

@@ -21,7 +21,6 @@ import (
 
 	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/health"
-	"github.com/agn1kobi/job-finder/internal/inbox"
 	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/vacancy"
@@ -44,7 +43,6 @@ type Server struct {
 	companies *search.Store
 	health    *health.Store
 	jobs      *joblist.Store
-	emails    *inbox.Store
 	now       func() time.Time
 
 	lock    sync.Mutex // guards message: clicks can overlap
@@ -52,8 +50,8 @@ type Server struct {
 }
 
 // New returns the page.
-func New(log *applog.Store, companies *search.Store, jobs *joblist.Store, emails *inbox.Store, runs *health.Store) *Server {
-	return &Server{log: log, companies: companies, jobs: jobs, emails: emails, health: runs, now: time.Now}
+func New(log *applog.Store, companies *search.Store, jobs *joblist.Store, runs *health.Store) *Server {
+	return &Server{log: log, companies: companies, jobs: jobs, health: runs, now: time.Now}
 }
 
 // Serve is the web command. It runs until you stop it.
@@ -74,6 +72,8 @@ func (web *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /{$}", web.show)
 	mux.HandleFunc("GET /health", web.showHealth)
 	mux.HandleFunc("GET /application", web.showHistory)
+	mux.HandleFunc("GET "+proposalsPath, web.showProposals)
+	mux.HandleFunc("POST "+proposalsPath, web.decide)
 	mux.HandleFunc("POST /mark", web.mark)
 	mux.HandleFunc("POST /flag", web.flag)
 	mux.HandleFunc("POST /find", web.find)
@@ -124,6 +124,11 @@ func (web *Server) show(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	changes, _, err := web.proposals(r.Context())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	group := cmp.Or(r.FormValue("show"), "all")
 	order := cmp.Or(r.FormValue("sort"), "-applied")
 	shown := filterItems(items, group)
@@ -132,7 +137,7 @@ func (web *Server) show(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	err = pageTemplate.Execute(w, map[string]any{
 		"Tabs": tabs(items, group, order), "Columns": columns(group, order), "Items": shown,
-		"Message": web.takeMessage(), "Back": pageLink(group, order), "LongWait": longWait, "Health": report,
+		"Message": web.takeMessage(), "Back": pageLink(group, order), "LongWait": longWait, "Health": report, "Proposed": len(changes),
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "page:", err)
@@ -346,5 +351,8 @@ func (web *Server) finish(w http.ResponseWriter, r *http.Request, message string
 	if _, query, found := strings.Cut(r.FormValue("back"), "?"); found {
 		back = "/?" + query // only our own page, never another website
 	}
-	http.Redirect(w, r, back, http.StatusSeeOther) //nolint:gosec // back always starts with "/" or "/?"
+	if r.FormValue("back") == proposalsPath {
+		back = proposalsPath
+	}
+	http.Redirect(w, r, back, http.StatusSeeOther) //nolint:gosec // back is always one of our own pages
 }

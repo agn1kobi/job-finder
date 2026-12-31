@@ -36,6 +36,8 @@ type Entry struct {
 // Store.Update for that.
 type Log struct {
 	Applications []*Application
+
+	names map[string]vacancy.CompanyName // see nameOf
 }
 
 // Entries returns the part of each application that IsSeen needs.

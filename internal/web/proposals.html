@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Proposed changes</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#ddd, #444); --soft: light-dark(#f4f4f2, #2a2a2a); --accent: light-dark(#175cd3, #84b6ff); }
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 1.5rem auto; max-width: 900px; padding: 0 1rem; }
+  h1 { font-size: 1.4rem; }
+  h2 { font-size: 1.1rem; margin: 0; }
+  a { color: var(--accent); }
+  .message { background: var(--soft); border-left: 4px solid var(--accent); padding: .6rem 1rem; }
+  article { border: 1px solid var(--line); border-radius: .5rem; padding: 1rem; margin-bottom: 1rem; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20rem; overflow-y: auto; background: var(--soft); padding: .6rem 1rem; }
+  button { font: inherit; padding: .3rem .8rem; cursor: pointer; }
+</style>
+</head>
+<body>
+<p><a href="/">All applications</a></p>
+<h1>Proposed changes</h1>
+<p>Your email says that these applications changed. Nothing changes until you accept it.</p>
+{{with .Message}}<p class="message" role="status">{{.}}</p>{{end}}
+{{range .Changes}}
+<article>
+  <h2>{{.After.Company}}: {{or .After.Role "(no role)"}}</h2>
+  <ul>
+    {{if .IsNew}}<li>Add this application, which is not in your list yet: {{.After.Result}}</li>
+    {{else}}{{if ne .Before.Result .After.Result}}<li>Result: {{or .Before.Result "none"}} → <strong>{{.After.Result}}</strong></li>{{end}}
+    {{if ne .Before.Status .After.Status}}<li>Status: {{.Before.Status}} → <strong>{{.After.Status}}</strong></li>{{end}}
+    {{if ne .Before.DateApplied .After.DateApplied}}<li>Applied on: {{or .Before.DateApplied "unknown"}} → <strong>{{.After.DateApplied}}</strong></li>{{end}}{{end}}
+  </ul>
+  {{range .Updates}}
+  <p>{{.Email.Date.Local.Format "2 Jan 15:04"}}, {{or .Email.FromName .Email.FromAddress}}: <a href="https://mail.google.com/mail/#all/{{.Email.ID}}" target="_blank" rel="noopener noreferrer">{{or .Email.Subject "(no subject)"}}</a>, seems to say "{{.Result}}"</p>
+  <div class="text" tabindex="0" role="region" aria-label="Text of the email">{{index $.Texts .Email.ID}}</div>
+  {{end}}
+  <form method="post" action="/proposals">
+    <input type="hidden" name="back" value="{{$.Back}}">
+    {{range .Updates}}<input type="hidden" name="email" value="{{.Email.ID}}">{{end}}
+    <p><button name="decision" value="accept">Accept</button> <button name="decision" value="reject">Reject</button></p>
+  </form>
+</article>
+{{else}}<p>Nothing to decide.</p>
+{{end}}
+</body>
+</html>

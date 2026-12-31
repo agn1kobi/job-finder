@@ -5,13 +5,10 @@ import (
 	"net/http"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/health"
-	"github.com/agn1kobi/job-finder/internal/inbox"
 	"github.com/agn1kobi/job-finder/internal/joblist"
-	"github.com/agn1kobi/job-finder/internal/mail"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
@@ -19,7 +16,7 @@ import (
 func TestHistoryShowsTheEmailsOfOneApplication(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
-	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), inbox.NewStore(pool), health.NewStore(pool))
+	web := New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
 	add(t, web,
 		&applog.Application{Company: "Example", Role: "Data Engineer", Status: "applied"},
 		&applog.Application{Company: "Other", Role: "Tester", Status: "applied"})
@@ -28,13 +25,7 @@ func TestHistoryShowsTheEmailsOfOneApplication(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	emails, err := web.emails.AboutApplications(ctx, time.Time{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := web.log.LinkEmails(ctx, mail.ReadUpdates(emails)); err != nil {
-		t.Fatal(err)
-	}
+	linkEmails(t, web, pool)
 
 	if page := send(web, "/", nil).Body.String(); !strings.Contains(page, `<a href="/application?id=1">1 email</a>`) || strings.Contains(page, "/application?id=2") {
 		t.Errorf("want a link to the emails of the first application only:\n%s", page)

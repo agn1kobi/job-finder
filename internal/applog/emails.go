@@ -2,6 +2,8 @@ package applog
 
 import (
 	"context"
+	"errors"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -52,6 +54,73 @@ const linkConversations = `
 	JOIN emails USING (thread_id)
 	ON CONFLICT (email_id) DO UPDATE SET application_id = excluded.application_id
 	WHERE email_links.application_id IS NULL`
+
+// Updates returns what the linked emails say, without those you rejected. It
+// leaves out the text of the emails, because it is long: see Texts.
+func (s *Store) Updates(ctx context.Context) ([]mail.Update, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT emails.id, sent_at, from_name, from_address, subject, company, role, result
+		FROM email_links JOIN emails ON emails.id = email_id
+		WHERE result <> '' AND NOT EXISTS (SELECT 1 FROM rejected_emails WHERE rejected_emails.email_id = emails.id)
+		ORDER BY sent_at, emails.id`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (u mail.Update, err error) {
+		err = row.Scan(&u.Email.ID, &u.Email.Date, &u.Email.FromName, &u.Email.FromAddress, &u.Email.Subject, &u.Company, &u.Role, &u.Result)
+		return u, err
+	})
+}
+
+// Texts returns the text of emails, by id.
+func (s *Store) Texts(ctx context.Context, ids []string) (map[string]string, error) {
+	rows, err := s.pool.Query(ctx, "SELECT id, body FROM emails WHERE id = ANY($1)", ids)
+	if err != nil {
+		return nil, err
+	}
+	texts := map[string]string{}
+	var id, body string
+	_, err = pgx.ForEachRow(rows, []any{&id, &body}, func() error {
+		texts[id] = body
+		return nil
+	})
+	return texts, err
+}
+
+// ErrNothingToChange means that something else changed the application first.
+var ErrNothingToChange = errors.New("these emails change nothing anymore")
+
+// Accept writes what these emails say into the log, and nothing else.
+func (s *Store) Accept(ctx context.Context, ids []string) (*Application, error) {
+	updates, err := s.Updates(ctx)
+	if err != nil {
+		return nil, err
+	}
+	updates = slices.DeleteFunc(updates, func(u mail.Update) bool { return !slices.Contains(ids, u.Email.ID) })
+	var changed *Application
+	err = s.Update(ctx, func(log *Log) error {
+		changes, _ := log.Apply(updates)
+		if len(changes) != 1 {
+			return ErrNothingToChange
+		}
+		changed = changes[0].After
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	// The application can be new, so its emails had nothing to link to before.
+	_, err = s.pool.Exec(ctx, "UPDATE email_links SET application_id = $1 WHERE email_id = ANY($2)", changed.ID, ids)
+	return changed, err
+}
+
+// Reject remembers that these emails must not change anything.
+func (s *Store) Reject(ctx context.Context, ids []string) error {
+	_, err := s.pool.Exec(ctx, `
+		INSERT INTO rejected_emails (email_id) SELECT id FROM emails WHERE id = ANY($1)
+		ON CONFLICT DO NOTHING`, ids)
+	return err
+}
 
 // LinkedEmail is one email in the history of an application.
 type LinkedEmail struct {
