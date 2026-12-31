@@ -43,7 +43,7 @@ func (s *Store) save(ctx context.Context, messages []mail.Message) error {
 			batch.Queue(`
 				INSERT INTO emails (id, thread_id, sent_at, from_name, from_address, subject, body, raw)
 				VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING`,
-				m.ID, m.ThreadID, m.Email.Date, database.CleanText(m.Email.FromName), database.CleanText(m.Email.FromAddress),
+				m.Email.ID, m.ThreadID, m.Email.Date, database.CleanText(m.Email.FromName), database.CleanText(m.Email.FromAddress),
 				database.CleanText(m.Email.Subject), database.CleanText(m.Email.Body), m.Raw)
 		}
 		return tx.SendBatch(ctx, batch).Close()
@@ -54,7 +54,7 @@ func (s *Store) save(ctx context.Context, messages []mail.Message) error {
 // application, oldest first. The mail package decides what they mean.
 func (s *Store) AboutApplications(ctx context.Context, since time.Time) ([]mail.Email, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT from_name, from_address, subject, body, sent_at AS date FROM emails
+		SELECT id, from_name, from_address, subject, body, sent_at AS date FROM emails
 		WHERE sent_at >= $1
 			AND from_address <> 'jobalerts-noreply@linkedin.com'
 			AND subject || ' ' || body ~* '\m(application|applying|applied|interview|kandidaten)\M|sollicit'

@@ -21,6 +21,7 @@ import (
 
 	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/inbox"
 	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/vacancy"
@@ -43,6 +44,7 @@ type Server struct {
 	companies *search.Store
 	health    *health.Store
 	jobs      *joblist.Store
+	emails    *inbox.Store
 	now       func() time.Time
 
 	lock    sync.Mutex // guards message: clicks can overlap
@@ -50,8 +52,8 @@ type Server struct {
 }
 
 // New returns the page.
-func New(log *applog.Store, companies *search.Store, jobs *joblist.Store, runs *health.Store) *Server {
-	return &Server{log: log, companies: companies, jobs: jobs, health: runs, now: time.Now}
+func New(log *applog.Store, companies *search.Store, jobs *joblist.Store, emails *inbox.Store, runs *health.Store) *Server {
+	return &Server{log: log, companies: companies, jobs: jobs, emails: emails, health: runs, now: time.Now}
 }
 
 // Serve is the web command. It runs until you stop it.
