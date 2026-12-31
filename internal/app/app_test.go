@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/domain/application"
+	"github.com/agn1kobi/job-finder/internal/domain/company"
+	"github.com/agn1kobi/job-finder/internal/domain/health"
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
-	"github.com/agn1kobi/job-finder/internal/health"
 	"github.com/agn1kobi/job-finder/internal/inbox"
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
@@ -46,9 +46,9 @@ func appWithJob(t *testing.T) *App {
 	t.Helper()
 	pool := testdb.New(t)
 	a := New(pool, &fakeCollector{})
-	company := testdb.AddCompany(t, pool, board.Board{Sponsor: vacancy.Sponsor{Name: "Example", KvK: "1"}})
+	example := testdb.AddCompany(t, pool, company.Board{Sponsor: vacancy.Sponsor{Name: "Example", KvK: "1"}})
 	job := vacancy.Job{Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/1"}
-	must(t, a.jobs.Save(ctx, []board.Result{{Board: company, Jobs: []vacancy.Job{job}}}))
+	must(t, a.jobs.Save(ctx, []company.Fetched{{Board: example, Jobs: []vacancy.Job{job}}}))
 	return a
 }
 
@@ -85,7 +85,7 @@ func TestFindJobsDownloadsOnlyWhenTheJobsAreOld(t *testing.T) {
 	}{"fresh": {time.Hour, 0}, "old": {jobsStayFresh + time.Hour, 1}} {
 		t.Run(name, func(t *testing.T) {
 			a, collector := newApp(t)
-			must(t, a.health.Record(ctx, health.Fetch, func() (health.Result, error) { return health.Result{Found: 1}, nil }))
+			must(t, a.runs.Record(ctx, health.Fetch, func() (health.Result, error) { return health.Result{Found: 1}, nil }))
 			a.Now = func() time.Time { return time.Now().Add(tt.age) }
 			findJobs(t, a)
 			if collector.downloads != tt.want {

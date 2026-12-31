@@ -7,9 +7,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/agn1kobi/job-finder/internal/database"
 	"github.com/agn1kobi/job-finder/internal/domain/application"
 	"github.com/agn1kobi/job-finder/internal/domain/mail"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/database"
 )
 
 // This replaces all older links, so updates must come from all stored emails.

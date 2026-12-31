@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/agn1kobi/job-finder/internal/board"
 	"github.com/agn1kobi/job-finder/internal/domain/application"
+	"github.com/agn1kobi/job-finder/internal/domain/company"
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
@@ -14,7 +14,7 @@ func storeWithCompanies(t *testing.T, names ...string) *Applications {
 	t.Helper()
 	store := NewApplications(testdb.New(t))
 	for i, name := range names {
-		testdb.AddCompany(t, store.pool, board.Board{Sponsor: vacancy.Sponsor{ID: testdb.ID(i + 1), Name: name, KvK: testdb.ID(i + 1)}})
+		testdb.AddCompany(t, store.pool, company.Board{Sponsor: vacancy.Sponsor{ID: testdb.ID(i + 1), Name: name, KvK: testdb.ID(i + 1)}})
 	}
 	return store
 }

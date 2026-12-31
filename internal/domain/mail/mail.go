@@ -1,6 +1,7 @@
 package mail
 
 import (
+	"encoding/json"
 	"regexp"
 	"strings"
 	"time"
@@ -24,6 +25,12 @@ type Email struct {
 	Subject     string
 	Body        string
 	Date        time.Time
+}
+
+type Message struct {
+	ThreadID string
+	Email    Email
+	Raw      json.RawMessage
 }
 
 type Update struct {

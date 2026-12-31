@@ -15,14 +15,15 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/agn1kobi/job-finder/internal/app"
-	"github.com/agn1kobi/job-finder/internal/backup"
 	"github.com/agn1kobi/job-finder/internal/collect"
-	"github.com/agn1kobi/job-finder/internal/database"
-	"github.com/agn1kobi/job-finder/internal/gmailkey"
-	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/domain/health"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/backup"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/database"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/gmail"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/gmailkey"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/search"
 	"github.com/agn1kobi/job-finder/internal/login"
-	"github.com/agn1kobi/job-finder/internal/search"
 	"github.com/agn1kobi/job-finder/internal/web"
 )
 
@@ -80,8 +81,8 @@ func runSimple(ctx context.Context, client *http.Client, command, argument strin
 		return backup.Restore(ctx, database.URL(), argument)
 	case "register":
 		return withDatabase(ctx, func(pool *pgxpool.Pool) error {
-			return health.NewStore(pool).Record(ctx, health.Register, func() (health.Result, error) {
-				count, err := search.DownloadRegister(ctx, client, search.NewStore(pool))
+			return repository.NewRuns(pool).Record(ctx, health.Register, func() (health.Result, error) {
+				count, err := search.DownloadRegister(ctx, client, repository.NewCompanies(pool))
 				return health.Result{Found: count}, err
 			})
 		})
@@ -141,5 +142,5 @@ func searchSponsors(ctx context.Context, client *http.Client, pool *pgxpool.Pool
 		return fmt.Errorf("-n must be at least 1")
 	}
 	client.Timeout = 10 * time.Second
-	return search.Sponsors(ctx, client, search.NewStore(pool), limit)
+	return search.Sponsors(ctx, client, repository.NewCompanies(pool), limit)
 }

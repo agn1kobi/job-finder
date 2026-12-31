@@ -11,8 +11,8 @@ import (
 	"strings"
 
 	"github.com/agn1kobi/job-finder/internal/app"
-	"github.com/agn1kobi/job-finder/internal/company"
 	"github.com/agn1kobi/job-finder/internal/domain/application"
+	"github.com/agn1kobi/job-finder/internal/domain/company"
 )
 
 type API struct {

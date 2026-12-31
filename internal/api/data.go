@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/domain/health"
 )
 
 type Gmail interface {

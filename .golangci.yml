@@ -19,11 +19,6 @@ linters:
       # Packages only use the ones below them, so that no package ends up
       # knowing everything. A new package needs a decision here.
       rules:
-        basis:
-          files: ["**/internal/webpage/*.go", "**/internal/database/*.go", "**/internal/health/*.go", "!$test"]
-          deny:
-            - pkg: github.com/agn1kobi/job-finder
-              desc: this package is at the bottom and uses none of ours
         domain:
           files: ["**/internal/domain/**/*.go", "!$test"]
           list-mode: strict # everything that is not allowed here is refused
@@ -56,17 +51,10 @@ linters:
           deny:
             - pkg: github.com/jackc/pgx
               desc: web and api ask app, and never the database
-            - pkg: github.com/agn1kobi/job-finder/internal/joblist
+            - pkg: github.com/agn1kobi/job-finder/internal/infrastructure
               desc: web and api ask app
-            - pkg: github.com/agn1kobi/job-finder/internal/search
-              desc: web and api ask app
-        company:
-          files: ["**/internal/company/*.go", "!$test"]
-          deny:
-            - pkg: github.com/agn1kobi/job-finder/internal/domain/application
-              desc: an application knows its company, and not the other way around
         web:
-          files: ["**/internal/app/*.go", "**/internal/backup/*.go", "**/internal/board/*.go", "**/internal/collect/*.go", "**/internal/company/*.go", "**/internal/inbox/*.go", "**/internal/joblist/*.go", "**/internal/search/*.go"]
+          files: ["**/internal/app/*.go", "**/internal/collect/*.go", "**/internal/inbox/*.go"]
           deny:
             - pkg: github.com/agn1kobi/job-finder/internal/web$
               desc: web is on top, so only the command uses it

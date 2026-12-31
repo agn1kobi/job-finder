@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/domain/health"
 	"github.com/agn1kobi/job-finder/internal/inbox"
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
