@@ -121,6 +121,10 @@ start when one of these settings is missing: `PUBLIC_URL`, `ALLOWED_EMAIL`, `GOO
 `GOOGLE_CLIENT_SECRET` and `SESSION_KEY`, a random text of 32 characters or more. A new `SESSION_KEY` signs
 every browser out. `internal/login` has the rules.
 
+`DATABASE_URL` is the address of the database. When that is on another computer, it needs
+`sslmode=verify-full`, so that nobody in between can read along. `serve` does not change tables: run
+`migrate` first, as the owner of the database. `Dockerfile` puts all of it in a container.
+
 ## Search the whole register
 
 `register` stores the list of sponsors, and `search` looks for their jobs pages. Each search goes

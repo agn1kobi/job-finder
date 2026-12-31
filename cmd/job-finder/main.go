@@ -32,6 +32,7 @@ const usage = `Usage: job-finder <command>
                          store new emails in the database; -every keeps it running
   web [-port 8080]       open your applications as a page in the browser
   serve                  the same page on a server, only for the owner after a Google sign-in
+  migrate                bring the tables up to date, which "serve" does not do
   register               download the sponsor register
   backup                 copy the database to a file, and test that it restores
   restore <file>         put a backup into an empty database
@@ -100,7 +101,9 @@ func runSimple(ctx context.Context, client *http.Client, command, argument strin
 	case "backup":
 		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return makeBackup(ctx, pool) })
 	case "serve":
-		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return serveOnline(ctx, client, pool) })
+		return serveOnline(ctx, client)
+	case "migrate":
+		return withDatabase(ctx, func(*pgxpool.Pool) error { return nil })
 	case "restore":
 		return backup.Restore(ctx, database.URL(), argument)
 	case "register":
@@ -144,11 +147,17 @@ func newWeb(pool *pgxpool.Pool) *web.Server {
 	return web.New(applog.NewStore(pool), search.NewStore(pool), joblist.NewStore(pool), health.NewStore(pool))
 }
 
-func serveOnline(ctx context.Context, client *http.Client, pool *pgxpool.Pool) error {
+// The user that the server has cannot change tables, so "migrate" does that before it.
+func serveOnline(ctx context.Context, client *http.Client) error {
 	config, err := login.ReadConfig(os.Getenv)
 	if err != nil {
 		return err
 	}
+	pool, err := database.Connect(ctx, database.URL())
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	return newWeb(pool).ServeOnline(ctx, cmp.Or(os.Getenv("PORT"), "8080"), login.New(config, client))

@@ -64,6 +64,17 @@ jobs:
           tar -xzf "$file" gitleaks
           ./gitleaks git --redact --no-banner "$GITHUB_WORKSPACE"
 
+  container:
+    name: The app starts in its container
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build it, and ask for help
+        run: |
+          docker build --tag job-finder .
+          docker run --rm job-finder help 2>&1 | grep "Usage: job-finder"
+
   lint:
     name: No likely bugs, no overly long or complex functions
     runs-on: ubuntu-latest
