@@ -2,18 +2,16 @@ package backup
 
 import (
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
-
-var noon = time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
 
 func withData(t *testing.T) *pgxpool.Pool {
 	t.Helper()
@@ -40,18 +38,39 @@ func content(t *testing.T, pool *pgxpool.Pool) string {
 	return all
 }
 
+func save(t *testing.T, pool *pgxpool.Pool) (path string) {
+	t.Helper()
+	file, _, err := Temporary(context.Background(), pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	all, err := io.ReadAll(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path = filepath.Join(t.TempDir(), "backup.dump")
+	if err := os.WriteFile(path, all, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestTemporaryCountsTheRows(t *testing.T) {
+	file, rows, err := Temporary(context.Background(), withData(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	if rows < 3 {
+		t.Errorf("got %d rows", rows)
+	}
+}
+
 func TestABackupRestoresEverything(t *testing.T) {
 	ctx := context.Background()
-	pool, folder := withData(t), filepath.Join(t.TempDir(), "backups")
-	rows, err := Make(ctx, pool, folder, noon)
-	if err != nil || rows < 3 {
-		t.Fatalf("got %d rows and %v", rows, err)
-	}
-	path := filepath.Join(folder, "2026-12-30T12-00-00.dump")
-	if info, err := os.Stat(path); err != nil || info.Mode().Perm() != 0o600 {
-		t.Fatalf("got %v and %v, want a file that only you can read", info, err)
-	}
-
+	pool := withData(t)
+	path := save(t, pool)
 	empty := testdb.New(t)
 	if err := Restore(ctx, empty.Config().ConnString(), path); err != nil {
 		t.Fatal(err)
@@ -67,36 +86,11 @@ func TestABackupRestoresEverything(t *testing.T) {
 
 func TestRestoreNeverReplacesApplications(t *testing.T) {
 	ctx := context.Background()
-	pool, folder := withData(t), t.TempDir()
-	if _, err := Make(ctx, pool, folder, noon); err != nil {
-		t.Fatal(err)
-	}
+	pool := withData(t)
+	path := save(t, pool)
 	before := content(t, pool)
-	err := Restore(ctx, pool.Config().ConnString(), filepath.Join(folder, noon.Format(nameLayout)))
+	err := Restore(ctx, pool.Config().ConnString(), path)
 	if err == nil || !strings.Contains(err.Error(), "2 applications") || content(t, pool) != before {
 		t.Errorf("got %v, and the data must stay", err)
-	}
-}
-
-func TestCheckNoticesABadBackup(t *testing.T) {
-	ctx := context.Background()
-	pool, path := withData(t), filepath.Join(t.TempDir(), "bad.dump")
-	counts, err := dump(ctx, pool, path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := check(ctx, pool, path, counts); err != nil {
-		t.Errorf("a good backup: %v", err)
-	}
-	counts["emails"]++
-	if err := check(ctx, pool, path, counts); err == nil {
-		t.Error("an email is missing in the backup, and nobody noticed")
-	}
-	counts["emails"]--
-	if err := os.Truncate(path, 2000); err != nil {
-		t.Fatal(err)
-	}
-	if err := check(ctx, pool, path, counts); err == nil {
-		t.Error("half of the file is missing, and nobody noticed")
 	}
 }

@@ -1,7 +1,0 @@
-[Unit]
-Description=Job finder: store new emails
-
-[Service]
-Type=oneshot
-WorkingDirectory=PROJECT
-ExecStart=%h/.local/bin/job-finder sync

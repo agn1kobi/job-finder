@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"net/http"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/agn1kobi/job-finder/internal/backup"
 	"github.com/agn1kobi/job-finder/internal/board"
+	"github.com/agn1kobi/job-finder/internal/collect"
 	"github.com/agn1kobi/job-finder/internal/database"
 	"github.com/agn1kobi/job-finder/internal/gmailkey"
 	"github.com/agn1kobi/job-finder/internal/health"
@@ -26,25 +28,15 @@ import (
 
 const usage = `Usage: job-finder <command>
 
-  fetch                  download the jobs of all companies
-  jobs [-n 15] [-save]   show new jobs, newest first; -save adds them to the log
-  sync [-since 2026-11-10]
-                         store new emails in the database
-  web [-port 8080]       open your applications as a page in the browser
-  serve                  the same page on a server, only for the owner after a Google sign-in
+  serve                  the app, only for the owner after a Google sign-in
   migrate                bring the tables up to date, which "serve" does not do
+  web [-port 8080]       try the app on this computer, without a sign-in
   register               download the sponsor register
-  backup                 copy the database to a file, and test that it restores
-  restore <file>         put a backup into an empty database
   search [-n 500]        look for the jobs pages of the next companies on the register
+  restore <file>         put a backup into an empty database
 `
 
-const (
-	boardsPath = "boards.csv"
-
-	credentialsPath = "data/credentials.json"
-	tokenPath       = "data/token.json" //nolint:gosec // a path, not the token
-)
+const boardsPath = "boards.csv"
 
 var firstEmail = time.Date(2026, 11, 10, 0, 0, 0, 0, time.Local)
 
@@ -65,19 +57,10 @@ func run(args []string) error {
 	command, rest := args[0], args[1:]
 	flags := flag.NewFlagSet(command, flag.ExitOnError)
 	switch command {
-	case "jobs":
-		limit := flags.Int("n", 15, "how many jobs to show")
-		save := flags.Bool("save", false, "add the jobs to the log")
-		flags.Parse(rest)
-		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return showJobs(ctx, pool, *limit, *save) })
-	case "sync":
-		flags.Func("since", "first day to read, such as "+firstEmail.Format(time.DateOnly), readDay(&firstEmail))
-		flags.Parse(rest)
-		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return syncEmail(ctx, newCollector(pool, client)) })
 	case "web":
 		port := flags.Int("port", 8080, "port on this computer")
 		flags.Parse(rest)
-		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return web.New(pool, newCollector(pool, client)).Serve(*port) })
+		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return web.New(pool, newCollector(pool, client, noGmail)).Serve(*port) })
 	case "search":
 		limit := flags.Int("n", 500, "how many companies to check")
 		flags.Parse(rest)
@@ -89,10 +72,6 @@ func run(args []string) error {
 
 func runSimple(ctx context.Context, client *http.Client, command, argument string) error {
 	switch command {
-	case "fetch":
-		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return fetchJobs(ctx, newCollector(pool, client)) })
-	case "backup":
-		return withDatabase(ctx, func(pool *pgxpool.Pool) error { return makeBackup(ctx, pool) })
 	case "serve":
 		return serveOnline(ctx, client)
 	case "migrate":
@@ -108,6 +87,16 @@ func runSimple(ctx context.Context, client *http.Client, command, argument strin
 		})
 	}
 	return fmt.Errorf("unknown command %q\n\n%s", command, usage)
+}
+
+func newCollector(pool *pgxpool.Pool, client *http.Client, gmail func(context.Context) (*http.Client, error)) *collect.Collector {
+	return &collect.Collector{
+		Pool: pool, Internet: client, Gmail: gmail, GmailURL: mail.GmailURL, Boards: boardsPath, Since: firstEmail,
+	}
+}
+
+func noGmail(context.Context) (*http.Client, error) {
+	return nil, errors.New("reading Gmail only works online")
 }
 
 func withDatabase(ctx context.Context, command func(*pgxpool.Pool) error) error {
@@ -136,8 +125,7 @@ func serveOnline(ctx context.Context, client *http.Client) error {
 	if err != nil {
 		return err
 	}
-	collector := newCollector(pool, client)
-	collector.Gmail = func(ctx context.Context) (*http.Client, error) {
+	gmail := func(ctx context.Context) (*http.Client, error) {
 		token, err := keys.Load(ctx)
 		if err != nil {
 			return nil, err
@@ -145,7 +133,7 @@ func serveOnline(ctx context.Context, client *http.Client) error {
 		return mail.NewClient(ctx, config.OAuth(), token)
 	}
 	guard := login.New(config, client, keys)
-	return web.New(pool, collector).ServeOnline(ctx, cmp.Or(os.Getenv("PORT"), "8080"), guard, keys)
+	return web.New(pool, newCollector(pool, client, gmail)).ServeOnline(ctx, cmp.Or(os.Getenv("PORT"), "8080"), guard, keys)
 }
 
 func searchSponsors(ctx context.Context, client *http.Client, pool *pgxpool.Pool, limit int) error {
@@ -158,11 +146,4 @@ func searchSponsors(ctx context.Context, client *http.Client, pool *pgxpool.Pool
 	}
 	client.Timeout = 10 * time.Second
 	return search.Sponsors(ctx, client, search.NewStore(pool), boards, limit)
-}
-
-func readDay(day *time.Time) func(string) error {
-	return func(text string) (err error) {
-		*day, err = time.ParseInLocation(time.DateOnly, text, time.Local)
-		return err
-	}
 }

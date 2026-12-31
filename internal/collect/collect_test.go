@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"path"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +17,7 @@ import (
 	"github.com/agn1kobi/job-finder/internal/applog"
 	"github.com/agn1kobi/job-finder/internal/fakeweb"
 	"github.com/agn1kobi/job-finder/internal/health"
+	"github.com/agn1kobi/job-finder/internal/joblist"
 	"github.com/agn1kobi/job-finder/internal/testdb"
 )
 
@@ -82,6 +85,56 @@ func TestAnEndedSignInIsRecorded(t *testing.T) {
 	}
 	if got := emailStatus(t, c); !strings.Contains(got, "The last try failed: sign in again") {
 		t.Errorf("got %q", got)
+	}
+}
+
+type jobSite struct{ down bool }
+
+func (site *jobSite) answer(w http.ResponseWriter, _ *http.Request) {
+	if site.down {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		return
+	}
+	fmt.Fprint(w, `{"jobs": [{"title": "Backend Engineer", "location": {"name": "Amsterdam"}, "first_published": "2026-12-05T03:57:35Z"}]}`)
+}
+
+func collectorWithSite(t *testing.T) (*Collector, *jobSite) {
+	t.Helper()
+	c, site := newCollector(t), &jobSite{}
+	c.Internet = &http.Client{Transport: fakeweb.Func(site.answer)}
+	c.Boards = filepath.Join(t.TempDir(), "boards.csv")
+	if err := os.WriteFile(c.Boards, []byte("company,kvk,board,slug\nExample,1,greenhouse,example\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return c, site
+}
+
+func TestJobsCountsWhatItFound(t *testing.T) {
+	c, _ := collectorWithSite(t)
+	if counts, err := c.Jobs(context.Background()); err != nil || counts.Found != 1 {
+		t.Errorf("got %+v and %v, want 1", counts, err)
+	}
+}
+
+func TestJobsFailsWhenNothingCanBeRead(t *testing.T) {
+	c, site := collectorWithSite(t)
+	site.down = true
+	if _, err := c.Jobs(context.Background()); err == nil {
+		t.Error("nothing could be read, so it must say so")
+	}
+}
+
+func TestAFailedDownloadKeepsTheEarlierJobs(t *testing.T) {
+	c, site := collectorWithSite(t)
+	if _, err := c.Jobs(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	site.down = true
+	if _, err := c.Jobs(context.Background()); err == nil {
+		t.Fatal("the site is down")
+	}
+	if open, err := joblist.NewStore(c.Pool).Open(context.Background()); err != nil || len(open) != 1 {
+		t.Errorf("got %d jobs and %v, want the one that was read before", len(open), err)
 	}
 }
 
