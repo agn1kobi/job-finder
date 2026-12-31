@@ -5,7 +5,7 @@ applications, from the list of sponsors to the final answer.
 
 | Step | What it does | Where |
 | --- | --- | --- |
-| 1. Sponsors | Goes through the IND register of recognised sponsors and looks for their jobs pages | `register`, `search` |
+| 1. Sponsors | Goes through the IND register of recognised sponsors and looks for their jobs pages | "Download the register" and "Find websites", on the Data page |
 | 2. Jobs | Downloads the jobs, keeps those with a role I want, and adds the best new ones to my list | "Find new jobs" |
 | 3. Apply | I apply on the company's site and click Applied, so I never apply twice | the page |
 | 4. Follow up | Reads my email and proposes changes. Nothing changes until I accept it | "Check email" |
@@ -98,15 +98,17 @@ every browser out, and you connect Gmail again.
 For another Google project: enable the Gmail API, set up the consent screen as External and publish it, and
 make an OAuth client of type "Web application" with `<PUBLIC_URL>/login/callback` as redirect URI.
 
-## Commands on the real database
+## Put a backup back
+
+Only into a database without applications:
 
 ```
 export DATABASE_URL="$(gcloud secrets versions access latest --secret database-owner-url)"
-go run . register         # download the list of sponsors
-go run . search -n 500    # look for jobs pages, and go on where the last search stopped
-go run . restore <file>   # put a backup back, only into a database without applications
+go run . restore <file>
 unset DATABASE_URL
 ```
+
+## What it can miss
 
 A website is guessed from the name of the company, so some are missed and some are of another company with
 the same name. The page warns you, unless the website shows the KvK number. Pages that need JavaScript to

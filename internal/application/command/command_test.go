@@ -93,9 +93,11 @@ func TestOnlyOneLongJobAtATime(t *testing.T) {
 	c := newCommands(t)
 	c.working.Lock()
 	for name, work := range map[string]func() error{
-		"email":  func() error { _, err := c.CheckEmail(ctx, nil); return err },
-		"jobs":   func() error { _, err := c.FindJobs(ctx); return err },
-		"backup": func() error { return c.Backup(ctx, io.Discard) },
+		"email":    func() error { _, err := c.CheckEmail(ctx, nil); return err },
+		"jobs":     func() error { _, err := c.FindJobs(ctx); return err },
+		"register": func() error { _, err := c.DownloadRegister(ctx); return err },
+		"websites": func() error { _, _, err := c.FindWebsites(ctx, time.Hour, ignore); return err },
+		"backup":   func() error { return c.Backup(ctx, io.Discard) },
 	} {
 		t.Run(name, func(t *testing.T) {
 			if err := work(); !errors.Is(err, ErrBusy) {

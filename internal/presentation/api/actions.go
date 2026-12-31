@@ -23,7 +23,8 @@ func (api *API) findJobs(r *http.Request) (foundJobs, error) {
 // Google Cloud ends a request after five minutes, so stop before that.
 const emailTime = 4 * time.Minute
 
-type emailProgress struct {
+// progressLine is for work that takes minutes. The last line has the result or the problem.
+type progressLine struct {
 	Done  int `json:"done"`
 	Total int `json:"total"`
 }
@@ -33,12 +34,11 @@ type emailResult struct {
 	More  bool `json:"more"` // there was no time for all of them, so ask again
 }
 
-// checkEmail sends one line of JSON for each step, because it can take minutes. The last line has the result or the problem.
 func (api *API) checkEmail(w http.ResponseWriter, r *http.Request) {
 	ctx, stop := context.WithTimeout(r.Context(), emailTime)
 	defer stop()
 	w.Header().Set("Content-Type", "application/x-ndjson")
-	added, err := api.commands.CheckEmail(ctx, func(done, total int) { sendLine(w, emailProgress{done, total}) })
+	added, err := api.commands.CheckEmail(ctx, func(done, total int) { sendLine(w, progressLine{done, total}) })
 	outOfTime := errors.Is(err, context.DeadlineExceeded) && added > 0
 	if err != nil && !outOfTime {
 		slog.Error("email not checked", "error", err)

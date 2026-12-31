@@ -1,8 +1,7 @@
 package search
 
 import (
-	"context"
-	"fmt"
+	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -10,13 +9,12 @@ import (
 	"github.com/PuerkitoBio/goquery"
 
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
-	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/webpage"
 )
 
 const registerURL = "https://ind.nl/en/public-register-recognised-sponsors/public-register-work"
 
-func ParseRegister(page io.Reader) ([]vacancy.Sponsor, error) {
+func parseRegister(page io.Reader) ([]vacancy.Sponsor, error) {
 	doc, err := goquery.NewDocumentFromReader(page)
 	if err != nil {
 		return nil, err
@@ -35,22 +33,17 @@ func ParseRegister(page io.Reader) ([]vacancy.Sponsor, error) {
 	return sponsors, nil
 }
 
-func DownloadRegister(ctx context.Context, client *http.Client, store *repository.Companies) (int, error) {
-	page, err := webpage.Open(client, registerURL)
+type Register struct{ Internet *http.Client }
+
+func (r Register) Sponsors() ([]vacancy.Sponsor, error) {
+	page, err := webpage.Open(r.Internet, registerURL)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	defer page.Close()
-	sponsors, err := ParseRegister(page)
-	if err != nil {
-		return 0, err
+	sponsors, err := parseRegister(page)
+	if err == nil && len(sponsors) == 0 {
+		err = errors.New("no companies found: did the register page change?")
 	}
-	if len(sponsors) == 0 {
-		return 0, fmt.Errorf("no companies found: did the register page change?")
-	}
-	if err := store.SaveRegister(ctx, sponsors); err != nil {
-		return 0, err
-	}
-	fmt.Printf("%d companies on the register\n", len(sponsors))
-	return len(sponsors), nil
+	return sponsors, err
 }

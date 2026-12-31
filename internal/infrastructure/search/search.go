@@ -1,9 +1,6 @@
 package search
 
 import (
-	"cmp"
-	"context"
-	"fmt"
 	"net/http"
 	"regexp"
 	"slices"
@@ -13,51 +10,18 @@ import (
 	"github.com/agn1kobi/job-finder/internal/domain/company"
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/jobsite"
-	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/webpage"
 )
 
 const (
 	searchers = 50
-	saveEvery = 200
 	maxPages  = 8
 )
 
-func Sponsors(ctx context.Context, client *http.Client, store *repository.Companies, limit int) error {
-	todo, err := store.Unchecked(ctx)
-	if err != nil {
-		return err
-	}
-	techFirst(todo)
-	left := len(todo)
-	todo = todo[:min(limit, left)]
-	for batch := range slices.Chunk(todo, saveEvery) {
-		if err := store.SaveFound(ctx, checkSponsors(client, batch)); err != nil {
-			return err
-		}
-		left -= len(batch)
-		done, err := store.Progress(ctx)
-		if err != nil {
-			return err
-		}
-		fmt.Printf("%d checked, %d websites, %d with a jobs page, %d companies left\n", done.Checked, done.Websites, done.Boards, left)
-	}
-	return nil
-}
+// Websites looks on the internet for the website and the jobs page of a company.
+type Websites struct{ Internet *http.Client }
 
-var techName = regexp.MustCompile(`(?i)tech|soft|data|digital|robot|system|cloud|cyber|automat|electron|\b(ai|it|ict|labs?)\b`)
-
-func techFirst(sponsors []vacancy.Sponsor) {
-	rank := func(s vacancy.Sponsor) int {
-		if techName.MatchString(s.Name) {
-			return 0
-		}
-		return 1
-	}
-	slices.SortStableFunc(sponsors, func(a, b vacancy.Sponsor) int { return cmp.Compare(rank(a), rank(b)) })
-}
-
-func checkSponsors(client *http.Client, sponsors []vacancy.Sponsor) []company.Found {
+func (w Websites) Search(sponsors []vacancy.Sponsor) []company.Found {
 	var wait sync.WaitGroup
 	slots := make(chan struct{}, searchers)
 	found := make([]company.Found, len(sponsors))
@@ -65,7 +29,7 @@ func checkSponsors(client *http.Client, sponsors []vacancy.Sponsor) []company.Fo
 		wait.Go(func() {
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			found[i] = checkSponsor(client, sponsor)
+			found[i] = checkSponsor(w.Internet, sponsor)
 		})
 	}
 	wait.Wait()

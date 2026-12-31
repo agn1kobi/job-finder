@@ -28,6 +28,8 @@ type Commands struct {
 
 	Inbox    mail.Inbox
 	JobSites company.JobSites
+	Register company.Register
+	Websites company.Websites
 	Backups  backup.Maker
 
 	working sync.Mutex
