@@ -17,6 +17,14 @@ updates:
       actions:
         patterns: ["*"]
 
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore: # must stay the same version as the database
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
+
   - package-ecosystem: docker-compose
     directory: /
     schedule:

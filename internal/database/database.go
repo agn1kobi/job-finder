@@ -4,9 +4,12 @@ import (
 	"cmp"
 	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
+	"net"
 	"os"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -21,8 +24,31 @@ func URL() string {
 //go:embed migrations/*.sql
 var migrations embed.FS
 
+// Connect makes no connection yet. The first query does, so that a visitor who
+// is not signed in cannot wake a sleeping database.
+func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
+	config, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return nil, err
+	}
+	if !isLocal(config.ConnConfig.Host) && !isSecure(config.ConnConfig) {
+		return nil, errors.New("the database is on another computer, so its address needs sslmode=verify-full")
+	}
+	config.MaxConnIdleTime = time.Minute
+	return pgxpool.NewWithConfig(ctx, config)
+}
+
+func isLocal(host string) bool {
+	return host == "localhost" || net.ParseIP(host).IsLoopback()
+}
+
+func isSecure(config *pgx.ConnConfig) bool {
+	return config.TLSConfig != nil && !config.TLSConfig.InsecureSkipVerify && len(config.Fallbacks) == 0
+}
+
+// Open also brings the tables up to date.
 func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
-	pool, err := pgxpool.New(ctx, url)
+	pool, err := Connect(ctx, url)
 	if err != nil {
 		return nil, err
 	}

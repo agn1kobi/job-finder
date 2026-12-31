@@ -1,0 +1,7 @@
+# Only what the program needs, so that data/ can never end up in an image.
+*
+!cmd
+!internal
+!go.mod
+!go.sum
+!boards.csv
