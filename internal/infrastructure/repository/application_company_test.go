@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/agn1kobi/job-finder/internal/domain/application"
@@ -64,17 +65,26 @@ func TestTwoApplicationsAtANewCompanyShareIt(t *testing.T) {
 	}
 }
 
-func TestAnApplicationGoesToTheCompanyYouChoseBefore(t *testing.T) {
-	store := storeWithCompanies(t, "Example Nederland B.V.")
-	first := &application.Application{Company: "Example", CompanyID: testdb.ID(1), Stage: application.Applied}
-	err := store.Update(context.Background(), func(log *application.Log) error {
-		log.Applications = append(log.Applications, first)
-		return nil
-	})
-	if err != nil {
+func TestAnApplicationShowsTheNameOfItsCompany(t *testing.T) {
+	if got := apply(t, storeWithCompanies(t, "Example B.V."), "example")[0].Company; got != "Example B.V." {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestTheNameInAnApplicationIsKept(t *testing.T) {
+	store := storeWithCompanies(t, "Example B.V.")
+	apply(t, store, "example", "example", "Example B.V.")
+	if got := find(t, NewCompanies(store.pool)).OtherNames; !slices.Equal(got, []string{"example"}) {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestAnApplicationGoesToTheCompanyWithItsOtherName(t *testing.T) {
+	store := storeWithCompanies(t, "Voorbeeld B.V.")
+	if _, err := store.pool.Exec(ctx, "INSERT INTO company_names (company_id, name) VALUES ($1, 'Example')", testdb.ID(1)); err != nil {
 		t.Fatal(err)
 	}
-	if got := apply(t, store, "Example")[1].CompanyID; got != testdb.ID(1) {
+	if got := apply(t, store, "example")[0].CompanyID; got != testdb.ID(1) {
 		t.Errorf("got %s", got)
 	}
 }

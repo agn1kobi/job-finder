@@ -2,6 +2,7 @@ package repository
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/agn1kobi/job-finder/internal/domain/company"
@@ -16,7 +17,7 @@ func storeToJoin(t *testing.T) *Companies {
 		`INSERT INTO companies (id, name, kvk, on_register, note) VALUES ('` + testdb.ID(1) + `', 'Example Nederland B.V.', '1', true, 'big'),
 			('` + testdb.ID(2) + `', 'Example', '', false, 'friendly'), ('` + testdb.ID(3) + `', 'Left', '3', false, '')`,
 		`INSERT INTO jobs (company_id, role, url, location) VALUES ('` + testdb.ID(3) + `', 'Tester', '', '')`,
-		`INSERT INTO applications (company, company_id, role, note) VALUES ('Example', '` + testdb.ID(2) + `', 'Tester', '')`,
+		`INSERT INTO applications (company_id, role, note) VALUES ('` + testdb.ID(2) + `', 'Tester', '')`,
 	} {
 		if _, err := store.pool.Exec(ctx, sql); err != nil {
 			t.Fatal(err)
@@ -51,6 +52,25 @@ func TestJoinMovesTheApplications(t *testing.T) {
 
 func TestJoinKeepsBothNotes(t *testing.T) {
 	if got := find(t, joined(t)).Note; got != "big; friendly" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestJoinKeepsTheOldName(t *testing.T) {
+	if got := find(t, joined(t)).OtherNames; !slices.Equal(got, []string{"Example"}) {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestJoinKeepsTheOtherNamesOfTheOldCompany(t *testing.T) {
+	store := storeToJoin(t)
+	if _, err := store.pool.Exec(ctx, "INSERT INTO company_names (company_id, name) VALUES ($1, 'Voorbeeld')", testdb.ID(2)); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Join(ctx, testdb.ID(2), testdb.ID(1)); err != nil {
+		t.Fatal(err)
+	}
+	if got := find(t, store).OtherNames; !slices.Contains(got, "Voorbeeld") {
 		t.Errorf("got %q", got)
 	}
 }

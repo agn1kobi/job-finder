@@ -62,7 +62,7 @@ func (log *Log) rolesAt(company vacancy.CompanyName) (atCompany, elsewhere []*Ap
 		if row.Stage == Skipped {
 			continue
 		}
-		if log.nameOf(row).Same(company) {
+		if log.isAt(row, company) {
 			atCompany = append(atCompany, row)
 		} else {
 			elsewhere = append(elsewhere, row)
@@ -71,14 +71,18 @@ func (log *Log) rolesAt(company vacancy.CompanyName) (atCompany, elsewhere []*Ap
 	return atCompany, elsewhere
 }
 
-func (log *Log) nameOf(row *Application) vacancy.CompanyName {
-	name, known := log.names[row.Company]
+func (log *Log) isAt(row *Application, company vacancy.CompanyName) bool {
+	return slices.ContainsFunc(log.companyNames(row), func(name string) bool { return log.nameOf(name).Same(company) })
+}
+
+func (log *Log) nameOf(text string) vacancy.CompanyName {
+	name, known := log.names[text]
 	if !known {
 		if log.names == nil {
 			log.names = map[string]vacancy.CompanyName{}
 		}
-		name = vacancy.NameOf(row.Company)
-		log.names[row.Company] = name
+		name = vacancy.NameOf(text)
+		log.names[text] = name
 	}
 	return name
 }

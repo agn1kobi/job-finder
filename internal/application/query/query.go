@@ -77,7 +77,7 @@ func (q *Queries) Company(ctx context.Context, id string) (shown Company, err er
 		return shown, err
 	}
 	shown = Company{
-		Sponsor: Sponsor(found.Sponsor), OnRegister: found.OnRegister, Website: found.Website, WebsiteIsGuess: found.WebsiteIsGuess(),
+		Sponsor: Sponsor(found.Sponsor), OtherNames: found.OtherNames, OnRegister: found.OnRegister, Website: found.Website, WebsiteIsGuess: found.WebsiteIsGuess(),
 		Note: found.Note, JobsPage: answerJobsPage(found),
 	}
 	if shown.Similar, err = q.similar(ctx, found); err != nil {

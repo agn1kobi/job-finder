@@ -33,6 +33,10 @@ const joinInto = (into: string) =>
   <template v-if="company">
     <h2>{{ company.name }}</h2>
     <dl>
+      <template v-if="company.otherNames.length">
+        <dt>Also called</dt>
+        <dd>{{ company.otherNames.join(', ') }}</dd>
+      </template>
       <dt>Sponsor register</dt>
       <dd>{{ company.onRegister ? `yes, KvK ${company.kvk}` : 'not on it, or under another name' }}</dd>
       <dt>Website</dt>

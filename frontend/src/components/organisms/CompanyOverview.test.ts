@@ -25,6 +25,10 @@ const similar = [{ id: '8', name: 'Example Nederland B.V.', kvk: '1' }]
 const aJob = { id: '1', role: 'Tester', link: 'https://example.com/1', location: 'Utrecht', postedOn: '' }
 
 describe('CompanyOverview', () => {
+  it('shows the other names', async () => {
+    expect((await show({ otherNames: ['Example', 'Voorbeeld'] })).text()).toContain('Example, Voorbeeld')
+  })
+
   it('warns when the website is a guess', async () => {
     expect((await show({ websiteIsGuess: true })).text()).toContain('Found by name')
   })

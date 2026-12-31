@@ -4,6 +4,7 @@ export function aCompany(part: Partial<Company> = {}): Company {
   return {
     id: '7',
     name: 'Example B.V.',
+    otherNames: [],
     kvk: '12345678',
     onRegister: true,
     website: 'https://example.com',

@@ -25,8 +25,8 @@ func (s *Companies) Similar(ctx context.Context, name string) ([]vacancy.Sponsor
 	return similar, err
 }
 
-// Join moves everything of one company to another, and removes it. Its applications keep
-// the name that you know, so the next one with that name goes to the right company too.
+// Join moves everything of one company to another, and removes it. Its names move too, so
+// the next application or email with such a name goes to the right company.
 func (s *Companies) Join(ctx context.Context, id, into string) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, "LOCK TABLE applications IN SHARE ROW EXCLUSIVE MODE"); err != nil {
@@ -45,6 +45,15 @@ func (s *Companies) Join(ctx context.Context, id, into string) error {
 			return company.ErrCannotJoin
 		}
 		if _, err := tx.Exec(ctx, "UPDATE applications SET company_id = $2 WHERE company_id = $1", id, into); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `
+			INSERT INTO company_names (company_id, name)
+			SELECT kept.id, old.name
+			FROM (SELECT name FROM companies WHERE id = $1 UNION SELECT name FROM company_names WHERE company_id = $1) AS old
+			JOIN companies AS kept ON kept.id = $2 AND lower(kept.name) <> lower(old.name)
+			ON CONFLICT DO NOTHING`, id, into)
+		if err != nil {
 			return err
 		}
 		_, err = tx.Exec(ctx, "DELETE FROM companies WHERE id = $1", id)
