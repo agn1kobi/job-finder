@@ -173,9 +173,20 @@ func domainName(domain string) string {
 	return strings.TrimPrefix(labels[len(labels)-1], "werkenbij")
 }
 
+var aboutApplication = regexp.MustCompile(`(?i)\b(application|applying|applied|interview|kandidaten)\b|sollicit`)
+
+const jobAlerts = "jobalerts-noreply@linkedin.com"
+
+func IsAboutApplication(email Email) bool {
+	return email.FromAddress != jobAlerts && aboutApplication.MatchString(email.Subject+" "+email.Body)
+}
+
 func ReadUpdates(emails []Email) []Update {
 	var updates []Update
 	for _, email := range emails {
+		if !IsAboutApplication(email) {
+			continue
+		}
 		result := ReadResult(email.Subject + ". " + email.Body)
 		if result == NoResult {
 			continue

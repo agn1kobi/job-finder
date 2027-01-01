@@ -43,12 +43,8 @@ func (s *Emails) Save(ctx context.Context, messages []mail.Message) error {
 	})
 }
 
-func (s *Emails) AboutApplications(ctx context.Context) ([]mail.Email, error) {
-	rows, err := s.pool.Query(ctx, `
-		SELECT id, from_name, from_address, subject, body, sent_at AS date FROM emails
-		WHERE from_address <> 'jobalerts-noreply@linkedin.com'
-			AND subject || ' ' || body ~* '\m(application|applying|applied|interview|kandidaten)\M|sollicit'
-		ORDER BY sent_at`)
+func (s *Emails) All(ctx context.Context) ([]mail.Email, error) {
+	rows, err := s.pool.Query(ctx, "SELECT id, from_name, from_address, subject, body, sent_at AS date FROM emails ORDER BY sent_at")
 	if err != nil {
 		return nil, err
 	}

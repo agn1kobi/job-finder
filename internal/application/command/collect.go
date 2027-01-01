@@ -33,7 +33,7 @@ func (c *Commands) downloadEmails(ctx context.Context, progress Progress) (added
 }
 
 func (c *Commands) linkEmails(ctx context.Context) error {
-	emails, err := c.Emails.AboutApplications(ctx)
+	emails, err := c.Emails.All(ctx)
 	if err != nil {
 		return err
 	}
