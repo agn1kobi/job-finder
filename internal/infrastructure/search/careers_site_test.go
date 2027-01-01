@@ -90,6 +90,30 @@ func TestACareersAddressThatLeadsToSomeoneElse(t *testing.T) {
 	}
 }
 
+// shortNamed searches the jobs page of a company with a shorter name on its website, voorbeeld.nl.
+func shortNamed(careersSite string) string {
+	web := fakeweb.Sites{"voorbeeld.nl": `Voorbeeld Kaas`, "voorbeeldjobs.com": careersSite}
+	return checkSponsor(&http.Client{Transport: web}, vacancy.Sponsor{Name: "Voorbeeld Kaas B.V."}).Slug
+}
+
+func TestACareersSiteWithOnlyTheShortName(t *testing.T) {
+	if got := shortNamed(`Work at Voorbeeld ` + oneJob); got != "https://voorbeeldjobs.com" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestACareersSiteThatLinksToTheWebsite(t *testing.T) {
+	if got := shortNamed(`<a href="https://www.voorbeeld.nl/over-ons">About us</a> ` + oneJob); got != "https://voorbeeldjobs.com" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestACareersSiteWithoutNameOrLink(t *testing.T) {
+	if got := shortNamed(`Voorbeelden ` + oneJob); got != "" {
+		t.Errorf("got %q", got)
+	}
+}
+
 func TestACareersSiteOfACompanyWithALongerName(t *testing.T) {
 	if got := boardWith(fakeweb.Sites{"voorbeeldlabsjobs.com": `Voorbeeld Labsen ` + oneJob}); got != "" {
 		t.Errorf("got %q", got)
