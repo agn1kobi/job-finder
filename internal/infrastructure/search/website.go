@@ -1,0 +1,165 @@
+package search
+
+import (
+	"net/http"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/webpage"
+)
+
+const (
+	maxProofPages   = 4
+	guessesTogether = 6
+)
+
+// website is the home page of a company, and how we know that it is theirs: "kvk" or "name".
+type website struct {
+	home  *webpage.Page
+	proof string
+}
+
+func findWebsite(client *http.Client, sponsor vacancy.Sponsor) *website {
+	if home := findByName(client, sponsor); home != nil {
+		return &website{home, "name"}
+	}
+	for hosts := range slices.Chunk(looseGuesses(sponsor.Name), guessesTogether) {
+		if site := firstWithProof(client, homePages(client, hosts), sponsor); site != nil {
+			return site
+		}
+	}
+	return nil
+}
+
+func firstWithProof(client *http.Client, homes []*webpage.Page, sponsor vacancy.Sponsor) *website {
+	for _, home := range homes {
+		if home == nil || !isUsable(home, sponsor) {
+			continue
+		}
+		if proof := proofOn(client, home, sponsor); proof != "" {
+			return &website{home, proof}
+		}
+	}
+	return nil
+}
+
+// homePages keeps the order of the hosts, because the first ones are the best guesses.
+func homePages(client *http.Client, hosts []string) []*webpage.Page {
+	pages := make([]*webpage.Page, len(hosts))
+	var wait sync.WaitGroup
+	for i, host := range hosts {
+		wait.Go(func() { pages[i] = firstPage(client, "https://"+host, "https://www."+host) })
+	}
+	wait.Wait()
+	return pages
+}
+
+func findByName(client *http.Client, sponsor vacancy.Sponsor) *webpage.Page {
+	for _, name := range siteNames(sponsor.Name) {
+		for _, ending := range []string{".nl", ".com"} {
+			page := firstPage(client, "https://"+name+ending, "https://www."+name+ending)
+			if page != nil && isSiteOf(page, sponsor) {
+				return page
+			}
+		}
+	}
+	return nil
+}
+
+var generalWord = regexp.MustCompile(`^(services?|technology|technologies|tech|solutions?|engineering|software|management|logistics|sales|trading|holdings?|operations?|finance|investments?|group|groep|europe|european|emea|eu|nederland|netherlands|nl|international|global|benelux|digital|systems?|consulting|consultancy|research|development|innovation|products?|industries|industry|industrial|facilities|support|production|manufacturing|marketing|media|labs?|it|ict|the|branch|holland|amsterdam|rotterdam|eindhoven|utrecht|company|capital|partners|ii|and|en)$`)
+
+// looseGuesses are addresses that can easily be of another company, so a site there needs proof.
+func looseGuesses(company string) []string {
+	words := strings.Fields(nameWords(company))
+	hosts := hostsOf(siteNames(company), ".eu", ".io", ".ai", ".net", ".org")
+	for end := len(words) - 1; end > 0 && generalWord.MatchString(words[end]); end-- {
+		hosts = append(hosts, hostsOf(joined(words[:end]), ".nl", ".com", ".eu", ".io", ".ai", ".net")...)
+	}
+	if len(words) > 2 {
+		hosts = append(hosts, hostsOf(joined(words[:2]), ".nl", ".com")...)
+	}
+	if len(words) > 1 && !generalWord.MatchString(words[0]) {
+		hosts = append(hosts, hostsOf(words[:1], ".nl", ".com")...)
+	}
+	return unique(hosts)
+}
+
+func hostsOf(names []string, endings ...string) []string {
+	var hosts []string
+	for _, name := range names {
+		for _, ending := range endings {
+			if len(name) > 2 {
+				hosts = append(hosts, name+ending)
+			}
+		}
+	}
+	return hosts
+}
+
+func unique(hosts []string) []string {
+	var kept []string
+	for _, host := range hosts {
+		if !slices.Contains(kept, host) {
+			kept = append(kept, host)
+		}
+	}
+	return kept
+}
+
+func joined(words []string) []string {
+	return []string{strings.Join(words, ""), strings.Join(words, "-")}
+}
+
+var companyPage = regexp.MustCompile(`(?i)contact|privacy|terms|voorwaarden|impressum|imprint|legal|about|over-ons|colofon`)
+
+// proofOn looks for the KvK number, which most Dutch companies show at the bottom or on a page
+// like "contact", and else for the full name.
+func proofOn(client *http.Client, home *webpage.Page, sponsor vacancy.Sponsor) string {
+	if showsKvK(home, sponsor) {
+		return "kvk"
+	}
+	named := showsFullName(home, sponsor)
+	for _, address := range companyPages(home) {
+		page, err := webpage.Read(client, address)
+		if err != nil {
+			continue
+		}
+		if showsKvK(page, sponsor) {
+			return "kvk"
+		}
+		named = named || showsFullName(page, sponsor)
+	}
+	if named {
+		return "name"
+	}
+	return ""
+}
+
+func companyPages(home *webpage.Page) []string {
+	var found []string
+	for _, link := range home.Links() {
+		address := link.URL.String()
+		if len(found) < maxProofPages && link.URL.Host == home.URL.Host && companyPage.MatchString(link.URL.Path) && !slices.Contains(found, address) {
+			found = append(found, address)
+		}
+	}
+	return found
+}
+
+func showsKvK(page *webpage.Page, sponsor vacancy.Sponsor) bool {
+	if len(sponsor.KvK) != 8 {
+		return false
+	}
+	// Some write it as 12 34 56 78 or 1234.5678.
+	digits := strings.Join(strings.Split(sponsor.KvK, ""), `[ .]?`)
+	return regexp.MustCompile(`\b` + digits + `\b`).MatchString(page.HTML)
+}
+
+// A name of one word is no proof, because it can be the name of many companies.
+func showsFullName(page *webpage.Page, sponsor vacancy.Sponsor) bool {
+	name := nameWords(sponsor.Name)
+	return strings.Contains(name, " ") && strings.Contains(" "+vacancy.Words(page.Doc.Text())+" ", " "+name+" ")
+}

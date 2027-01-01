@@ -1,11 +1,13 @@
 package search
 
 import (
+	"net"
 	"net/http"
 	"regexp"
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/agn1kobi/job-finder/internal/domain/company"
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
@@ -20,6 +22,13 @@ const (
 
 // Websites looks on the internet for the website and the jobs page of a company.
 type Websites struct{ Internet *http.Client }
+
+// NewWebsites gives up early on an address where nothing answers, because most guesses are wrong.
+func NewWebsites() Websites {
+	dialer := &net.Dialer{Timeout: 3 * time.Second}
+	transport := &http.Transport{DialContext: dialer.DialContext, TLSHandshakeTimeout: 3 * time.Second, ForceAttemptHTTP2: true, IdleConnTimeout: 10 * time.Second}
+	return Websites{Internet: &http.Client{Timeout: 10 * time.Second, Transport: transport}}
+}
 
 func (w Websites) Search(sponsors []vacancy.Sponsor) []company.Found {
 	var wait sync.WaitGroup
@@ -38,32 +47,17 @@ func (w Websites) Search(sponsors []vacancy.Sponsor) []company.Found {
 
 func checkSponsor(client *http.Client, sponsor vacancy.Sponsor) company.Found {
 	found := company.Found{Board: company.Board{Sponsor: sponsor}}
-	home := findWebsite(client, sponsor)
-	if home == nil {
+	site := findWebsite(client, sponsor)
+	if site == nil {
 		return found
 	}
-	found.Website = home.URL.String()
-	pages := careersPages(client, home, sponsor)
-	found.Proof = "name"
-	for _, page := range append(pages, home) {
-		if len(sponsor.KvK) == 8 && strings.Contains(page.HTML, sponsor.KvK) {
-			found.Proof = "kvk"
-		}
+	found.Website, found.Proof = site.home.URL.String(), site.proof
+	pages := careersPages(client, site.home, sponsor)
+	if slices.ContainsFunc(append(pages, site.home), func(page *webpage.Page) bool { return showsKvK(page, sponsor) }) {
+		found.Proof = "kvk"
 	}
 	found.Board = bestBoard(client, sponsor, pages)
 	return found
-}
-
-func findWebsite(client *http.Client, sponsor vacancy.Sponsor) *webpage.Page {
-	for _, name := range siteNames(sponsor.Name) {
-		for _, ending := range []string{".nl", ".com"} {
-			page := firstPage(client, "https://"+name+ending, "https://www."+name+ending)
-			if page != nil && isSiteOf(page, sponsor) {
-				return page
-			}
-		}
-	}
-	return nil
 }
 
 func firstPage(client *http.Client, addresses ...string) *webpage.Page {
@@ -80,8 +74,12 @@ var (
 	extraWord = regexp.MustCompile(`\b(holding|group|groep|nederland|netherlands|the netherlands|benelux|europe|international|stichting|coöperatie)\b`)
 )
 
+func nameWords(company string) string {
+	return vacancy.Words(vacancy.WithoutLegalForm(brackets.ReplaceAllString(company, " ")))
+}
+
 func siteNames(company string) []string {
-	full := vacancy.Words(vacancy.WithoutLegalForm(brackets.ReplaceAllString(company, " ")))
+	full := nameWords(company)
 	short := vacancy.Words(extraWord.ReplaceAllString(full, " "))
 	var names []string
 	for _, name := range []string{full, short} {
@@ -97,8 +95,12 @@ func siteNames(company string) []string {
 
 var forSale = regexp.MustCompile(`(?i)domain (name )?(is |may be )?for sale|buy this domain|domein(naam)? (is )?te koop|parked (free|domain)`)
 
+func isUsable(page *webpage.Page, sponsor vacancy.Sponsor) bool {
+	return !isOfSomebodyElse(page.URL, sponsor) && !forSale.MatchString(page.HTML)
+}
+
 func isSiteOf(page *webpage.Page, sponsor vacancy.Sponsor) bool {
-	if isOfSomebodyElse(page.URL, sponsor) || forSale.MatchString(page.HTML) {
+	if !isUsable(page, sponsor) {
 		return false
 	}
 	text := strings.ReplaceAll(vacancy.Words(page.Doc.Text()), " ", "")

@@ -77,7 +77,7 @@ func newServer(pool *pgxpool.Pool, client *http.Client, connect func(context.Con
 		Now: time.Now, Applications: applications, Companies: companies, Jobs: jobs, Emails: repository.NewEmails(pool), Runs: runs,
 		Inbox:    &gmail.Account{Connect: connect, Address: gmail.URL, Since: firstEmail},
 		JobSites: jobsite.Sites{Internet: client}, Backups: backup.Maker{Pool: pool},
-		Register: search.Register{Internet: client}, Websites: search.Websites{Internet: &http.Client{Timeout: 10 * time.Second}},
+		Register: search.Register{Internet: client}, Websites: search.NewWebsites(),
 	}
 	queries := &query.Queries{Now: time.Now, Applications: applications, CompanyStore: companies, Jobs: jobs, Runs: runs}
 	return web.New(commands, queries)
