@@ -3,7 +3,6 @@ package application
 import (
 	"cmp"
 	"slices"
-	"sort"
 	"time"
 
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
@@ -50,7 +49,6 @@ func withoutSeen(jobs []vacancy.Job, log []Entry) (unseen []vacancy.Job) {
 
 const maxAge = 30 * 24 * time.Hour
 
-// PickNew excludes old jobs and returns the newest jobs first.
 func PickNew(jobs []vacancy.Job, log []Entry, limit int, now time.Time) []vacancy.Job {
 	var recent []vacancy.Job
 
@@ -60,8 +58,8 @@ func PickNew(jobs []vacancy.Job, log []Entry, limit int, now time.Time) []vacanc
 		}
 	}
 
-	sort.Slice(recent, func(i, j int) bool {
-		return recent[i].NewSince().After(recent[j].NewSince())
+	slices.SortFunc(recent, func(a, b vacancy.Job) int {
+		return b.NewSince().Compare(a.NewSince())
 	})
 
 	return recent[:min(limit, len(recent))]
