@@ -19,7 +19,7 @@ func apiWithProposals(t *testing.T) *testAPI {
 		('invite', '', '2026-12-05', '', 'jobs@example.com', 'Your application for Data Engineer', 'We invite you to an interview.', '{}'),
 		('no', '', '2026-12-09', '', 'jobs@example.com', 'Your application for Data Engineer', 'We regret to inform you.', '{}'),
 		('new', '', '2026-12-10', '', 'jobs@other.example', 'Your application for Software Tester', 'Thank you for applying.', '{}')`)
-	emails, err := repository.NewEmails(api.pool).AboutApplications(context.Background())
+	emails, err := repository.NewEmails(api.pool).All(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}

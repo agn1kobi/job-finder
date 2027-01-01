@@ -5,7 +5,7 @@ import "context"
 type Repository interface {
 	Missing(ctx context.Context, ids []string) ([]string, error)
 	Save(ctx context.Context, messages []Message) error
-	AboutApplications(ctx context.Context) ([]Email, error)
+	All(ctx context.Context) ([]Email, error)
 }
 
 // Inbox asks which emails are missing, and hands those over in parts, with how many there are in total.

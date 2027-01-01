@@ -102,3 +102,28 @@ func TestFindCompany(t *testing.T) {
 		})
 	}
 }
+
+func TestIsAboutApplication(t *testing.T) {
+	for name, tt := range map[string]struct {
+		email Email
+		want  bool
+	}{
+		"in the subject":         {Email{Subject: "Je sollicitatie"}, true},
+		"in the text":            {Email{Subject: "Hello", Body: "Thank you for APPLYING."}, true},
+		"something else":         {Email{Subject: "Lunch?"}, false},
+		"only part of a word":    {Email{Subject: "Our applications team"}, false},
+		"a list with other jobs": {Email{Subject: "Jobs you applied for", FromAddress: jobAlerts}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := IsAboutApplication(tt.email); got != tt.want {
+				t.Errorf("got %v", got)
+			}
+		})
+	}
+}
+
+func TestReadUpdatesSkipsListsWithOtherJobs(t *testing.T) {
+	if got := ReadUpdates([]Email{{Subject: "Thank you for applying", FromAddress: jobAlerts}}); len(got) != 0 {
+		t.Errorf("got %+v", got)
+	}
+}

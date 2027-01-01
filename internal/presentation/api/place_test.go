@@ -24,7 +24,7 @@ func apiWithUnclearEmail(t *testing.T) *testAPI {
 
 func linkAgain(t *testing.T, api *testAPI) {
 	t.Helper()
-	emails, err := repository.NewEmails(api.pool).AboutApplications(context.Background())
+	emails, err := repository.NewEmails(api.pool).All(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
