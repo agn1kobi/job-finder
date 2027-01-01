@@ -31,6 +31,7 @@ describe('CompanyList', () => {
       all: 120,
       mine: 1,
       broken: 0,
+      toCheck: 0,
       pageSize: 50,
       companies: [aCompany({ name: 'Example B.V.' })],
     })
@@ -78,6 +79,7 @@ describe('CompanyList', () => {
       all: 0,
       mine: 0,
       broken: 0,
+      toCheck: 0,
       pageSize: 50,
       companies: [],
     })
@@ -87,5 +89,20 @@ describe('CompanyList', () => {
   it('says what went wrong', async () => {
     vi.spyOn(api, 'getCompanies').mockRejectedValue(new ApiError(500, 'It is down.'))
     expect((await open()).list.get('[role=alert]').text()).toBe('It is down.')
+  })
+})
+
+describe('CompanyList, to check by hand', () => {
+  it('takes a company that I looked at out of the list', async () => {
+    const counts = { all: 1, mine: 0, broken: 0, pageSize: 50 }
+    vi.spyOn(api, 'getCompanies')
+      .mockResolvedValueOnce({ ...counts, toCheck: 1, companies: [aCompany({ needsCheck: true })] })
+      .mockResolvedValueOnce({ ...counts, toCheck: 0, companies: [] })
+    const lookAt = vi.spyOn(api, 'lookAt').mockResolvedValue(aCompany())
+    const { list } = await open('/?show=toCheck')
+    await button(list, 'I looked')?.trigger('click')
+    await flushPromises()
+    expect(lookAt).toHaveBeenCalledWith('7')
+    expect(list.text()).toContain('Nothing here.')
   })
 })

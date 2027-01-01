@@ -16,10 +16,17 @@ func (q *Queries) Companies(ctx context.Context, group, search string, page int)
 	if err != nil {
 		return list, err
 	}
-	list = CompanyList{All: counts.All, Mine: counts.Mine, Broken: counts.Broken}
-	found, err := q.CompanyStore.List(ctx, company.Group(group), search, (page-1)*CompaniesOnAPage, CompaniesOnAPage)
+	all, err := q.CompanyStore.OnRegister(ctx, search)
 	if err != nil {
 		return list, err
+	}
+	toCheck, from := company.ToCheck(all), (page-1)*CompaniesOnAPage
+	list = CompanyList{All: counts.All, Mine: counts.Mine, Broken: counts.Broken, ToCheck: len(toCheck)}
+	found := toCheck[min(from, len(toCheck)):min(from+CompaniesOnAPage, len(toCheck))]
+	if company.Group(group) != company.Check {
+		if found, err = q.CompanyStore.List(ctx, company.Group(group), search, from, CompaniesOnAPage); err != nil {
+			return list, err
+		}
 	}
 	for _, one := range found {
 		list.Companies = append(list.Companies, answerCompany(one))

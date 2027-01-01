@@ -82,3 +82,21 @@ describe('CompanyOverview', () => {
     expect(page.get('[role=alert]').text()).toBe('cannot join')
   })
 })
+
+describe('CompanyOverview, checked by hand', () => {
+  it('remembers that I looked', async () => {
+    const page = await show({ needsCheck: true })
+    vi.spyOn(api, 'lookAt').mockResolvedValue(aCompany({ lookedAt: '2026-12-31T10:00:00Z' }))
+    await page.get('button').trigger('click')
+    await flushPromises()
+    expect(page.text()).toContain('on 2026-12-31')
+  })
+
+  it('takes back that I looked', async () => {
+    const page = await show({ lookedAt: '2026-12-31T10:00:00Z' })
+    vi.spyOn(api, 'forgetLook').mockResolvedValue(aCompany({ needsCheck: true }))
+    await page.get('button').trigger('click')
+    await flushPromises()
+    expect(page.text()).toContain('not yet')
+  })
+})

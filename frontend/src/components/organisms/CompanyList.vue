@@ -2,7 +2,8 @@
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { getCompanies, groups, type Group } from '@/api/companies'
+import { getCompanies, groups, lookAt, type Group } from '@/api/companies'
+import { useAction } from '@/api/useAction'
 import { useRequest } from '@/api/useRequest'
 import DataTable from '@/components/atoms/DataTable.vue'
 import CompanyRow from '@/components/molecules/CompanyRow.vue'
@@ -11,7 +12,12 @@ import ProblemMessage from '@/components/molecules/ProblemMessage.vue'
 import SearchField from '@/components/molecules/SearchField.vue'
 import TabList from '@/components/molecules/TabList.vue'
 
-const names: Record<Group, string> = { all: 'all', mine: 'my companies', broken: 'jobs page broken' }
+const names: Record<Group, string> = {
+  all: 'all',
+  mine: 'my companies',
+  toCheck: 'to check by hand',
+  broken: 'jobs page broken',
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -24,6 +30,14 @@ const { data: list, problem, load } = useRequest(() => getCompanies(group.value,
 watch([group, search, page], load)
 
 const tabs = computed(() => groups.map((name) => ({ name: names[name], count: list.value?.[name] ?? 0 })))
+
+const { running, problem: refused, run } = useAction()
+const markLooked = (id: string) =>
+  run(id, async () => {
+    await lookAt(id)
+    await load()
+    return ''
+  })
 
 function look(part: { show?: string | undefined; search?: string | undefined; page?: number }) {
   void router.replace({ query: { ...route.query, page: undefined, ...part } })
@@ -38,8 +52,19 @@ const choose = (tab: string) => {
   <ProblemMessage v-if="problem" :problem="problem" />
   <template v-if="list">
     <TabList label="Which companies" :tabs="tabs" :current="names[group]" @choose="choose" />
+    <p v-if="group === 'toCheck'">
+      These companies probably have jobs for you, but the app could not read them. The most likely ones come
+      first.
+    </p>
+    <ProblemMessage v-if="refused" :problem="refused" />
     <DataTable :columns="['Company', 'Website', 'Jobs page', 'My jobs there']">
-      <CompanyRow v-for="company in list.companies" :key="company.id" :company="company" />
+      <CompanyRow
+        v-for="company in list.companies"
+        :key="company.id"
+        :company="company"
+        :busy="running !== ''"
+        @looked="markLooked(company.id)"
+      />
     </DataTable>
     <p v-if="!list.companies.length">Nothing here.</p>
     <PageButtons :page="page" :size="list.pageSize" :total="list[group]" @go="look({ page: $event })" />

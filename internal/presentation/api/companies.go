@@ -34,6 +34,8 @@ type companyPage struct {
 	Website        string            `json:"website"`
 	WebsiteIsGuess bool              `json:"websiteIsGuess"`
 	Note           string            `json:"note"`
+	LookedAt       *time.Time        `json:"lookedAt"`
+	NeedsCheck     bool              `json:"needsCheck"`
 	JobsPage       *jobsPage         `json:"jobsPage"`
 	Jobs           []openJob         `json:"jobs"`
 	Applications   []applicationJSON `json:"applications"`
@@ -61,7 +63,7 @@ func (api *API) showCompany(r *http.Request, id string) (companyPage, error) {
 func toCompany(found query.Company) companyPage {
 	shown := companyPage{
 		ID: found.ID, Name: found.Name, OtherNames: found.OtherNames, KvK: found.KvK, OnRegister: found.OnRegister,
-		Website: found.Website, WebsiteIsGuess: found.WebsiteIsGuess, Note: found.Note, JobsPage: (*jobsPage)(found.JobsPage),
+		Website: found.Website, WebsiteIsGuess: found.WebsiteIsGuess, Note: found.Note, LookedAt: found.LookedAt, NeedsCheck: found.NeedsCheck, JobsPage: (*jobsPage)(found.JobsPage),
 		Jobs: []openJob{}, Applications: []applicationJSON{}, Similar: []sponsor{},
 	}
 	for _, job := range found.Jobs {
@@ -80,6 +82,7 @@ type companyList struct {
 	All       int           `json:"all"`
 	Mine      int           `json:"mine"`
 	Broken    int           `json:"broken"`
+	ToCheck   int           `json:"toCheck"`
 	PageSize  int           `json:"pageSize"`
 	Companies []companyPage `json:"companies"`
 }
@@ -91,11 +94,22 @@ func (api *API) companies(r *http.Request) (companyList, error) {
 		return companyList{}, errUnreadable
 	}
 	found, err := api.queries.Companies(r.Context(), cmp.Or(asked.Get("show"), "all"), asked.Get("search"), page)
-	list := companyList{All: found.All, Mine: found.Mine, Broken: found.Broken, PageSize: query.CompaniesOnAPage, Companies: []companyPage{}}
+	list := companyList{All: found.All, Mine: found.Mine, Broken: found.Broken, ToCheck: found.ToCheck, PageSize: query.CompaniesOnAPage, Companies: []companyPage{}}
 	for _, one := range found.Companies {
 		list.Companies = append(list.Companies, toCompany(one))
 	}
 	return list, err
+}
+
+func (api *API) lookAtCompany(r *http.Request) (companyPage, error) { return api.setLook(r, true) }
+
+func (api *API) forgetLook(r *http.Request) (companyPage, error) { return api.setLook(r, false) }
+
+func (api *API) setLook(r *http.Request, looked bool) (companyPage, error) {
+	if err := api.commands.LookedAt(r.Context(), r.PathValue("id"), looked); err != nil {
+		return companyPage{}, err
+	}
+	return api.company(r)
 }
 
 const lastPage = 1_000_000

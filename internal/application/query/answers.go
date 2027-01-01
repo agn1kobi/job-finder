@@ -173,6 +173,8 @@ type Company struct {
 	Website        string
 	WebsiteIsGuess bool
 	Note           string
+	LookedAt       *time.Time
+	NeedsCheck     bool
 	JobsPage       *JobsPage
 	Jobs           []Job
 	Applications   []Application
@@ -182,11 +184,11 @@ type Company struct {
 func answerCompany(found company.Company) Company {
 	return Company{
 		Sponsor: Sponsor(found.Sponsor), OtherNames: found.OtherNames, OnRegister: found.OnRegister, Website: found.Website, WebsiteIsGuess: found.WebsiteIsGuess(),
-		Note: found.Note, JobsPage: answerJobsPage(found),
+		Note: found.Note, LookedAt: found.LookedAt, NeedsCheck: found.NeedsCheck(), JobsPage: answerJobsPage(found),
 	}
 }
 
 type CompanyList struct {
-	All, Mine, Broken int
-	Companies         []Company // their jobs are only those that fit and are not in the list yet
+	All, Mine, Broken, ToCheck int
+	Companies                  []Company // their jobs are only those that fit and are not in the list yet
 }
