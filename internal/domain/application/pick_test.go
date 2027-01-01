@@ -1,7 +1,6 @@
 package application
 
 import (
-	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -44,27 +43,25 @@ func TestPickJobs(t *testing.T) {
 	}
 }
 
-func countUndated(jobs []vacancy.Job) (undated int) {
-	for _, job := range jobs {
-		if job.PostedOn.IsZero() {
-			undated++
-		}
+func TestPickNewExcludesJobsWithoutDate(t *testing.T) {
+	jobs := []vacancy.Job{
+		job("A", "Developer", 1),
+		{Company: "Undated", Role: "Developer"},
+		job("B", "Developer", 2),
 	}
-	return undated
-}
 
-func TestPickNewLeavesRoomForJobsWithoutDate(t *testing.T) {
-	var jobs []vacancy.Job
-	for _, name := range []string{"A", "B", "C", "D"} {
-		jobs = append(jobs, job("Dated"+name, "Developer", 1), vacancy.Job{Company: "Undated" + name, Role: "Developer"})
+	now := time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC)
+
+	got := PickNew(jobs, nil, 15, now)
+
+	if len(got) != 2 {
+		t.Fatalf("got %d jobs, want 2", len(got))
 	}
-	for _, tt := range []struct{ limit, dated, undated int }{{3, 2, 1}, {7, 4, 3}, {100, 4, 4}} {
-		t.Run(fmt.Sprintf("limit %d", tt.limit), func(t *testing.T) {
-			got := PickNew(jobs, nil, tt.limit, time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC))
-			if undated := countUndated(got); undated != tt.undated || len(got)-undated != tt.dated {
-				t.Errorf("got %d with a date and %d without, want %d and %d", len(got)-undated, undated, tt.dated, tt.undated)
-			}
-		})
+
+	for _, job := range got {
+		if job.PostedOn.IsZero() {
+			t.Errorf("unexpected undated job: %v", job)
+		}
 	}
 }
 
@@ -120,5 +117,37 @@ func TestPickNewLeavesOutOldJobs(t *testing.T) {
 	now := older.PostedOn.Add(maxAge + time.Hour)
 	if got := PickNew([]vacancy.Job{older, newer}, nil, 15, now); !slices.Equal(got, []vacancy.Job{newer}) {
 		t.Errorf("got %v", got)
+	}
+}
+
+func TestPickNewSortsNewestFirst(t *testing.T) {
+	oldest := job("A", "Developer", 1)
+	newest := job("B", "Developer", 20)
+	middle := job("C", "Developer", 10)
+
+	now := time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC)
+
+	got := PickNew([]vacancy.Job{oldest, newest, middle}, nil, 15, now)
+	want := []vacancy.Job{newest, middle, oldest}
+
+	if !slices.Equal(got, want) {
+		t.Errorf("\ngot  %v\nwant %v", got, want)
+	}
+}
+
+func TestPickNewRespectsLimitAfterSorting(t *testing.T) {
+	jobs := []vacancy.Job{
+		job("A", "Developer", 1),
+		job("B", "Developer", 20),
+		job("C", "Developer", 10),
+	}
+
+	now := time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC)
+
+	got := PickNew(jobs, nil, 2, now)
+	want := []vacancy.Job{jobs[1], jobs[2]}
+
+	if !slices.Equal(got, want) {
+		t.Errorf("\ngot  %v\nwant %v", got, want)
 	}
 }

@@ -49,17 +49,18 @@ func withoutSeen(jobs []vacancy.Job, log []Entry) (unseen []vacancy.Job) {
 
 const maxAge = 30 * 24 * time.Hour
 
-// PickNew leaves out old jobs, and keeps some room for jobs of which the age is not known.
 func PickNew(jobs []vacancy.Job, log []Entry, limit int, now time.Time) []vacancy.Job {
-	var recent, ageless []vacancy.Job
+	var recent []vacancy.Job
+
 	for _, job := range PickJobs(jobs, log, len(jobs)) {
-		if since := job.NewSince(); since.IsZero() {
-			ageless = append(ageless, job)
-		} else if now.Sub(since) <= maxAge {
+		if since := job.NewSince(); !since.IsZero() && now.Sub(since) <= maxAge {
 			recent = append(recent, job)
 		}
 	}
-	room := min(limit/3, len(ageless))
-	recent = recent[:min(limit-room, len(recent))]
-	return append(recent, ageless[:min(limit-len(recent), len(ageless))]...)
+
+	slices.SortFunc(recent, func(a, b vacancy.Job) int {
+		return b.NewSince().Compare(a.NewSince())
+	})
+
+	return recent[:min(limit, len(recent))]
 }
