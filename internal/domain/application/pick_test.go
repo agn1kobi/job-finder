@@ -79,7 +79,7 @@ func TestPickJobsTakesTheSameJobOnce(t *testing.T) {
 	}{
 		{"a sister company with the same link", linked("Sister", "https://example.com/1"), 1},
 		{"the same role in another place", linked("Example", "https://example.com/2"), 1},
-		{"the same role at another company", linked("Other", "https://example.org/1"), 2},
+		{"the same role at another company", linked("Other", "https://other.test/1"), 2},
 		{"another company, both without a link", linked("Other", ""), 2},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -104,6 +104,13 @@ func TestPickJobsKeepsTheNewestOfTheSameJob(t *testing.T) {
 func TestPickJobsKnowsAnApplicationAtTheSisterCompany(t *testing.T) {
 	log := []Entry{{Company: "Example", Role: "Developer", Link: "https://example.com/1"}}
 	if got := PickJobs([]vacancy.Job{{Company: "Sister", Role: "Developer", URL: "https://example.com/1"}}, log, 15); len(got) != 0 {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestPickJobsKnowsAnApplicationAtTheCompanyBehindTheAddress(t *testing.T) {
+	log := []Entry{{Company: "Example", Role: "Developer"}}
+	if got := PickJobs([]vacancy.Job{{Company: "Investor", Role: "Developer", URL: "https://examplebv.recruitee.com/o/developer"}}, log, 15); len(got) != 0 {
 		t.Errorf("got %v", got)
 	}
 }

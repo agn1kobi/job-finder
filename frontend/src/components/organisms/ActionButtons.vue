@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 
 import { checkEmail, findJobs, makeBackup } from '@/api/actions'
 import { changed } from '@/api/changes'
@@ -9,6 +10,7 @@ import MessageText from '@/components/atoms/MessageText.vue'
 import ProblemMessage from '@/components/molecules/ProblemMessage.vue'
 import { saveFile } from '@/saveFile'
 
+const router = useRouter()
 const { running, message, problem, run } = useAction()
 const progress = ref('')
 
@@ -28,7 +30,10 @@ const email = () =>
 
 const jobs = () =>
   start('jobs', 'Downloading the jobs of all companies. This can take a minute…', async () => {
-    return `${String(await findJobs())} new jobs added under "to apply".`
+    const added = await findJobs()
+    // The list of all jobs starts with the ones that I just applied to, so the new ones are easy to miss there.
+    if (added) void router.push({ path: '/', query: { show: 'to apply' } })
+    return `${String(added)} new jobs added under "to apply".`
   })
 
 const backup = () =>

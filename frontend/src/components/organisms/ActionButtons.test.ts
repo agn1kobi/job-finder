@@ -7,6 +7,9 @@ import { ApiError } from '@/api/client'
 import ActionButtons from '@/components/organisms/ActionButtons.vue'
 import * as files from '@/saveFile'
 
+const push = vi.fn()
+vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
+
 const click = (buttons: VueWrapper, i: number) => buttons.findAll('button')[i]?.trigger('click')
 const messageOf = (buttons: VueWrapper) => buttons.get('[role=status]').text()
 
@@ -37,13 +40,6 @@ describe('ActionButtons', () => {
     expect(messageOf(buttons)).toBe(want)
   })
 
-  it('says how many jobs are new', async () => {
-    vi.spyOn(api, 'findJobs').mockResolvedValue(3)
-    await click(buttons, 1)
-    await flushPromises()
-    expect(messageOf(buttons)).toBe('3 new jobs added under "to apply".')
-  })
-
   it('saves the backup as a file', async () => {
     const file = new Blob()
     const saveFile = vi.spyOn(files, 'saveFile').mockReturnValue()
@@ -72,5 +68,31 @@ describe('ActionButtons', () => {
     await click(buttons, 1)
     await flushPromises()
     expect(changes.value).toBe(before + 1)
+  })
+})
+
+describe('Find new jobs', () => {
+  let buttons: VueWrapper
+
+  beforeEach(() => {
+    push.mockClear()
+    buttons = mount(ActionButtons)
+  })
+
+  it('says how many jobs are new', async () => {
+    vi.spyOn(api, 'findJobs').mockResolvedValue(3)
+    await click(buttons, 1)
+    await flushPromises()
+    expect(messageOf(buttons)).toBe('3 new jobs added under "to apply".')
+  })
+
+  it.each([
+    [3, [[{ path: '/', query: { show: 'to apply' } }]]],
+    [0, []],
+  ])('after %i new jobs, opens only the ones to apply to', async (added, want) => {
+    vi.spyOn(api, 'findJobs').mockResolvedValue(added)
+    await click(buttons, 1)
+    await flushPromises()
+    expect(push.mock.calls).toEqual(want)
   })
 })
