@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -22,6 +23,8 @@ var readers = map[string]func(io.Reader, vacancy.Sponsor) ([]vacancy.Job, error)
 	"smartrecruiters": ParseSmartRecruiters,
 	"personio":        ParsePersonio,
 	"teamtailor":      ParseTeamtailor,
+	"hibob":           ParseHiBob,
+	"bamboohr":        ParseBambooHR,
 }
 
 func day(t time.Time) time.Time {
@@ -115,12 +118,37 @@ func Fetch(client *http.Client, board company.Board) ([]vacancy.Job, error) {
 	if board.Kind == "page" {
 		return fetchPageJobs(client, board)
 	}
-	body, err := webpage.Open(client, board.Address())
+	body, err := webpage.OpenWith(client, board.Address(), headerFor(board))
 	if err != nil {
 		return nil, err
 	}
 	defer body.Close()
-	return readers[board.Kind](body, board.Sponsor)
+	jobs, err := readers[board.Kind](body, board.Sponsor)
+	if err != nil {
+		return nil, err
+	}
+	return withFullLinks(jobs, board)
+}
+
+// HiBob wants the name of the company here too.
+func headerFor(board company.Board) http.Header {
+	if board.Kind == "hibob" {
+		return http.Header{"Companyidentifier": {board.Slug}}
+	}
+	return nil
+}
+
+func withFullLinks(jobs []vacancy.Job, board company.Board) ([]vacancy.Job, error) {
+	address, err := url.Parse(board.Address())
+	if err != nil {
+		return nil, err
+	}
+	for i, job := range jobs {
+		if strings.HasPrefix(job.URL, "/") {
+			jobs[i].URL = address.Scheme + "://" + address.Host + job.URL
+		}
+	}
+	return jobs, nil
 }
 
 const boardsAtOnce = 50

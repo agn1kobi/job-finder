@@ -27,7 +27,7 @@ type Websites struct{ Internet *http.Client }
 func NewWebsites() Websites {
 	dialer := &net.Dialer{Timeout: 3 * time.Second}
 	transport := &http.Transport{DialContext: dialer.DialContext, TLSHandshakeTimeout: 3 * time.Second, ForceAttemptHTTP2: true, IdleConnTimeout: 10 * time.Second}
-	return Websites{Internet: &http.Client{Timeout: 10 * time.Second, Transport: transport}}
+	return Websites{Internet: &http.Client{Timeout: 10 * time.Second, Transport: oneAtATime(transport)}}
 }
 
 func (w Websites) Search(sponsors []vacancy.Sponsor) []company.Found {
@@ -58,25 +58,28 @@ func checkSponsor(client *http.Client, sponsor vacancy.Sponsor) company.Found {
 	}
 	board, jobs := bestBoard(client, sponsor, pages)
 	if jobs == 0 {
-		board = boardOnCareersSite(client, site.home, board)
+		board, jobs = boardOnCareersSite(client, site.home, board)
+	}
+	if jobs == 0 {
+		board = boardByName(client, site.home, board)
 	}
 	found.Board = board
 	return found
 }
 
 // boardOnCareersSite gives back the board it got, unless a separate careers website has something better.
-func boardOnCareersSite(client *http.Client, home *webpage.Page, board company.Board) company.Board {
+func boardOnCareersSite(client *http.Client, home *webpage.Page, board company.Board) (company.Board, int) {
 	for _, site := range careersSites(client, home, board.Sponsor) {
 		pages := append([]*webpage.Page{site}, careersPages(client, site, board.Sponsor)...)
 		other, jobs := bestBoard(client, board.Sponsor, pages)
 		if jobs > 0 {
-			return other
+			return other, jobs
 		}
 		if board.Kind == "" {
 			board = other
 		}
 	}
-	return board
+	return board, 0
 }
 
 func firstPage(client *http.Client, addresses ...string) *webpage.Page {
@@ -176,9 +179,11 @@ var boardLinks = []struct {
 	{"smartrecruiters", regexp.MustCompile(`(?:careers|jobs)\.smartrecruiters\.com/([\w-]+)`)},
 	{"personio", regexp.MustCompile(`([\w-]+)\.jobs\.personio\.(?:de|com)`)},
 	{"teamtailor", regexp.MustCompile(`([\w-]+\.teamtailor\.com)`)},
+	{"hibob", regexp.MustCompile(`([\w-]+)\.careers\.hibob\.com`)},
+	{"bamboohr", regexp.MustCompile(`([\w-]+)\.bamboohr\.com`)},
 }
 
-var notSlug = regexp.MustCompile(`(?i)^(www|api|app|embed|static|assets|cdn|careers?|jobs|support|help|docs)(\.|$)`)
+var notSlug = regexp.MustCompile(`(?i)^(www|api|app|embed|static|assets|cdn|careers?|jobs|support|help|docs|resources|images)(\.|$)`)
 
 func boardsOn(page *webpage.Page, sponsor vacancy.Sponsor) []company.Board {
 	var boards []company.Board

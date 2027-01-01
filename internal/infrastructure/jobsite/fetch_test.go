@@ -50,3 +50,24 @@ func TestOneBrokenBoardDoesNotStopTheRest(t *testing.T) {
 		t.Errorf("the good board = %+v", up)
 	}
 }
+
+func TestBambooHR(t *testing.T) {
+	web := fakeweb.Sites{"example.bamboohr.com/careers/list": `{"result": [{"id": "7", "jobOpeningName": "Backend Engineer",
+		"location": {"city": "Delft", "state": null}, "atsLocation": {"city": null, "country": "Netherlands"}}]}`}
+	got, err := Fetch(&http.Client{Transport: web}, company.Board{Kind: "bamboohr", Slug: "example"})
+	want := vacancy.Job{Role: "Backend Engineer", URL: "https://example.bamboohr.com/careers/7", Location: "Delft, Netherlands"}
+	if err != nil || len(got) != 1 || got[0] != want {
+		t.Errorf("\n got %v and %v\nwant %v", got, err, want)
+	}
+}
+
+func TestHiBobGetsTheNameOfTheCompany(t *testing.T) {
+	var got string
+	web := fakeweb.Func(func(w http.ResponseWriter, r *http.Request) {
+		got = r.Header.Get("companyIdentifier")
+		w.Write([]byte(`{}`))
+	})
+	if _, err := Fetch(&http.Client{Transport: web}, company.Board{Kind: "hibob", Slug: "example"}); err != nil || got != "example" {
+		t.Errorf("got %q and %v", got, err)
+	}
+}

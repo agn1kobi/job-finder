@@ -3,6 +3,7 @@ package webpage
 import (
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"strings"
@@ -12,7 +13,16 @@ import (
 )
 
 func Open(client *http.Client, url string) (io.ReadCloser, error) {
-	response, err := client.Get(url)
+	return OpenWith(client, url, nil)
+}
+
+func OpenWith(client *http.Client, url string, header http.Header) (io.ReadCloser, error) {
+	request, err := http.NewRequest(http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	maps.Copy(request.Header, header)
+	response, err := client.Do(request)
 	if err != nil {
 		return nil, err
 	}

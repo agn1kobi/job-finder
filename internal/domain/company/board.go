@@ -22,6 +22,8 @@ var addresses = map[string]string{
 	"smartrecruiters": "https://api.smartrecruiters.com/v1/companies/%s/postings?country=nl&limit=100",
 	"personio":        "https://%s.jobs.personio.de/xml",
 	"teamtailor":      "https://%s/jobs.rss",
+	"hibob":           "https://%s.careers.hibob.com/api/job-ad",
+	"bamboohr":        "https://%s.bamboohr.com/careers/list",
 }
 
 func (b Board) Address() string {

@@ -12,7 +12,7 @@ import (
 var (
 	sharedSite = regexp.MustCompile(`(^|\.)(linkedin|indeed|glassdoor|facebook|instagram|youtube|brandbucket)\.(com|nl)$`)
 	// The makers of jobs pages. Their customers have a name in front, such as example.recruitee.com.
-	makerSite = regexp.MustCompile(`^((www|careers?|jobs)\.)?(recruitee\.com|teamtailor\.com|homerun\.co|personio\.(com|de))$`)
+	makerSite = regexp.MustCompile(`^((www|careers?|jobs)\.)?(recruitee\.com|teamtailor\.com|homerun\.co|personio\.(com|de)|hibob\.com|bamboohr\.com)$`)
 )
 
 // isOfSomebodyElse is for links to a site that many companies use. What is there is not only
