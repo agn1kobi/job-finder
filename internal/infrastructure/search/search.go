@@ -1,7 +1,6 @@
 package search
 
 import (
-	"net"
 	"net/http"
 	"regexp"
 	"slices"
@@ -25,9 +24,7 @@ type Websites struct{ Internet *http.Client }
 
 // NewWebsites gives up early on an address where nothing answers, because most guesses are wrong.
 func NewWebsites() Websites {
-	dialer := &net.Dialer{Timeout: 3 * time.Second}
-	transport := &http.Transport{DialContext: dialer.DialContext, TLSHandshakeTimeout: 3 * time.Second, ForceAttemptHTTP2: true, IdleConnTimeout: 10 * time.Second}
-	return Websites{Internet: &http.Client{Timeout: 10 * time.Second, Transport: oneAtATime(transport)}}
+	return Websites{Internet: webpage.NewPatientClient(1, 3*time.Second, 10*time.Second)}
 }
 
 func (w Websites) Search(sponsors []vacancy.Sponsor) []company.Found {

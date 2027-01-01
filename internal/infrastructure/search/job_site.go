@@ -37,32 +37,3 @@ func boardByName(client *http.Client, home *webpage.Page, board company.Board) c
 	}
 	return board
 }
-
-type polite struct {
-	next  http.RoundTripper
-	sites map[string]chan struct{}
-}
-
-// oneAtATime sends each job site one request at a time, because they refuse a program that asks too much.
-func oneAtATime(next http.RoundTripper) http.RoundTripper {
-	sites := map[string]chan struct{}{}
-	for _, site := range []string{"recruitee.com", "teamtailor.com", "greenhouse.io", "ashbyhq.com", "lever.co", "smartrecruiters.com", "personio.de", "hibob.com", "bamboohr.com"} {
-		sites[site] = make(chan struct{}, 1)
-	}
-	return polite{next, sites}
-}
-
-func (p polite) RoundTrip(request *http.Request) (*http.Response, error) {
-	parts := strings.Split(request.URL.Hostname(), ".")
-	turn, isJobSite := p.sites[strings.Join(parts[max(0, len(parts)-2):], ".")]
-	if !isJobSite {
-		return p.next.RoundTrip(request)
-	}
-	select {
-	case turn <- struct{}{}:
-		defer func() { <-turn }()
-		return p.next.RoundTrip(request)
-	case <-request.Context().Done():
-		return nil, request.Context().Err()
-	}
-}

@@ -25,6 +25,7 @@ import (
 	"github.com/agn1kobi/job-finder/internal/infrastructure/queue"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/search"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/webpage"
 	"github.com/agn1kobi/job-finder/internal/presentation/login"
 	"github.com/agn1kobi/job-finder/internal/presentation/web"
 )
@@ -78,7 +79,7 @@ func newServer(pool *pgxpool.Pool, client *http.Client, connect func(context.Con
 	commands := &command.Commands{
 		Now: time.Now, Applications: applications, Companies: companies, Jobs: jobs, Emails: repository.NewEmails(pool), Runs: runs, Tasks: tasks,
 		Inbox:    &gmail.Account{Connect: connect, Address: gmail.URL, Since: firstEmail},
-		JobSites: jobsite.Sites{Internet: client}, Backups: backup.Maker{Pool: pool},
+		JobSites: jobsite.Sites{Internet: webpage.NewPatientClient(5, 10*time.Second, 30*time.Second)}, Backups: backup.Maker{Pool: pool},
 		Register: search.Register{Internet: client}, Websites: search.NewWebsites(),
 	}
 	commands.Queue = cmp.Or[work.Queue](online, &queue.Local{Do: commands.DoPart, Pause: time.Second})
