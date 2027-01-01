@@ -28,9 +28,7 @@ func (row *Application) apply(update mail.Update) {
 		row.appliedOn(update.Email.Date)
 	}
 	stage := stageOf(update.Result)
-	if stage == Applied && row.Stage == Applied {
-		row.StageAt = max(row.StageAt, exactly(update.Email.Date))
-	}
+	row.keepWaiting(stage, update.Email.Date)
 	if !isNews(row, stage, update.Email.Date) {
 		return
 	}
@@ -38,6 +36,12 @@ func (row *Application) apply(update mail.Update) {
 		row.appliedOn(update.Email.Date)
 	}
 	row.Stage, row.StageAt = stage, exactly(update.Email.Date)
+}
+
+func (row *Application) keepWaiting(stage Stage, sent time.Time) {
+	if stage == Applied && row.Stage == Applied {
+		row.StageAt = max(row.StageAt, exactly(sent))
+	}
 }
 
 func dayOf(moment string) string {
