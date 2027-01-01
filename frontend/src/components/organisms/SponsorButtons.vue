@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-import { downloadRegister, findWebsites } from '@/api/actions'
+import { downloadRegister, findAllWebsites } from '@/api/actions'
 import { changed } from '@/api/changes'
 import { useAction } from '@/api/useAction'
 import BaseButton from '@/components/atoms/BaseButton.vue'
@@ -23,11 +23,9 @@ const register = () =>
 
 const websites = () =>
   start('websites', 'Looking for websites. The first ones can take a minute…', async () => {
-    const { checked, more } = await findWebsites((done, total) => {
+    const checked = await findAllWebsites((done, total) => {
       progress.value = `${String(done)} of ${String(total)} companies checked. Leave this page open.`
     })
-    if (more)
-      return `${String(checked)} companies checked, and there are more. Click "Find websites" again to go on.`
     return checked ? `Done: ${String(checked)} companies checked.` : 'Every company was already checked.'
   })
 </script>
@@ -37,6 +35,7 @@ const websites = () =>
     <h2>Which companies can sponsor me?</h2>
     <p>
       Download the register now and then. After that, find the websites and jobs pages of the new companies.
+      That also searches again for companies without jobs, when the search got better.
     </p>
     <div class="buttons">
       <BaseButton :disabled="running !== ''" @click="register">Download the register</BaseButton>

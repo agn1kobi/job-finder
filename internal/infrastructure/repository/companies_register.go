@@ -47,12 +47,18 @@ const renameCompanies = `
 	)
 	UPDATE companies SET name = new FROM renamed WHERE companies.id = renamed.id`
 
-func (s *Companies) Unchecked(ctx context.Context) ([]vacancy.Sponsor, error) {
-	rows, err := s.pool.Query(ctx, "SELECT id, name, kvk FROM companies WHERE on_register AND checked_on IS NULL ORDER BY id")
+// Searched gives every company on the register.
+func (s *Companies) Searched(ctx context.Context) ([]company.Searched, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id, name, kvk, board, slug, website, proof, checked_on, EXISTS (SELECT 1 FROM jobs WHERE company_id = companies.id)
+		FROM companies WHERE on_register ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[vacancy.Sponsor])
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (c company.Searched, err error) {
+		err = row.Scan(&c.Sponsor.ID, &c.Sponsor.Name, &c.Sponsor.KvK, &c.Kind, &c.Slug, &c.Website, &c.Proof, &c.On, &c.HadJobs)
+		return c, err
+	})
 }
 
 func (s *Companies) SaveFound(ctx context.Context, found []company.Found) error {
