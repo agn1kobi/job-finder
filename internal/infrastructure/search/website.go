@@ -162,37 +162,15 @@ func showsKvK(page *webpage.Page, sponsor vacancy.Sponsor) bool {
 	return hasNumber(page.HTML, sponsor.KvK)
 }
 
-// hasNumber also finds 12 34 56 78 and 1234.5678. A pattern would do the same, but many times slower.
+var betweenDigits = strings.NewReplacer(" ", "", ".", "")
+
+// hasNumber also finds 12 34 56 78 and 1234.5678. The pattern is very slow on a large page, so it
+// only runs when the digits are there.
 func hasNumber(text, number string) bool {
-	for start := 0; start < len(text); start++ {
-		next := strings.IndexByte(text[start:], number[0])
-		if next < 0 {
-			return false
-		}
-		start += next
-		if (start == 0 || !isInWord(text[start-1])) && startsWithNumber(text[start:], number) {
-			return true
-		}
+	if !strings.Contains(betweenDigits.Replace(text), number) {
+		return false
 	}
-	return false
-}
-
-func startsWithNumber(text, number string) bool {
-	at := 0
-	for i := range len(number) {
-		if i > 0 && at < len(text) && (text[at] == ' ' || text[at] == '.') {
-			at++
-		}
-		if at >= len(text) || text[at] != number[i] {
-			return false
-		}
-		at++
-	}
-	return at == len(text) || !isInWord(text[at])
-}
-
-func isInWord(c byte) bool {
-	return c == '_' || '0' <= c && c <= '9' || 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z'
+	return regexp.MustCompile(`\b` + strings.Join(strings.Split(number, ""), `[ .]?`) + `\b`).MatchString(text)
 }
 
 // A name of one word is no proof, because it can be the name of many companies.
