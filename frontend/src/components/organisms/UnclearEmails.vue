@@ -2,9 +2,8 @@
 import { ref } from 'vue'
 
 import type { Application } from '@/api/applications'
-import { changed } from '@/api/changes'
-import { addFromEmail, ignoreEmail, placeEmail, type UnclearEmail } from '@/api/emails'
-import { useAction } from '@/api/useAction'
+import type { UnclearEmail } from '@/api/emails'
+import { useEmailChoice } from '@/emails/useEmailChoice'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 import MessageText from '@/components/atoms/MessageText.vue'
 import EmailLine from '@/components/molecules/EmailLine.vue'
@@ -14,27 +13,7 @@ import ProblemMessage from '@/components/molecules/ProblemMessage.vue'
 defineProps<{ emails: UnclearEmail[]; applications: Application[] }>()
 
 const opened = ref('')
-const { running, message, problem, run } = useAction()
-
-const decide = (email: UnclearEmail, work: () => Promise<string>) =>
-  run(email.id, async () => {
-    const done = await work()
-    changed()
-    return done
-  })
-
-const saved = ({ company, role, stage }: Application) =>
-  `Saved at ${company}: ${role || '(no role)'}, which is "${stage}".`
-
-const place = (email: UnclearEmail, application: string) =>
-  decide(email, async () => saved(await placeEmail(email.id, application)))
-const add = (email: UnclearEmail, company: string, role: string) =>
-  decide(email, async () => saved(await addFromEmail(email.id, company, role)))
-const ignore = (email: UnclearEmail) =>
-  decide(email, async () => {
-    await ignoreEmail(email.id)
-    return 'Ignored.'
-  })
+const { running, message, problem, place, add, ignore } = useEmailChoice()
 </script>
 
 <template>
@@ -52,9 +31,10 @@ const ignore = (email: UnclearEmail) =>
         :email="email"
         :applications="applications"
         :saving="running !== ''"
-        @place="place(email, $event)"
-        @add="(company, role) => add(email, company, role)"
-        @ignore="ignore(email)"
+        can-ignore
+        @place="place(email.id, $event)"
+        @add="(company, role) => add(email.id, company, role)"
+        @ignore="ignore(email.id)"
       />
       <BaseButton v-else @click="opened = email.id">Choose an application</BaseButton>
     </div>

@@ -10,6 +10,7 @@ const { email } = defineProps<{
   email: UnclearEmail
   applications: Application[]
   saving: boolean
+  canIgnore?: boolean
 }>()
 defineEmits<{ place: [application: string]; add: [company: string, role: string]; ignore: [] }>()
 
@@ -36,7 +37,7 @@ const role = ref(email.role)
         >Add as a new one</BaseButton
       >
     </div>
-    <BaseButton :disabled="saving" @click="$emit('ignore')">Ignore this email</BaseButton>
+    <BaseButton v-if="canIgnore" :disabled="saving" @click="$emit('ignore')">Ignore this email</BaseButton>
   </div>
 </template>
 
