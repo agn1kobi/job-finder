@@ -11,7 +11,7 @@ import (
 
 // Answers to applications come in Primary and Updates, but some land in
 // Promotions, so their subject counts too.
-const search = `-in:sent -in:drafts {category:primary category:updates subject:application subject:sollicitatie subject:gesolliciteerd}`
+const search = `-in:sent -in:drafts -in:spam {category:primary category:updates subject:application subject:sollicitatie subject:gesolliciteerd}`
 
 type Account struct {
 	Connect func(context.Context) (*http.Client, error)
