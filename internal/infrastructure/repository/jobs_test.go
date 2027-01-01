@@ -116,7 +116,7 @@ func TestACompanyWithoutAJobsPageHasNoOpenJobs(t *testing.T) {
 	}
 }
 
-func TestNewBoardsWereNeverRead(t *testing.T) {
+func TestAnotherPageWasNeverRead(t *testing.T) {
 	store, pool := newJobs(t)
 	saveJobs(t, store, read(alpha), failed(beta))
 	moved := beta
@@ -131,10 +131,27 @@ func TestNewBoardsWereNeverRead(t *testing.T) {
 			if err := companies.SaveFound(context.Background(), []company.Found{{Board: tt.found}}); err != nil {
 				t.Fatal(err)
 			}
-			if got, err := companies.NewBoards(context.Background()); err != nil || !slices.Equal(got, tt.want) {
+			if got, err := companies.BoardsReadBefore(context.Background(), time.Now().Add(-time.Hour)); err != nil || !slices.Equal(got, tt.want) {
 				t.Errorf("got %v and %v", got, err)
 			}
 		})
+	}
+}
+
+func TestBoardsThatWereReadLongAgo(t *testing.T) {
+	store, pool := newJobs(t)
+	saveJobs(t, store, read(alpha), read(beta))
+	got, err := NewCompanies(pool).BoardsReadBefore(context.Background(), time.Now().Add(time.Minute))
+	if err != nil || !slices.Equal(got, []company.Board{alpha, beta}) {
+		t.Errorf("got %v and %v", got, err)
+	}
+}
+
+func TestCountHasOpenJobsAndBrokenPages(t *testing.T) {
+	store, _ := newJobs(t)
+	saveJobs(t, store, read(alpha, "Developer", "Tester"), failed(beta))
+	if got, err := store.Count(context.Background()); err != nil || got.Found != 2 || got.Failed != 1 {
+		t.Errorf("got %+v and %v", got, err)
 	}
 }
 

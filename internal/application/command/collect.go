@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
+	"time"
 
 	"github.com/agn1kobi/job-finder/internal/domain/company"
 	"github.com/agn1kobi/job-finder/internal/domain/health"
@@ -39,40 +41,45 @@ func (c *Commands) linkEmails(ctx context.Context) error {
 	return c.Applications.LinkEmails(ctx, mail.ReadUpdates(emails))
 }
 
-func (c *Commands) downloadJobs(ctx context.Context) error {
-	boards, err := c.Companies.Boards(ctx)
-	if err != nil {
-		return err
-	}
-	return c.Runs.Record(ctx, health.Fetch, func() (health.Result, error) {
-		fetched := c.JobSites.FetchAll(boards)
-		counts := countJobs(fetched)
-		if counts.Failed == len(boards) {
-			return counts, errors.New("no board could be read: does the internet work?")
-		}
-		return counts, c.Jobs.Save(ctx, fetched)
-	})
-}
+// Each part is saved before the next one starts, so that not all jobs are in memory together.
+const boardsTogether = 200
 
-// readNewPages is for the pages that a search found after the last download. It is no download of
-// all jobs, so it does not count as one.
-func (c *Commands) readNewPages(ctx context.Context) error {
-	boards, err := c.Companies.NewBoards(ctx)
+func (c *Commands) downloadJobs(ctx context.Context, end time.Time, progress Progress) (more bool, err error) {
+	boards, err := c.Companies.BoardsReadBefore(ctx, c.Now().Add(-jobsStayFresh))
 	if err != nil || len(boards) == 0 {
-		return err
+		return false, err
 	}
-	return c.Jobs.Save(ctx, c.JobSites.FetchAll(boards))
+	done := 0
+	for part := range slices.Chunk(boards, boardsTogether) {
+		if c.Now().After(end) {
+			return true, nil
+		}
+		if err := c.downloadPart(ctx, part); err != nil {
+			return false, c.Runs.Record(ctx, health.Fetch, func() (health.Result, error) { return health.Result{}, err })
+		}
+		done += len(part)
+		if err := progress(done, len(boards)); err != nil {
+			return false, err
+		}
+	}
+	return false, c.Runs.Record(ctx, health.Fetch, func() (health.Result, error) { return c.Jobs.Count(ctx) })
 }
 
-func countJobs(fetched []company.Fetched) (counts health.Result) {
+// A few pages that fail are saved as broken, but when a lot of them fail together it is the internet.
+const tooManyToBeBroken = 20
+
+func (c *Commands) downloadPart(ctx context.Context, boards []company.Board) error {
+	fetched, failed := c.JobSites.FetchAll(boards), 0
 	for _, one := range fetched {
-		counts.Found += len(one.Jobs)
 		if one.Err != nil {
-			counts.Failed++
+			failed++
 			fmt.Fprintf(os.Stderr, "skipped %s: %v\n", one.Board.Sponsor.Name, one.Err)
 		}
 	}
-	return counts
+	if failed == len(boards) && failed >= tooManyToBeBroken {
+		return errors.New("no jobs page could be read: does the internet work?")
+	}
+	return c.Jobs.Save(ctx, fetched)
 }
 
 func (c *Commands) makeBackup(ctx context.Context, w io.Writer) error {

@@ -51,7 +51,7 @@ func (c *Commands) one(name string, do func() error) error {
 
 const (
 	newJobs = 15
-	// Downloading all jobs takes a minute, so a second click soon after uses the same ones.
+	// Downloading all jobs takes minutes, so a second click soon after uses the same ones.
 	jobsStayFresh = 12 * time.Hour
 )
 
@@ -63,26 +63,17 @@ func (c *Commands) CheckEmail(ctx context.Context, progress Progress) (added int
 	return added, err
 }
 
-func (c *Commands) FindJobs(ctx context.Context) (ids []string, err error) {
+// FindJobs downloads the jobs that are old, and then picks new ones for the list. It starts nothing new
+// after the limit, and then more is true: call it again to go on.
+func (c *Commands) FindJobs(ctx context.Context, limit time.Duration, progress Progress) (ids []string, more bool, err error) {
 	err = c.one("jobs", func() (err error) {
-		if err := c.refreshJobs(ctx); err != nil {
+		if more, err = c.downloadJobs(ctx, c.Now().Add(limit), progress); err != nil || more {
 			return err
 		}
 		ids, err = c.addJobs(ctx)
 		return err
 	})
-	return ids, err
-}
-
-func (c *Commands) refreshJobs(ctx context.Context) error {
-	history, err := c.Runs.History(ctx, health.Fetch)
-	if err != nil {
-		return err
-	}
-	if history.IsFresh(jobsStayFresh, c.Now()) {
-		return c.readNewPages(ctx)
-	}
-	return c.downloadJobs(ctx)
+	return ids, more, err
 }
 
 func (c *Commands) addJobs(ctx context.Context) (ids []string, err error) {

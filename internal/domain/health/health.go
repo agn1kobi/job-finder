@@ -37,10 +37,6 @@ type History struct {
 	Worked []Run
 }
 
-func (h History) IsFresh(maxAge time.Duration, now time.Time) bool {
-	return len(h.Worked) > 0 && now.Sub(h.Worked[0].FinishedAt) <= maxAge
-}
-
 const day = 24 * time.Hour
 
 var checks = []struct {

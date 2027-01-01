@@ -12,6 +12,7 @@ import (
 // behind a search of hours. Google Cloud also ends a request after five minutes.
 const (
 	websitesPart = time.Minute
+	jobsPart     = time.Minute
 	emailPart    = 4 * time.Minute
 )
 
@@ -86,9 +87,9 @@ func (c *Commands) workOn(ctx context.Context, task *work.Task) (more bool, err 
 		task.Found = task.Done
 		return more, err
 	case work.Jobs:
-		ids, err := c.FindJobs(ctx)
+		ids, more, err := c.FindJobs(ctx, jobsPart, progress)
 		task.Found = len(ids)
-		return false, err
+		return more, err
 	}
 	return false, errors.New("unknown work: " + string(task.Kind))
 }

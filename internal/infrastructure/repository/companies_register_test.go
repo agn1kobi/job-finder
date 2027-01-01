@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/agn1kobi/job-finder/internal/domain/company"
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
@@ -43,7 +44,7 @@ func saveRegister(t *testing.T, store *Companies, sponsors ...vacancy.Sponsor) {
 func TestANewRegisterKeepsTheJobsPages(t *testing.T) {
 	store, page := storeWithLabsFound(t)
 	saveRegister(t, store, bakery, labs)
-	if boards, err := store.Boards(context.Background()); err != nil || !slices.Equal(boards, []company.Board{page}) {
+	if boards, err := store.BoardsReadBefore(context.Background(), time.Now()); err != nil || !slices.Equal(boards, []company.Board{page}) {
 		t.Errorf("boards = %v and %v", boards, err)
 	}
 }

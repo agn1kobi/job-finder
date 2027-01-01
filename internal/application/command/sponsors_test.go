@@ -103,7 +103,7 @@ func TestFindWebsitesKeepsWhatWasKnown(t *testing.T) {
 	if checked, _, err := c.FindWebsites(ctx, time.Hour, ignore); err != nil || checked != 1 {
 		t.Fatalf("checked %d and %v", checked, err)
 	}
-	if boards, err := c.Companies.Boards(ctx); err != nil || len(boards) != 1 || boards[0] != page {
+	if boards, err := c.Companies.BoardsReadBefore(ctx, time.Now()); err != nil || len(boards) != 1 || boards[0] != page {
 		t.Errorf("got %v and %v", boards, err)
 	}
 }

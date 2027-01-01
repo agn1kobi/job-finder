@@ -2,7 +2,9 @@ package company
 
 import (
 	"context"
+	"time"
 
+	"github.com/agn1kobi/job-finder/internal/domain/health"
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 )
 
@@ -12,8 +14,7 @@ type Repository interface {
 	Join(ctx context.Context, id, into string) error
 	Count(ctx context.Context, search string) (Counts, error)
 	List(ctx context.Context, group Group, search string, from, limit int) ([]Company, error)
-	Boards(ctx context.Context) ([]Board, error)
-	NewBoards(ctx context.Context) ([]Board, error) // those that were never read
+	BoardsReadBefore(ctx context.Context, moment time.Time) ([]Board, error) // and those that were never read
 	GuessedWebsites(ctx context.Context) (map[string]string, error)
 
 	SaveRegister(ctx context.Context, sponsors []vacancy.Sponsor) error
@@ -33,6 +34,7 @@ type JobRepository interface {
 	Open(ctx context.Context) ([]vacancy.Job, error)
 	OpenAt(ctx context.Context, companyIDs ...string) ([]vacancy.Job, error)
 	Save(ctx context.Context, fetched []Fetched) error
+	Count(ctx context.Context) (health.Result, error) // the open jobs, and the jobs pages that could not be read
 }
 
 type JobSites interface {
