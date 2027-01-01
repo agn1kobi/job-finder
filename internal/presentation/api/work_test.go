@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 )
@@ -60,6 +61,7 @@ func TestFindingJobsAnswersWithHowManyWereAdded(t *testing.T) {
 		Role:     "Backend Engineer",
 		Location: "Utrecht",
 		URL:      "https://example.com/2",
+		PostedOn: time.Now(),
 	}}
 	api.ask(http.MethodPost, "/api/jobs/refresh", "")
 	api.ask(http.MethodPost, api.outside.asked[0], "")

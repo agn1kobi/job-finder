@@ -43,15 +43,6 @@ func TestPickJobs(t *testing.T) {
 	}
 }
 
-func countUndated(jobs []vacancy.Job) (undated int) {
-	for _, job := range jobs {
-		if job.PostedOn.IsZero() {
-			undated++
-		}
-	}
-	return undated
-}
-
 func TestPickNewExcludesJobsWithoutDate(t *testing.T) {
 	jobs := []vacancy.Job{
 		job("A", "Developer", 1),
