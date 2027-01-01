@@ -30,6 +30,11 @@ describe('LetterQuestion', () => {
     expect((await open()).get('textarea').element.value).toBe('You test.')
   })
 
+  it('has the button above the job, so that I do not have to scroll', async () => {
+    const parts = (await open()).findAll('button, textarea').map((part) => part.element.tagName)
+    expect(parts).toEqual(['BUTTON', 'TEXTAREA'])
+  })
+
   it('copies the instructions with the job', async () => {
     const page = await open()
     await page.get('button').trigger('click')

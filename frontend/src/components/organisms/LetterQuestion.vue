@@ -22,7 +22,7 @@ const copy = ({ instructions }: Letter) =>
     } catch {
       return 'Your browser does not let this page copy.'
     }
-    return 'Copied. Paste it in a chat that has your CVs, career-context.md and letter-standards.md.'
+    return 'Copied. Now paste it in your Claude chat.'
   })
 
 void run('read', async () => {
@@ -41,6 +41,13 @@ void run('read', async () => {
       <OutsideLink v-if="letter.link" :to="letter.link">{{ letter.role || '(no role)' }}</OutsideLink>
       <template v-else>{{ letter.role || '(no role)' }}</template>
     </h2>
+    <p>
+      Copy the question and paste it in a Claude chat that has your CVs, career-context.md and
+      letter-standards.md. Claude writes the letter there.
+    </p>
+    <BaseButton :disabled="running !== '' || !job.trim()" @click="copy(letter)"
+      >Copy the question for Claude</BaseButton
+    >
     <label>
       The job, and the questions for applicants if there are any
       <textarea
@@ -50,9 +57,6 @@ void run('read', async () => {
         :placeholder="running === 'read' ? 'Reading the job…' : 'Paste or describe the job here'"
       />
     </label>
-    <BaseButton :disabled="running !== '' || !job.trim()" @click="copy(letter)"
-      >Copy the question for Claude</BaseButton
-    >
   </template>
 </template>
 
@@ -63,6 +67,7 @@ h2 {
 }
 label {
   display: block;
+  margin-top: 1rem;
   color: var(--muted);
 }
 textarea {

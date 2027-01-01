@@ -26,16 +26,16 @@ Answer with exactly these parts:
 The file name of the CV that fits best, and why in one sentence. Then at most three important things they ask for that I do not have.
 
 ## Cover letter
-A finished letter that I can copy and paste. Start with "Dear %[1]s team," and end with "Kind regards," and my name. Write 220 to 320 words in these paragraphs:
-1. What interests me about this role. Read the details of the job. Go through these reasons in this order, and use the first one that is honest and specific for this company:
+A finished letter that I can copy and paste. Start with "Dear %[1]s team," and end with "Kind regards," and my name. Write 150 to 200 words, and never more than 200, in these paragraphs:
+1. What interests me about this role, in two or three sentences. Read the details of the job. Go through these reasons in this order, and use the first one that is honest and specific for this company:
    a. the product clearly helps people, animals or the environment
    b. the product makes the day of the people who use it easier, or saves something from being wasted. Say who they are and what changes for them
    c. a technical problem in this job that is like work I did, or that my files say I am interested in
    d. the way of working, such as ownership, a small team or helping others grow
    e. something in this field that I want to learn
    You may add one detail from c, d or e when a or b comes first. Use my own words. One sentence must say why it matters to me, starting from something in my files: work that I chose, something I built, or an interest that they mention. An ordinary product is fine: do not turn it into a mission, and do not bring up sustainability unless this company is about that. Do not repeat sentences from the job text. Do not exaggerate, and do not invent people, scenes or facts about the company.
-2. and 3. How I can contribute to that. Start each paragraph with their need, in my own words, and then tell what I did about the same problem somewhere else and what got better. Make the link with the need itself. Never add a sentence such as "this experience is useful for", "this is relevant" or "I can bring that". Choose two or three examples that fit this job, also when another example is bigger.
-4. Only if they require something important that I do not have: one or two sentences. Look at these in order and name at most two: a language they require, years of experience, their main technology. Say what I do have, such as "I have about two years of professional experience", without repeating their number or what I miss. Then give one fact from my files that is not in the letter yet and shows why I can do this job. Never use words such as "gap", "lack", "unfortunately", "I should be honest" or "I do not meet".
+2. and 3. How I can contribute to that, in two to four sentences each. Start each paragraph with their need, in my own words, and then tell what I did about the same problem somewhere else and what got better. Make the link with the need itself. Never add a sentence such as "this experience is useful for", "this is relevant" or "I can bring that". Choose the one or two examples that fit this job best, also when another example is bigger. With one example, leave out paragraph 3.
+4. Only if they require something important that I do not have: one or two short sentences. Look at these in order and name only the first that applies: a language they require, years of experience, their main technology. Say what I do have, such as "I have about two years of professional experience", without repeating their number or what I miss. Then give one fact from my files that is not in the letter yet and shows why I can do this job. Never use words such as "gap", "lack", "unfortunately", "I should be honest" or "I do not meet".
 End the last paragraph with one sentence that invites them to talk.
 Add "Please find my CV attached." only if the job text says to apply by email.
 
