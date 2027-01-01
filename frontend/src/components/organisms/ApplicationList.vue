@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { getUnclearEmails } from '@/api/emails'
 import { useRequest } from '@/api/useRequest'
-import { columns, groups, isIn, sorted } from '@/applications/list'
+import { columns as allColumns, groups, isIn, sorted } from '@/applications/list'
 import { useApplications } from '@/applications/useApplications'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 import MessageText from '@/components/atoms/MessageText.vue'
@@ -30,6 +30,8 @@ const tabs = computed(() =>
   groups.map((name) => ({ name, count: rows.value?.filter((row) => isIn(name, row)).length ?? 0 })),
 )
 const found = computed(() => sorted(rows.value?.filter((row) => isIn(group.value, row)) ?? [], order.value))
+const showDays = computed(() => found.value.some((row) => row.daysWaiting !== null))
+const columns = computed(() => allColumns.filter((name) => name !== 'days' || showDays.value))
 const shown = computed(() => (showAll.value ? found.value : found.value.slice(0, firstRows)))
 
 function look(part: { show?: string; sort?: string }) {
@@ -64,6 +66,7 @@ function look(part: { show?: string; sort?: string }) {
             <ApplicationRow
               :row="row"
               :saving="saving === row.id"
+              :show-days="showDays"
               @move="move(row, $event)"
               @duplicate="choosing = choosing === row.id ? '' : row.id"
             />
