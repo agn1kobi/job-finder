@@ -20,6 +20,7 @@ type Application struct {
 	Note                         string
 	Stage                        string
 	NextStages                   []string
+	PostedOn                     string // empty when the website does not say
 	FirstShown, DateApplied      string
 	AppliedAt                    string // empty when only the day is known
 	DaysWaiting                  *int   // nil when it does not wait for an answer
@@ -37,7 +38,7 @@ const longWait = 30
 func answerApplication(row *application.Application, now time.Time) Application {
 	shown := Application{
 		ID: row.ID, CompanyID: row.CompanyID, Company: row.Company, Role: row.Role, Link: row.Address(), Note: row.Note,
-		Stage: string(row.Stage), FirstShown: row.FirstShown, DateApplied: row.DateApplied, AppliedAt: row.AppliedAt,
+		Stage: string(row.Stage), PostedOn: row.PostedOn, FirstShown: row.FirstShown, DateApplied: row.DateApplied, AppliedAt: row.AppliedAt,
 	}
 	for _, stage := range row.NextStages() {
 		shown.NextStages = append(shown.NextStages, string(stage))

@@ -49,11 +49,8 @@ func (c *Commands) one(name string, do func() error) error {
 	return do()
 }
 
-const (
-	newJobs = 15
-	// Downloading all jobs takes minutes, so a second click soon after skips the pages that were just read.
-	jobsStayFresh = 12 * time.Hour
-)
+// Downloading all jobs takes minutes, so a second click soon after skips the pages that were just read.
+const jobsStayFresh = 12 * time.Hour
 
 func (c *Commands) CheckEmail(ctx context.Context, progress Progress) (added int, err error) {
 	err = c.one("email", func() (err error) {
@@ -73,7 +70,8 @@ func (c *Commands) RefreshJobs(ctx context.Context, limit time.Duration, progres
 	return more, err
 }
 
-// FindJobs adds the best of the saved jobs to the list, and gives their ids. It downloads nothing.
+// FindJobs adds the best of the new jobs to the list, and gives their ids. It reads only the jobs pages of
+// the jobs that it picks, to be sure that those are still open.
 func (c *Commands) FindJobs(ctx context.Context, roleType string) (ids []string, err error) {
 	if err := vacancy.CheckType(roleType); err != nil {
 		return nil, err
@@ -83,27 +81,6 @@ func (c *Commands) FindJobs(ctx context.Context, roleType string) (ids []string,
 		return err
 	})
 	return ids, err
-}
-
-func (c *Commands) addJobs(ctx context.Context, roleType string) (ids []string, err error) {
-	jobs, err := c.Jobs.Open(ctx)
-	if err != nil {
-		return nil, err
-	}
-	var added []*application.Application
-	err = c.Applications.Update(ctx, func(log *application.Log) error {
-		before := len(log.Applications)
-		log.AddShown(application.PickMixed(vacancy.OfType(vacancy.Fitting(jobs), roleType), log.Entries(), newJobs), c.Now())
-		added = log.Applications[before:]
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	for _, application := range added {
-		ids = append(ids, application.ID)
-	}
-	return ids, nil
 }
 
 func (c *Commands) Backup(ctx context.Context, w io.Writer) error {

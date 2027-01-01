@@ -39,13 +39,26 @@ describe('TabList', () => {
   })
 })
 
-describe('ApplicationRow', () => {
-  const show = (part = {}, saving = false) =>
-    mount(ApplicationRow, {
-      props: { row: anApplication(part), saving },
-      global: { stubs: { RouterLink: RouterLinkStub } },
-    })
+const show = (part = {}, saving = false) =>
+  mount(ApplicationRow, {
+    props: { row: anApplication(part), saving },
+    global: { stubs: { RouterLink: RouterLinkStub } },
+  })
 
+describe('The date of a job', () => {
+  it.each([
+    ['2026-12-20', 'Posted on 2026-12-20'],
+    ['', 'The website gives no date'],
+  ])('says when a job to apply to was posted: "%s"', (postedOn, want) => {
+    expect(show({ stage: 'to apply', postedOn }).text()).toContain(want)
+  })
+
+  it('does not say when a job was posted after I applied', () => {
+    expect(show({ stage: 'applied', postedOn: '2026-12-20' }).text()).not.toContain('Posted on')
+  })
+})
+
+describe('ApplicationRow', () => {
   it('says what I already have at that company', () => {
     expect(show({ stagesThere: ['rejected'] }).text()).toContain('I already have there: 1 rejected')
   })

@@ -13,6 +13,7 @@ export interface Application {
   note: string
   stage: Stage
   nextStages: Stage[] | null
+  postedOn: string
   dateApplied: string
   appliedAt: string
   daysWaiting: number | null

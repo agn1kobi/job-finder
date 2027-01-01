@@ -53,14 +53,14 @@ func countUndated(jobs []vacancy.Job) (undated int) {
 	return undated
 }
 
-func TestPickMixedLeavesRoomForJobsWithoutDate(t *testing.T) {
+func TestPickNewLeavesRoomForJobsWithoutDate(t *testing.T) {
 	var jobs []vacancy.Job
 	for _, name := range []string{"A", "B", "C", "D"} {
 		jobs = append(jobs, job("Dated"+name, "Developer", 1), vacancy.Job{Company: "Undated" + name, Role: "Developer"})
 	}
 	for _, tt := range []struct{ limit, dated, undated int }{{3, 2, 1}, {7, 4, 3}, {100, 4, 4}} {
 		t.Run(fmt.Sprintf("limit %d", tt.limit), func(t *testing.T) {
-			got := PickMixed(jobs, nil, tt.limit)
+			got := PickNew(jobs, nil, tt.limit, time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC))
 			if undated := countUndated(got); undated != tt.undated || len(got)-undated != tt.dated {
 				t.Errorf("got %d with a date and %d without, want %d and %d", len(got)-undated, undated, tt.dated, tt.undated)
 			}
@@ -111,6 +111,14 @@ func TestPickJobsKnowsAnApplicationAtTheSisterCompany(t *testing.T) {
 func TestPickJobsKnowsAnApplicationAtTheCompanyBehindTheAddress(t *testing.T) {
 	log := []Entry{{Company: "Example", Role: "Developer"}}
 	if got := PickJobs([]vacancy.Job{{Company: "Investor", Role: "Developer", URL: "https://examplebv.recruitee.com/o/developer"}}, log, 15); len(got) != 0 {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestPickNewLeavesOutOldJobs(t *testing.T) {
+	older, newer := job("A", "Developer", 1), job("B", "Data Engineer", 2)
+	now := older.PostedOn.Add(maxAge + time.Hour)
+	if got := PickNew([]vacancy.Job{older, newer}, nil, 15, now); !slices.Equal(got, []vacancy.Job{newer}) {
 		t.Errorf("got %v", got)
 	}
 }
