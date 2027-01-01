@@ -1,5 +1,5 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '@/api/client'
 import * as api from '@/api/companies'
@@ -18,7 +18,8 @@ async function show(part: Partial<api.Company> = {}) {
 }
 
 const replace = vi.fn(() => Promise.resolve())
-vi.mock('vue-router', () => ({ useRouter: () => ({ replace }) }))
+const route = { query: {} }
+vi.mock('vue-router', () => ({ useRouter: () => ({ replace }), useRoute: () => route }))
 
 const similar = [{ id: '8', name: 'Example Nederland B.V.', kvk: '1' }]
 
@@ -83,6 +84,35 @@ describe('CompanyOverview', () => {
     await button(page).trigger('click')
     await flushPromises()
     expect(page.get('[role=alert]').text()).toBe('cannot join')
+  })
+})
+
+describe('CompanyOverview, the order of open jobs', () => {
+  const jobs = [
+    { ...aJob, id: '1', role: 'Old', postedOn: '2026-12-01' },
+    { ...aJob, id: '2', role: 'Undated' },
+    { ...aJob, id: '3', role: 'New', postedOn: '2026-12-20' },
+  ]
+  const roles = (page: Awaited<ReturnType<typeof show>>) =>
+    page.findAll('tbody tr').map((row) => row.get('td').text())
+
+  beforeEach(() => {
+    route.query = {}
+  })
+
+  it('has the last posted first', async () => {
+    expect(roles(await show({ jobs }))).toEqual(['New', 'Old', 'Undated'])
+  })
+
+  it('comes from the address', async () => {
+    route.query = { sort: 'posted' }
+    expect(roles(await show({ jobs }))).toEqual(['Old', 'New', 'Undated'])
+  })
+
+  it('goes in the address after a click', async () => {
+    const page = await show({ jobs })
+    await page.get('th button').trigger('click')
+    expect(replace).toHaveBeenCalledWith({ query: { sort: 'posted' } })
   })
 })
 

@@ -8,6 +8,7 @@ defineProps<{ columns: string[] }>()
       <thead>
         <tr>
           <th v-for="column in columns" :key="column">{{ column }}</th>
+          <slot name="head" />
         </tr>
       </thead>
       <tbody>

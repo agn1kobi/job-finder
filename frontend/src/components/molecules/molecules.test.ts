@@ -19,6 +19,15 @@ describe('SortHeader', () => {
     await header.get('button').trigger('click')
     expect(header.emitted('sort')).toEqual([[want]])
   })
+
+  it.each([
+    ['company', '-posted'],
+    ['-posted', 'posted'],
+  ])('with the last ones first, when the order is %s, a click asks for %s', async (order, want) => {
+    const header = mount(SortHeader, { props: { name: 'posted', order, downFirst: true } })
+    await header.get('button').trigger('click')
+    expect(header.emitted('sort')).toEqual([[want]])
+  })
 })
 
 describe('TabList', () => {
@@ -47,14 +56,11 @@ const show = (part = {}, saving = false) =>
 
 describe('The date of a job', () => {
   it.each([
-    ['2026-12-20', 'Posted on 2026-12-20'],
-    ['', 'The website gives no date'],
-  ])('says when a job to apply to was posted: "%s"', (postedOn, want) => {
-    expect(show({ stage: 'to apply', postedOn }).text()).toContain(want)
-  })
-
-  it('does not say when a job was posted after I applied', () => {
-    expect(show({ stage: 'applied', postedOn: '2026-12-20' }).text()).not.toContain('Posted on')
+    ['to apply', '2026-12-20', '2026-12-20'],
+    ['applied', '2026-12-20', '2026-12-20'],
+    ['to apply', '', 'unknown'],
+  ] as const)('has its own column, when the stage is %s and the date "%s"', (stage, postedOn, want) => {
+    expect(show({ stage, postedOn }).findAll('td')[3]?.text()).toBe(want)
   })
 })
 

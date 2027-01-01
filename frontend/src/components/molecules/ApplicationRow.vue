@@ -30,9 +30,6 @@ const applied = computed(() => momentApplied(row))
         {{ row.role || '(no role)' }}
         <small v-if="row.note">{{ row.note }}</small>
       </template>
-      <small v-if="row.stage === 'to apply'">{{
-        row.postedOn ? `Posted on ${row.postedOn}` : 'The website gives no date'
-      }}</small>
       <small v-if="row.similarId">
         Looks like
         <RouterLink :to="`/applications/${row.similarId}`">{{ row.similarRole }}</RouterLink>
@@ -50,6 +47,7 @@ const applied = computed(() => momentApplied(row))
       </small>
     </td>
     <td><StageLabel :stage="row.stage" /></td>
+    <td class="number">{{ row.postedOn || 'unknown' }}</td>
     <td class="number">
       {{ applied.day }}
       <small v-if="applied.time">{{ applied.time }}</small>

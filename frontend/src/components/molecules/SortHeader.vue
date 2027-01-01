@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-const { name, order } = defineProps<{ name: string; order: string }>()
+const { name, order, downFirst } = defineProps<{ name: string; order: string; downFirst?: boolean }>()
 const emit = defineEmits<{ sort: [order: string] }>()
 
 const direction = computed(() => {
@@ -11,7 +11,8 @@ const direction = computed(() => {
 const arrows = { ascending: '▲', descending: '▼', none: '' }
 
 function turn() {
-  emit('sort', direction.value === 'ascending' ? `-${name}` : name)
+  const down = direction.value === 'none' ? downFirst : direction.value === 'ascending'
+  emit('sort', down ? `-${name}` : name)
 }
 </script>
 
