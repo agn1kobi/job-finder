@@ -190,6 +190,7 @@ func TestFindJobsDoesNotWaitForARefresh(t *testing.T) {
 	c := commandsWithJob(t)
 	c.Now = func() time.Time { return time.Now().Add(jobsStayFresh + time.Hour) }
 	c.JobSites = &siteWithClick{click: func() {
+		c.JobSites = &fakeSites{jobs: []vacancy.Job{exampleJob}}
 		if ids := findJobs(t, c); len(ids) != 1 {
 			t.Errorf("got %v", ids)
 		}

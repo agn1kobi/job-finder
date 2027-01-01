@@ -7,7 +7,7 @@ applications, from the list of sponsors to the final answer.
 | --- | --- | --- |
 | 1. Sponsors | Goes through the IND register of recognised sponsors and looks for their jobs pages | "Download the register" and "Find websites", on the Companies page |
 | 2. Jobs | Downloads the jobs of all companies and saves them | "Refresh jobs" |
-| 3. New ones | Picks the best saved jobs with a role I want, and adds them to my list right away | "Find new jobs" |
+| 3. New ones | Picks the best new jobs with a role I want, checks that they are still open, and adds them to my list | "Find new jobs" |
 | 4. Apply | I apply on the company's site and click Applied, so I never apply twice | the page |
 | 5. Follow up | Reads my email and changes the list to what the companies say. An email that can be about more than one application waits for my review | "Check email" |
 

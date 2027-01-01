@@ -3,6 +3,7 @@ package application
 import (
 	"cmp"
 	"slices"
+	"time"
 
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 )
@@ -22,7 +23,7 @@ func bestFirst(jobs []vacancy.Job) []vacancy.Job {
 	slices.SortStableFunc(fits, func(a, b vacancy.Job) int {
 		return cmp.Or(
 			cmp.Compare(vacancy.TypeOf(a.Role), vacancy.TypeOf(b.Role)),
-			b.PostedOn.Compare(a.PostedOn),
+			b.NewSince().Compare(a.NewSince()),
 		)
 	})
 	return fits
@@ -46,16 +47,19 @@ func withoutSeen(jobs []vacancy.Job, log []Entry) (unseen []vacancy.Job) {
 	return unseen
 }
 
-func PickMixed(jobs []vacancy.Job, log []Entry, limit int) []vacancy.Job {
-	var dated, undated []vacancy.Job
+const maxAge = 30 * 24 * time.Hour
+
+// PickNew leaves out old jobs, and keeps some room for jobs of which the age is not known.
+func PickNew(jobs []vacancy.Job, log []Entry, limit int, now time.Time) []vacancy.Job {
+	var recent, ageless []vacancy.Job
 	for _, job := range PickJobs(jobs, log, len(jobs)) {
-		if job.PostedOn.IsZero() {
-			undated = append(undated, job)
-		} else {
-			dated = append(dated, job)
+		if since := job.NewSince(); since.IsZero() {
+			ageless = append(ageless, job)
+		} else if now.Sub(since) <= maxAge {
+			recent = append(recent, job)
 		}
 	}
-	room := min(limit/3, len(undated))
-	dated = dated[:min(limit-room, len(dated))]
-	return append(dated, undated[:min(limit-len(dated), len(undated))]...)
+	room := min(limit/3, len(ageless))
+	recent = recent[:min(limit-room, len(recent))]
+	return append(recent, ageless[:min(limit-len(recent), len(ageless))]...)
 }

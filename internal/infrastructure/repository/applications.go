@@ -63,7 +63,7 @@ type querier interface {
 func load(ctx context.Context, db querier) (*application.Log, error) {
 	rows, err := db.Query(ctx, `
 		SELECT applications.id, companies.name AS company, applications.role, applications.company_id::text AS company_id, coalesce(job_id::text, '') AS job_id,
-			coalesce(url, '') AS link, coalesce(to_char(first_shown, 'YYYY-MM-DD'), '') AS first_shown,
+			coalesce(url, '') AS link, coalesce(to_char(posted_on, 'YYYY-MM-DD'), '') AS posted_on, coalesce(to_char(first_shown, 'YYYY-MM-DD'), '') AS first_shown,
 			stage, coalesce(to_char(stage_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), '') AS stage_at,
 			coalesce(to_char(date_applied, 'YYYY-MM-DD'), '') AS date_applied,
 			coalesce(to_char(applied_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), '') AS applied_at, applications.note,

@@ -43,7 +43,7 @@ func TestStoreKeepsEverything(t *testing.T) {
 	job := vacancy.Job{ID: jobID, CompanyID: companyID, Company: "New", Role: "Developer", URL: "https://example.com/2"}
 	_, err := store.pool.Exec(context.Background(), `
 		WITH company AS (INSERT INTO companies (id, name, kvk) VALUES ($1, 'New', '') RETURNING id)
-		INSERT INTO jobs (id, company_id, role, url, location) SELECT $2, id, 'Developer', 'https://example.com/2', '' FROM company`, companyID, jobID)
+		INSERT INTO jobs (id, company_id, role, url, location, posted_on) SELECT $2, id, 'Developer', 'https://example.com/2', '', '2026-12-20' FROM company`, companyID, jobID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestStoreKeepsEverything(t *testing.T) {
 		{Company: "Example", Role: "Engineer, Java", FirstShown: "2026-12-01", Stage: application.Rejected, StageAt: "2026-12-03T14:05:06Z",
 			DateApplied: "2026-12-02", Note: "https://example.com/1"},
 		{Company: "Other", Stage: application.Skipped},
-		{Company: "New", Role: "Developer", CompanyID: companyID, JobID: jobID, Link: "https://example.com/2", FirstShown: "2026-12-30", Stage: application.ToApply},
+		{Company: "New", Role: "Developer", CompanyID: companyID, JobID: jobID, Link: "https://example.com/2", PostedOn: "2026-12-20", FirstShown: "2026-12-30", Stage: application.ToApply},
 	}
 	got := loadAll(t, store)
 	if len(got) != len(want) {

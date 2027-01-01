@@ -24,6 +24,10 @@ func NewJobs(pool *pgxpool.Pool) *Jobs {
 // Save leaves the jobs of other companies alone, unless they have no jobs page anymore.
 func (s *Jobs) Save(ctx context.Context, results []company.Fetched) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		// "Find new jobs" and "Refresh jobs" can save the same company at once.
+		if _, err := tx.Exec(ctx, "LOCK TABLE boards IN SHARE ROW EXCLUSIVE MODE"); err != nil {
+			return err
+		}
 		if err := addJobs(ctx, tx, results); err != nil {
 			return err
 		}
@@ -85,8 +89,10 @@ func dateOrNull(day time.Time) *time.Time {
 }
 
 const openJobs = `
-	SELECT jobs.id, company_id, name, kvk, role, url, location, posted_on
-	FROM jobs JOIN companies ON companies.id = company_id WHERE open`
+	SELECT jobs.id, company_id, name, kvk, role, url, location, posted_on, first_seen, company_first_seen
+	FROM jobs JOIN companies ON companies.id = company_id
+		JOIN (SELECT company_id, min(first_seen) AS company_first_seen FROM jobs GROUP BY company_id) USING (company_id)
+	WHERE open`
 
 func (s *Jobs) Open(ctx context.Context) ([]vacancy.Job, error) {
 	return s.read(ctx, openJobs+" ORDER BY jobs.id")
@@ -109,7 +115,7 @@ func (s *Jobs) read(ctx context.Context, sql string, values ...any) ([]vacancy.J
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (job vacancy.Job, err error) {
 		var posted *time.Time
-		err = row.Scan(&job.ID, &job.CompanyID, &job.Company, &job.KvK, &job.Role, &job.URL, &job.Location, &posted)
+		err = row.Scan(&job.ID, &job.CompanyID, &job.Company, &job.KvK, &job.Role, &job.URL, &job.Location, &posted, &job.FirstSeen, &job.CompanyFirstSeen)
 		if posted != nil {
 			job.PostedOn = *posted
 		}

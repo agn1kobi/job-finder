@@ -28,11 +28,13 @@ func addCompany(t *testing.T, c testCommands) {
 	testdb.AddCompany(t, c.pool, company.Board{Sponsor: vacancy.Sponsor{Name: "Example", KvK: "1"}, Kind: "page", Slug: "https://example.com"})
 }
 
+var exampleJob = vacancy.Job{Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/1"}
+
 func commandsWithJob(t *testing.T) testCommands {
 	t.Helper()
 	c := newCommands(t)
 	addCompany(t, c)
-	c.JobSites = &fakeSites{jobs: []vacancy.Job{{Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/1"}}}
+	c.JobSites = &fakeSites{jobs: []vacancy.Job{exampleJob}}
 	must(t, download(c))
 	return c
 }
@@ -115,15 +117,6 @@ func TestRefreshJobsAddsNothingToTheList(t *testing.T) {
 	refresh(t, c)
 	if log := loadLog(t, c); len(log.Applications) != 0 {
 		t.Errorf("got %d", len(log.Applications))
-	}
-}
-
-func TestFindJobsDownloadsNothingEvenWhenTheJobsAreOld(t *testing.T) {
-	c, sites := commandsWithJob(t), &fakeSites{}
-	c.JobSites = sites
-	c.Now = func() time.Time { return time.Now().Add(jobsStayFresh + time.Hour) }
-	if ids := findJobs(t, c); len(ids) != 1 || sites.downloads != 0 {
-		t.Errorf("got %v after %d downloads", ids, sites.downloads)
 	}
 }
 

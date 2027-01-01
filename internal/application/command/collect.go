@@ -69,17 +69,22 @@ func (c *Commands) downloadJobs(ctx context.Context, end time.Time, progress Pro
 const tooManyToBeBroken = 20
 
 func (c *Commands) downloadPart(ctx context.Context, boards []company.Board) error {
-	fetched, failed := c.JobSites.FetchAll(boards), 0
+	fetched, failed := c.fetch(boards)
+	if failed == len(boards) && failed >= tooManyToBeBroken {
+		return errors.New("no jobs page could be read: does the internet work?")
+	}
+	return c.Jobs.Save(ctx, fetched)
+}
+
+func (c *Commands) fetch(boards []company.Board) (fetched []company.Fetched, failed int) {
+	fetched = c.JobSites.FetchAll(boards)
 	for _, one := range fetched {
 		if one.Err != nil {
 			failed++
 			fmt.Fprintf(os.Stderr, "skipped %s: %v\n", one.Board.Sponsor.Name, one.Err)
 		}
 	}
-	if failed == len(boards) && failed >= tooManyToBeBroken {
-		return errors.New("no jobs page could be read: does the internet work?")
-	}
-	return c.Jobs.Save(ctx, fetched)
+	return fetched, failed
 }
 
 func (c *Commands) makeBackup(ctx context.Context, w io.Writer) error {

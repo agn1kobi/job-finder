@@ -43,7 +43,7 @@ func TestApplicationsHaveEverythingTheListShows(t *testing.T) {
 	id, companyID := api.stored(t)[0].ID, api.stored(t)[0].CompanyID
 	addEmail(t, api, id)
 	want := `{"applications":[{"id":"` + id + `","companyId":"` + companyID + `","company":"Example","role":"Developer","link":"https://example.com/1","guessedWebsite":"",` +
-		`"note":"https://example.com/1","stage":"applied","nextStages":["in progress","rejected","to apply"],"firstShown":"2026-11-01",` +
+		`"note":"https://example.com/1","stage":"applied","nextStages":["in progress","rejected","to apply"],"postedOn":"","firstShown":"2026-11-01",` +
 		`"dateApplied":"2026-11-02","appliedAt":"","daysWaiting":58,"waitsLong":true,"emails":1,"duplicates":0,"stagesThere":null,"similarId":"","similarRole":"","similarStage":""}]}`
 	if got := api.ask(http.MethodGet, "/api/applications", "").Body.String(); got != want {
 		t.Errorf("got  %s\nwant %s", got, want)

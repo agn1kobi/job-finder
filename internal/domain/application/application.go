@@ -18,6 +18,7 @@ type Application struct {
 	CompanyID   string
 	JobID       string
 	Link        string
+	PostedOn    string // of its job, empty when the website does not say
 	FirstShown  string
 	Stage       Stage
 	StageAt     string

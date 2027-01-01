@@ -15,6 +15,7 @@ type applicationJSON struct {
 	Note           string   `json:"note"`
 	Stage          string   `json:"stage"`
 	NextStages     []string `json:"nextStages"`
+	PostedOn       string   `json:"postedOn"`
 	FirstShown     string   `json:"firstShown"`
 	DateApplied    string   `json:"dateApplied"`
 	AppliedAt      string   `json:"appliedAt"`
