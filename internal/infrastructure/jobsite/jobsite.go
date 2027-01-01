@@ -164,6 +164,9 @@ func (s Sites) FetchAll(boards []company.Board) []company.Fetched {
 			slots <- struct{}{}
 			defer func() { <-slots }()
 			jobs, err := Fetch(s.Internet, board)
+			if err == nil && len(jobs) == 0 && board.Kind == "page" {
+				jobs = hiddenJobs(s.Internet, board.Slug, board.Sponsor)
+			}
 			results[i] = company.Fetched{Board: board, Jobs: jobs, Err: err}
 		})
 	}

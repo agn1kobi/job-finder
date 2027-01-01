@@ -37,11 +37,12 @@ func OpenWith(client *http.Client, url string, header http.Header) (io.ReadClose
 
 // Page is what is useful of a page. The parsed page itself is many times larger, so that is not kept.
 type Page struct {
-	URL   *url.URL
-	HTML  string
-	Title string
-	Text  string
-	Links []Link
+	URL     *url.URL
+	HTML    string
+	Title   string
+	Heading string // the largest one
+	Text    string
+	Links   []Link
 }
 
 type Link struct {
@@ -95,12 +96,12 @@ func Parse(address *url.URL, content string) (*Page, error) {
 	}
 	return &Page{
 		URL: address, HTML: content, Links: linksIn(doc, address),
-		Title: titleOf(doc), Text: strings.Join(strings.Fields(doc.Text()), " "),
+		Title: textOfFirst(doc, "title"), Heading: textOfFirst(doc, "h1"), Text: strings.Join(strings.Fields(doc.Text()), " "),
 	}, nil
 }
 
-func titleOf(doc *goquery.Document) string {
-	return strings.Join(strings.Fields(doc.Find("title").First().Text()), " ")
+func textOfFirst(doc *goquery.Document, tag string) string {
+	return strings.Join(strings.Fields(doc.Find(tag).First().Text()), " ")
 }
 
 const longestItem = 400
