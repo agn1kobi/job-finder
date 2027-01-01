@@ -19,9 +19,9 @@ const (
 	maxPages  = 8
 )
 
-// startEvery spreads the work. Google Cloud refuses the requests of the page when the server is
-// suddenly very busy, and many companies that start together do that.
-const startEvery = 250 * time.Millisecond
+// startEvery spreads the work. Google Cloud wants a second server when the processor is busy for more
+// than about half of the time. We have only one, so it then refuses the page: "Rate exceeded".
+const startEvery = 500 * time.Millisecond
 
 // Websites looks on the internet for the website and the jobs page of a company.
 type Websites struct {
@@ -143,8 +143,16 @@ func siteNames(company string) []string {
 
 var forSale = regexp.MustCompile(`(?i)domain (name )?(is |may be )?for sale|buy this domain|domein(naam)? (is )?te koop|parked (free|domain)|expireddomains\.com`)
 
+// Patterns are very slow on a large page, so this one only runs on a page with one of these words.
+var saleWords = []string{"for sale", "buy this domain", "te koop", "parked free", "parked domain", "expireddomains.com"}
+
+func isForSale(page *webpage.Page) bool {
+	text := strings.ToLower(page.HTML)
+	return slices.ContainsFunc(saleWords, func(words string) bool { return strings.Contains(text, words) }) && forSale.MatchString(text)
+}
+
 func isUsable(page *webpage.Page, sponsor vacancy.Sponsor) bool {
-	return !isOfSomebodyElse(page.URL, sponsor) && !forSale.MatchString(page.HTML)
+	return !isOfSomebodyElse(page.URL, sponsor) && !isForSale(page)
 }
 
 func isSiteOf(page *webpage.Page, sponsor vacancy.Sponsor) bool {
