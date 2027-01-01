@@ -33,6 +33,7 @@ func commandsWithJob(t *testing.T) testCommands {
 	c := newCommands(t)
 	addCompany(t, c)
 	c.JobSites = &fakeSites{jobs: []vacancy.Job{{Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/1"}}}
+	must(t, download(c))
 	return c
 }
 
@@ -45,13 +46,13 @@ func loadLog(t *testing.T, c testCommands) *application.Log {
 
 func findJobs(t *testing.T, c testCommands) []string {
 	t.Helper()
-	ids, _, err := c.FindJobs(ctx, "", time.Hour, ignore)
+	ids, err := c.FindJobs(ctx, "")
 	must(t, err)
 	return ids
 }
 
 func TestFindJobsOfAnotherTypeAddsNothing(t *testing.T) {
-	if ids, _, err := commandsWithJob(t).FindJobs(ctx, "data", time.Hour, ignore); err != nil || len(ids) != 0 {
+	if ids, err := commandsWithJob(t).FindJobs(ctx, "data"); err != nil || len(ids) != 0 {
 		t.Errorf("got %v and %v", ids, err)
 	}
 }
@@ -75,19 +76,22 @@ func TestFindJobsAddsAJobOnlyOnce(t *testing.T) {
 	}
 }
 
-func TestFindJobsDownloadsOnlyWhenTheJobsAreOld(t *testing.T) {
+func refresh(t *testing.T, c testCommands) {
+	t.Helper()
+	_, err := c.RefreshJobs(ctx, time.Hour, ignore)
+	must(t, err)
+}
+
+func TestRefreshJobsDownloadsOnlyWhenTheJobsAreOld(t *testing.T) {
 	for name, tt := range map[string]struct {
 		age  time.Duration
 		want int
 	}{"fresh": {time.Hour, 0}, "old": {jobsStayFresh + time.Hour, 1}} {
 		t.Run(name, func(t *testing.T) {
-			c, sites := newCommands(t), &fakeSites{}
+			c, sites := commandsWithJob(t), &fakeSites{}
 			c.JobSites = sites
-			addCompany(t, c)
-			must(t, download(c))
-			sites.downloads = 0
 			c.Now = func() time.Time { return time.Now().Add(tt.age) }
-			findJobs(t, c)
+			refresh(t, c)
 			if sites.downloads != tt.want {
 				t.Errorf("downloaded %d times, want %d", sites.downloads, tt.want)
 			}
@@ -95,13 +99,31 @@ func TestFindJobsDownloadsOnlyWhenTheJobsAreOld(t *testing.T) {
 	}
 }
 
-func TestFindJobsReadsANewPageEvenWhenTheJobsAreFresh(t *testing.T) {
-	c := newCommands(t)
+func TestRefreshJobsReadsANewPageEvenWhenTheOthersAreFresh(t *testing.T) {
+	c, sites := newCommands(t), &fakeSites{}
 	must(t, download(c))
 	addCompany(t, c)
-	c.JobSites = &fakeSites{jobs: []vacancy.Job{{Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/1"}}}
-	if ids := findJobs(t, c); len(ids) != 1 {
-		t.Errorf("got %v", ids)
+	c.JobSites = sites
+	refresh(t, c)
+	if sites.downloads != 1 {
+		t.Errorf("downloaded %d times", sites.downloads)
+	}
+}
+
+func TestRefreshJobsAddsNothingToTheList(t *testing.T) {
+	c := commandsWithJob(t)
+	refresh(t, c)
+	if log := loadLog(t, c); len(log.Applications) != 0 {
+		t.Errorf("got %d", len(log.Applications))
+	}
+}
+
+func TestFindJobsDownloadsNothingEvenWhenTheJobsAreOld(t *testing.T) {
+	c, sites := commandsWithJob(t), &fakeSites{}
+	c.JobSites = sites
+	c.Now = func() time.Time { return time.Now().Add(jobsStayFresh + time.Hour) }
+	if ids := findJobs(t, c); len(ids) != 1 || sites.downloads != 0 {
+		t.Errorf("got %v after %d downloads", ids, sites.downloads)
 	}
 }
 
@@ -109,7 +131,8 @@ func TestASecondClickWhileTheFirstOneWorks(t *testing.T) {
 	c := newCommands(t)
 	for name, work := range map[string]func() error{
 		"email":    func() error { _, err := c.CheckEmail(ctx, nil); return err },
-		"jobs":     func() error { _, _, err := c.FindJobs(ctx, "", time.Hour, ignore); return err },
+		"jobs":     func() error { _, err := c.FindJobs(ctx, ""); return err },
+		"refresh":  func() error { _, err := c.RefreshJobs(ctx, time.Hour, ignore); return err },
 		"register": func() error { _, err := c.DownloadRegister(ctx); return err },
 		"websites": func() error { _, _, err := c.FindWebsites(ctx, time.Hour, ignore); return err },
 		"backup":   func() error { return c.Backup(ctx, io.Discard) },

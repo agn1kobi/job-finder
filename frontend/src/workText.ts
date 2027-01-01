@@ -8,12 +8,15 @@ const going: Record<Kind, [start: string, things: string]> = {
 
 const done: Record<Kind, (found: number) => string> = {
   email: (found) => `Done: ${String(found)} new ${found === 1 ? 'email' : 'emails'}.`,
-  jobs: (found) => `${String(found)} new ${found === 1 ? 'job' : 'jobs'} added under "to apply".`,
+  jobs: (found) =>
+    found
+      ? `Done: jobs of ${String(found)} companies saved. "Find new jobs" picks from them.`
+      : 'The jobs of every company were already saved in the last 12 hours.',
   websites: (found) =>
     found ? `Done: ${String(found)} companies checked.` : 'Every company was already checked.',
 }
 
-const names: Record<Kind, string> = { email: 'Check email', jobs: 'Find new jobs', websites: 'Find websites' }
+const names: Record<Kind, string> = { email: 'Check email', jobs: 'Refresh jobs', websites: 'Find websites' }
 
 export function workText(work: Work): string {
   if (!work.running)

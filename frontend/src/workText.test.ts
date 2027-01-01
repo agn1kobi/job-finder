@@ -30,8 +30,8 @@ it.each<[string, Partial<Work>]>([
   ['"Check email" stopped: down', { problem: 'down' }],
   ['Done: 1 new email.', { found: 1 }],
   ['Done: 2 new emails.', { found: 2 }],
-  ['1 new job added under "to apply".', { kind: 'jobs', found: 1 }],
-  ['0 new jobs added under "to apply".', { kind: 'jobs' }],
+  ['Done: jobs of 7 companies saved. "Find new jobs" picks from them.', { kind: 'jobs', found: 7 }],
+  ['The jobs of every company were already saved in the last 12 hours.', { kind: 'jobs' }],
   ['Done: 7 companies checked.', { kind: 'websites', found: 7 }],
   ['Every company was already checked.', { kind: 'websites' }],
 ])('says: %s', (want, values) => {

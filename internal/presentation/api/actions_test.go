@@ -88,7 +88,7 @@ func TestABackupThatFailsIsNotAFile(t *testing.T) {
 
 func TestOnlyAClickStartsWork(t *testing.T) {
 	api := newAPI(t)
-	for _, path := range []string{"/api/jobs/find", "/api/email/check", "/api/register/download", "/api/websites/find", "/api/backup"} {
+	for _, path := range []string{"/api/jobs/find", "/api/jobs/refresh", "/api/email/check", "/api/register/download", "/api/websites/find", "/api/backup"} {
 		if got := api.ask(http.MethodGet, path, "").Code; got != http.StatusMethodNotAllowed {
 			t.Errorf("%s: got %d", path, got)
 		}

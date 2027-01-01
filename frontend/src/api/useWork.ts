@@ -6,8 +6,8 @@ import { getWork, startWork, type Kind, type Work } from '@/api/work'
 
 const askAgainAfter = 3000
 
-/** Follows the work at the server, and calls onDone for what ends while this page is open. */
-export function useWork(kinds: Kind[], onDone: (work: Work) => void = () => undefined) {
+/** Follows the work at the server, and loads the page again when it ends. */
+export function useWork(kinds: Kind[]) {
   const all = shallowRef<Work[]>([])
   const justEnded = ref<Kind[]>([])
   const problem = ref<Problem>()
@@ -36,7 +36,6 @@ export function useWork(kinds: Kind[], onDone: (work: Work) => void = () => unde
       ...ended.map((work) => work.kind),
     ]
     if (ended.length) changed()
-    for (const work of ended) onDone(work)
   }
 
   void update(getWork)
@@ -49,7 +48,6 @@ export function useWork(kinds: Kind[], onDone: (work: Work) => void = () => unde
     justEnded,
     problem,
     isRunning,
-    update,
-    start: (kind: Parameters<typeof startWork>[0]) => update(() => startWork(kind)),
+    start: (kind: Kind) => update(() => startWork(kind)),
   }
 }

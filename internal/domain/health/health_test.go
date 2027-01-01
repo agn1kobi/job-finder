@@ -68,7 +68,7 @@ func TestReportWarns(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			want := tt.want + `. Click "Find new jobs"`
+			want := tt.want + `. Click "Refresh jobs"`
 			if got := tt.runs.status(); !got.Bad || got.Text != want {
 				t.Errorf("\n got %+v\nwant %q, and bad", got, want)
 			}
