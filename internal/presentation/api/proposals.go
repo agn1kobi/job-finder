@@ -27,18 +27,25 @@ type proposal struct {
 }
 
 type emailNews struct {
-	Proposals []proposal    `json:"proposals"`
-	Unmatched []linkedEmail `json:"unmatched"`
+	Proposals []proposal       `json:"proposals"`
+	Unmatched []unmatchedEmail `json:"unmatched"`
+}
+
+type unmatchedEmail struct {
+	linkedEmail
+	Company      string   `json:"company"`
+	Role         string   `json:"role"`
+	Applications []string `json:"applications"` // the ids of those at that company
 }
 
 func (api *API) proposals(r *http.Request) (emailNews, error) {
 	found, err := api.queries.EmailNews(r.Context())
-	news := emailNews{Proposals: []proposal{}, Unmatched: []linkedEmail{}}
+	news := emailNews{Proposals: []proposal{}, Unmatched: []unmatchedEmail{}}
 	for _, one := range found.Proposals {
 		news.Proposals = append(news.Proposals, toProposal(one))
 	}
 	for _, email := range found.Unmatched {
-		news.Unmatched = append(news.Unmatched, linkedEmail(email))
+		news.Unmatched = append(news.Unmatched, unmatchedEmail{linkedEmail(email.Email), email.Company, email.Role, email.Applications})
 	}
 	return news, err
 }
@@ -77,4 +84,36 @@ func (api *API) reject(r *http.Request) (emailsRequest, error) {
 		return emailsRequest{}, err
 	}
 	return request, api.commands.RejectEmails(r.Context(), request.Emails)
+}
+
+type placeRequest struct {
+	Application string `json:"application"`
+}
+
+func (api *API) placeEmail(r *http.Request) (applicationJSON, error) {
+	request, err := read[placeRequest](r)
+	if err != nil {
+		return applicationJSON{}, err
+	}
+	if err := api.commands.PlaceEmail(r.Context(), r.PathValue("id"), request.Application); err != nil {
+		return applicationJSON{}, err
+	}
+	return api.show(r, request.Application)
+}
+
+type addRequest struct {
+	Company string `json:"company"`
+	Role    string `json:"role"`
+}
+
+func (api *API) addFromEmail(r *http.Request) (applicationJSON, error) {
+	request, err := read[addRequest](r)
+	if err != nil {
+		return applicationJSON{}, err
+	}
+	id, err := api.commands.AddFromEmail(r.Context(), r.PathValue("id"), request.Company, request.Role)
+	if err != nil {
+		return applicationJSON{}, err
+	}
+	return api.show(r, id)
 }

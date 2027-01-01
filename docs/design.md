@@ -44,4 +44,6 @@ of the server. What you look at, such as filters, is in the address.
 - Names in the code are the words you see on the page.
 - An application only points to its company. A company has one name, and `company_names` has the others that you or its
   emails use, so an email with any of them finds the application.
+- An email belongs to the application that you chose for it. Without a choice, the rules in `match.go` find it again after
+  each download.
 - Companies, jobs and applications have a UUID (version 7) as their id, made by Postgres.

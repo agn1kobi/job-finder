@@ -17,6 +17,6 @@ func IsNotFound(err error) bool {
 // IsRefused is for what the rules do not allow, or not now.
 func IsRefused(err error) bool {
 	var stage *application.StageError
-	return errors.As(err, &stage) || errors.Is(err, application.ErrNothingToChange) ||
+	return errors.As(err, &stage) || errors.Is(err, application.ErrNothingToChange) || errors.Is(err, application.ErrNoCompany) ||
 		errors.Is(err, company.ErrCannotJoin) || errors.Is(err, command.ErrBusy)
 }
