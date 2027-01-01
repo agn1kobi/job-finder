@@ -28,6 +28,6 @@ it.each([
 it('finds jobs of one type', async () => {
   const ask = vi.fn(() => Promise.resolve(new Response('{"added":3}')))
   vi.stubGlobal('fetch', ask)
-  expect(await findJobs('data')).toBe(3)
-  expect(ask).toHaveBeenCalledWith('/api/jobs/find?type=data', { method: 'POST' })
+  expect(await findJobs('data', true)).toBe(3)
+  expect(ask).toHaveBeenCalledWith('/api/jobs/find?type=data&undated=true', { method: 'POST' })
 })

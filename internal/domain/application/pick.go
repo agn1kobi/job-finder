@@ -23,7 +23,8 @@ func bestFirst(jobs []vacancy.Job) []vacancy.Job {
 	slices.SortStableFunc(fits, func(a, b vacancy.Job) int {
 		return cmp.Or(
 			cmp.Compare(vacancy.TypeOf(a.Role), vacancy.TypeOf(b.Role)),
-			b.NewSince().Compare(a.NewSince()),
+			b.PostedOn.Compare(a.PostedOn),
+			b.FirstSeen.Compare(a.FirstSeen),
 		)
 	})
 	return fits
@@ -53,14 +54,24 @@ func PickNew(jobs []vacancy.Job, log []Entry, limit int, now time.Time) []vacanc
 	var recent []vacancy.Job
 
 	for _, job := range PickJobs(jobs, log, len(jobs)) {
-		if since := job.NewSince(); !since.IsZero() && now.Sub(since) <= maxAge {
+		if !job.PostedOn.IsZero() && now.Sub(job.PostedOn) <= maxAge {
 			recent = append(recent, job)
 		}
 	}
 
-	slices.SortFunc(recent, func(a, b vacancy.Job) int {
-		return b.NewSince().Compare(a.NewSince())
+	slices.SortStableFunc(recent, func(a, b vacancy.Job) int {
+		return b.PostedOn.Compare(a.PostedOn)
 	})
 
 	return recent[:min(limit, len(recent))]
+}
+
+func PickUndated(jobs []vacancy.Job, log []Entry, limit int) []vacancy.Job {
+	var undated []vacancy.Job
+	for _, job := range PickJobs(jobs, log, len(jobs)) {
+		if job.PostedOn.IsZero() {
+			undated = append(undated, job)
+		}
+	}
+	return undated[:min(limit, len(undated))]
 }

@@ -89,9 +89,8 @@ func dateOrNull(day time.Time) *time.Time {
 }
 
 const openJobs = `
-	SELECT jobs.id, company_id, name, kvk, role, url, location, posted_on, first_seen, company_first_seen
+	SELECT jobs.id, company_id, name, kvk, role, url, location, posted_on, first_seen
 	FROM jobs JOIN companies ON companies.id = company_id
-		JOIN (SELECT company_id, min(first_seen) AS company_first_seen FROM jobs GROUP BY company_id) USING (company_id)
 	WHERE open`
 
 func (s *Jobs) Open(ctx context.Context) ([]vacancy.Job, error) {
@@ -115,7 +114,7 @@ func (s *Jobs) read(ctx context.Context, sql string, values ...any) ([]vacancy.J
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (job vacancy.Job, err error) {
 		var posted *time.Time
-		err = row.Scan(&job.ID, &job.CompanyID, &job.Company, &job.KvK, &job.Role, &job.URL, &job.Location, &posted, &job.FirstSeen, &job.CompanyFirstSeen)
+		err = row.Scan(&job.ID, &job.CompanyID, &job.Company, &job.KvK, &job.Role, &job.URL, &job.Location, &posted, &job.FirstSeen)
 		if posted != nil {
 			job.PostedOn = *posted
 		}

@@ -90,3 +90,26 @@ func TestFindJobsLeavesOutAnOldJob(t *testing.T) {
 		t.Errorf("got %v", ids)
 	}
 }
+
+func commandsWithUndatedJob(t *testing.T) testCommands {
+	t.Helper()
+	c := newCommands(t)
+	addCompany(t, c)
+	undated := exampleJob
+	undated.PostedOn = time.Time{}
+	c.JobSites = &fakeSites{jobs: []vacancy.Job{undated}}
+	must(t, download(c))
+	return c
+}
+
+func TestFindJobsLeavesOutAJobWithoutDate(t *testing.T) {
+	if ids := findJobs(t, commandsWithUndatedJob(t)); len(ids) != 0 {
+		t.Errorf("got %v", ids)
+	}
+}
+
+func TestFindJobsFindsAJobWithoutDateWhenAsked(t *testing.T) {
+	if ids, err := commandsWithUndatedJob(t).FindJobs(ctx, Search{Undated: true}); err != nil || len(ids) != 1 {
+		t.Errorf("got %v and %v, want one", ids, err)
+	}
+}
