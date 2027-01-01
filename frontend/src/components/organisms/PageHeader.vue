@@ -19,7 +19,7 @@ const showGmail = computed(
 
 <template>
   <div class="top">
-    <MainMenu :proposals="status?.proposals ?? 0" />
+    <MainMenu :unclear="status?.unclear ?? 0" />
     <ActionButtons />
   </div>
   <ProblemMessage v-if="problem" :problem="problem" />

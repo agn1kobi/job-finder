@@ -22,8 +22,8 @@ func TestStatusSaysWhatIsMissing(t *testing.T) {
 	}
 }
 
-func TestStatusCountsTheProposals(t *testing.T) {
-	if got := statusOf(t, apiWithProposals(t)).Proposals; got != 2 {
+func TestStatusCountsTheUnclearEmails(t *testing.T) {
+	if got := statusOf(t, apiWithUnclearEmail(t)).Unclear; got != 1 {
 		t.Errorf("got %d", got)
 	}
 }

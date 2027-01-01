@@ -27,7 +27,7 @@ func toFreshness(report []query.Freshness) []freshness {
 
 type status struct {
 	Data           []freshness `json:"data"`
-	Proposals      int         `json:"proposals"`
+	Unclear        int         `json:"unclear"`     // emails
 	CanUseGmail    bool        `json:"canUseGmail"` // only online
 	GmailConnected *time.Time  `json:"gmailConnected"`
 }
@@ -37,7 +37,7 @@ func (api *API) status(r *http.Request) (status, error) {
 	if err != nil {
 		return status{}, err
 	}
-	shown := status{Data: toFreshness(found.Health), Proposals: found.Proposed, CanUseGmail: api.gmail != nil}
+	shown := status{Data: toFreshness(found.Health), Unclear: found.Unclear, CanUseGmail: api.gmail != nil}
 	if api.gmail == nil {
 		return shown, nil
 	}

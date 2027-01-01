@@ -96,7 +96,7 @@ func TestFindCompany(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := FindCompany(tt.email); got != tt.want {
+			if got, _ := FindCompany(tt.email); got != tt.want {
 				t.Errorf("got %q, want %q", got, tt.want)
 			}
 		})
@@ -125,5 +125,46 @@ func TestIsAboutApplication(t *testing.T) {
 func TestReadUpdatesSkipsListsWithOtherJobs(t *testing.T) {
 	if got := ReadUpdates([]Email{{Subject: "Thank you for applying", FromAddress: jobAlerts}}); len(got) != 0 {
 		t.Errorf("got %+v", got)
+	}
+}
+
+func TestFindRoleInTheSubject(t *testing.T) {
+	for subject, want := range map[string]string{
+		"Data Engineer - Bedankt voor je sollicitatie":                      "Data Engineer",
+		"Bedankt voor je sollicitatie – Data Engineer":                      "Data Engineer",
+		"Application for the position Data Engineer":                        "Data Engineer",
+		"Je sollicitatie op de vacature Data Engineer in goede orde":        "Data Engineer",
+		"Thank you for applying for the role of Data Engineer (.NET) at Us": "Data Engineer",
+	} {
+		if got := FindRole(Email{Subject: subject}); got != want {
+			t.Errorf("%s: got %q", subject, got)
+		}
+	}
+}
+
+func TestFindCompanyKeepsTheWholeName(t *testing.T) {
+	for name, tt := range map[string]struct {
+		email Email
+		want  string
+	}{
+		"with its spaces":       {Email{FromAddress: "x@voorbeeldgroep.nl", Subject: "Your application at Voorbeeld Groep"}, "Voorbeeld Groep"},
+		"with other letters":    {Email{FromAddress: "x@greenhouse.io", Subject: "Your application at Künstler"}, "Künstler"},
+		"not one letter of C++": {Email{FromAddress: "x@greenhouse.io", FromName: "Fictief", Subject: "Your application to C++ things"}, "Fictief"},
+		"no title as a name":    {Email{FromAddress: "x@greenhouse.io", FromName: "Data Engineer"}, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got, _ := FindCompany(tt.email); got != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestACompanyIsGuessedFromAPersonsName(t *testing.T) {
+	for sender, want := range map[string]bool{"Anna Smith": true, "Fictief Recruitment": false, "Anna - Fictief": false} {
+		got := ReadUpdates([]Email{{FromName: sender, FromAddress: "x@greenhouse.io", Body: "We received your application."}})
+		if len(got) != 1 || got[0].IsCompanyGuessed != want {
+			t.Errorf("%s: got %+v", sender, got)
+		}
 	}
 }

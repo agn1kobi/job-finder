@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { changes } from '@/api/changes'
 import { ApiError } from '@/api/client'
-import * as api from '@/api/proposals'
+import * as api from '@/api/emails'
 import { anApplication } from '@/applications/builder'
-import UnmatchedEmails from '@/components/organisms/UnmatchedEmails.vue'
-import { anUnmatchedEmail } from '@/proposals/builder'
+import UnclearEmails from '@/components/organisms/UnclearEmails.vue'
+import { anUnclearEmail } from '@/emails/builder'
 
 async function click(list: VueWrapper, name: string) {
   await list
@@ -16,10 +16,10 @@ async function click(list: VueWrapper, name: string) {
   await flushPromises()
 }
 
-async function open(part: Partial<api.UnmatchedEmail> = {}) {
-  const list = mount(UnmatchedEmails, {
+async function open(part: Partial<api.UnclearEmail> = {}) {
+  const list = mount(UnclearEmails, {
     props: {
-      emails: [anUnmatchedEmail(part)],
+      emails: [anUnclearEmail(part)],
       applications: [
         anApplication({ id: '1', company: 'Zebra' }),
         anApplication({ id: '2', company: 'Alpha' }),
@@ -33,21 +33,21 @@ async function open(part: Partial<api.UnmatchedEmail> = {}) {
 
 const messageOf = (list: VueWrapper) => list.get('[role=status]').text()
 
-describe('UnmatchedEmails', () => {
+describe('UnclearEmails', () => {
   it.each([
     [0, false],
     [1, true],
   ])('with %i emails, it is there: %s', (count, want) => {
-    const emails = Array.from({ length: count }, () => anUnmatchedEmail())
+    const emails = Array.from({ length: count }, () => anUnclearEmail())
     expect(
-      mount(UnmatchedEmails, { props: { emails, applications: [] } })
+      mount(UnclearEmails, { props: { emails, applications: [] } })
         .find('details')
         .exists(),
     ).toBe(want)
   })
 })
 
-describe('a choice in UnmatchedEmails', () => {
+describe('a choice in UnclearEmails', () => {
   beforeEach(() => {
     vi.spyOn(api, 'placeEmail').mockResolvedValue(anApplication({ stage: 'rejected' }))
     vi.spyOn(api, 'addFromEmail').mockResolvedValue(anApplication({ role: '' }))

@@ -28,8 +28,8 @@ func (q *Queries) Status(ctx context.Context) (status Status, err error) {
 		return status, err
 	}
 	status.Health = answerFreshness(report)
-	changes, _, err := q.readEmails(ctx)
-	status.Proposed = len(changes)
+	unclear, err := q.Applications.Unclear(ctx)
+	status.Unclear = len(unclear)
 	return status, err
 }
 
@@ -113,39 +113,20 @@ func (q *Queries) similar(ctx context.Context, to company.Company) (shown []Spon
 	return shown, err
 }
 
-func (q *Queries) readEmails(ctx context.Context) (changes []*application.Change, unmatched []UnmatchedEmail, err error) {
-	updates, err := q.Applications.Updates(ctx)
+// UnclearEmails wait until you say which application they are about.
+func (q *Queries) UnclearEmails(ctx context.Context) (shown []UnclearEmail, err error) {
+	unclear, err := q.Applications.Unclear(ctx)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	log, err := q.Applications.Load(ctx)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	changes, unclear := log.Apply(updates)
-	for _, update := range slices.Backward(unclear) {
-		unmatched = append(unmatched, answerUnmatched(update, log.AtCompany(update.Company)))
+	for _, update := range unclear {
+		shown = append(shown, answerUnclear(update, log.AtCompany(update.Company)))
 	}
-	return changes, unmatched, nil
-}
-
-func (q *Queries) EmailNews(ctx context.Context) (news EmailNews, err error) {
-	changes, unmatched, err := q.readEmails(ctx)
-	if err != nil {
-		return news, err
-	}
-	news.Unmatched = unmatched
-	var ids []string
-	for _, change := range changes {
-		for _, update := range change.Updates {
-			ids = append(ids, update.Email.ID)
-		}
-	}
-	texts, err := q.Applications.Texts(ctx, ids)
-	for _, change := range changes {
-		news.Proposals = append(news.Proposals, answerProposal(change, texts))
-	}
-	return news, err
+	return shown, nil
 }
 
 func (q *Queries) History(ctx context.Context, id string) (history History, err error) {

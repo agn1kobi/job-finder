@@ -50,6 +50,7 @@ of the server. What you look at, such as filters, is in the address.
 - Names in the code are the words you see on the page.
 - An application only points to its company. A company has one name, and `company_names` has the others that you or its
   emails use, so an email with any of them finds the application.
-- An email belongs to the application that you chose for it. Without a choice, the rules in `match.go` find it again after
-  each download.
+- What a company writes is the final word, so an email changes its application without asking. The rules in `match.go` find
+  that application once, and the email stays there. When they cannot be sure, the email changes nothing and waits for you.
+- An email from before your last change of an application does not undo that change.
 - Companies, jobs and applications have a UUID (version 7) as their id, made by Postgres.

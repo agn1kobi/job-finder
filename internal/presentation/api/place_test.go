@@ -28,14 +28,14 @@ func linkAgain(t *testing.T, api *testAPI) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := api.log.LinkEmails(context.Background(), mail.ReadUpdates(emails)); err != nil {
+	if err := api.log.ReadEmails(context.Background(), mail.ReadUpdates(emails)); err != nil {
 		t.Fatal(err)
 	}
 }
 
-func newsOf(t *testing.T, api *testAPI) emailNews {
+func unclearIn(t *testing.T, api *testAPI) []unclearEmail {
 	t.Helper()
-	return decode[emailNews](t, api.ask(http.MethodGet, "/api/proposals", ""))
+	return decode[[]unclearEmail](t, api.ask(http.MethodGet, "/api/emails/unclear", ""))
 }
 
 func place(t *testing.T, api *testAPI, id string) applicationJSON {
@@ -43,8 +43,8 @@ func place(t *testing.T, api *testAPI, id string) applicationJSON {
 	return decode[applicationJSON](t, api.ask(http.MethodPut, "/api/emails/no/application", `{"application":"`+id+`"}`))
 }
 
-func TestAnUnmatchedEmailNamesTheApplicationsAtItsCompany(t *testing.T) {
-	if got := newsOf(t, apiWithUnclearEmail(t)).Unmatched; len(got) != 1 || len(got[0].Applications) != 2 {
+func TestAnUnclearEmailNamesTheApplicationsAtItsCompany(t *testing.T) {
+	if got := unclearIn(t, apiWithUnclearEmail(t)); len(got) != 1 || len(got[0].Applications) != 2 {
 		t.Errorf("got %+v", got)
 	}
 }
@@ -67,11 +67,26 @@ func TestAPlacedEmailStaysAfterTheNextDownload(t *testing.T) {
 	}
 }
 
-func TestAPlacedEmailIsNoNewsAnymore(t *testing.T) {
+func TestAPlacedEmailIsClear(t *testing.T) {
 	api := apiWithUnclearEmail(t)
 	place(t, api, api.stored(t)[1].ID)
-	if got := newsOf(t, api); len(got.Unmatched) != 0 || len(got.Proposals) != 0 {
+	if got := unclearIn(t, api); len(got) != 0 {
 		t.Errorf("got %+v", got)
+	}
+}
+
+func TestAnIgnoredEmailIsNotShownAgain(t *testing.T) {
+	api := apiWithUnclearEmail(t)
+	api.ask(http.MethodPost, "/api/emails/no/ignore", "")
+	linkAgain(t, api)
+	if got := unclearIn(t, api); len(got) != 0 {
+		t.Errorf("got %+v", got)
+	}
+}
+
+func TestWithoutUnclearEmailsTheListIsEmpty(t *testing.T) {
+	if got := newAPI(t).ask(http.MethodGet, "/api/emails/unclear", "").Body.String(); got != "[]" {
+		t.Errorf("got %s", got)
 	}
 }
 

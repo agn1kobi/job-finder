@@ -17,8 +17,8 @@ describe('get', () => {
   })
 
   it('gives the answer', async () => {
-    serverAnswers('{"proposals":2}')
-    expect(await get('/status')).toEqual({ proposals: 2 })
+    serverAnswers('{"unclear":2}')
+    expect(await get('/status')).toEqual({ unclear: 2 })
   })
 
   it.each([
@@ -36,7 +36,7 @@ describe('a server that is too busy', () => {
   function serverIsBusy(times: number) {
     vi.useFakeTimers()
     const ask = vi.fn(() =>
-      Promise.resolve(new Response('{"proposals":2}', { status: times-- > 0 ? 429 : 200 })),
+      Promise.resolve(new Response('{"unclear":2}', { status: times-- > 0 ? 429 : 200 })),
     )
     vi.stubGlobal('fetch', ask)
     return ask
@@ -49,7 +49,7 @@ describe('a server that is too busy', () => {
     serverIsBusy(2)
     const answer = get('/status')
     await vi.runAllTimersAsync()
-    expect(await answer).toEqual({ proposals: 2 })
+    expect(await answer).toEqual({ unclear: 2 })
   })
 
   it('is not asked forever', async () => {

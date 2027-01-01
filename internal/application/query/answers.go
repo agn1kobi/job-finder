@@ -82,54 +82,14 @@ type History struct {
 	Emails      []Email
 }
 
-type State struct {
-	Role        string
-	Stage       string
-	DateApplied string
-}
-
-func answerState(row application.Application) State {
-	return State{row.Role, string(row.Stage), row.DateApplied}
-}
-
-type ProposalEmail struct {
-	Email
-	Text string
-}
-
-type Proposal struct {
-	ApplicationID, Company, Role string
-	Before                       *State // nil for an application that is not in the list yet
-	After                        State
-	Emails                       []ProposalEmail
-}
-
-func answerProposal(change *application.Change, texts map[string]string) Proposal {
-	shown := Proposal{ApplicationID: change.After.ID, Company: change.After.Company, Role: change.After.Role, After: answerState(*change.After)}
-	if !change.IsNew() {
-		before := answerState(change.Before)
-		shown.Before = &before
-	}
-	for _, update := range change.Updates {
-		shown.Emails = append(shown.Emails, ProposalEmail{answerEmail(update), texts[update.Email.ID]})
-	}
-	return shown
-}
-
-// EmailNews is what the emails say. It is not clear which application the unmatched ones are about.
-type EmailNews struct {
-	Proposals []Proposal
-	Unmatched []UnmatchedEmail
-}
-
-type UnmatchedEmail struct {
+type UnclearEmail struct {
 	Email
 	Company, Role string
 	Applications  []string // the ids of those at that company
 }
 
-func answerUnmatched(update mail.Update, atCompany []*application.Application) UnmatchedEmail {
-	shown := UnmatchedEmail{Email: answerEmail(update), Company: update.Company, Role: update.Role, Applications: []string{}}
+func answerUnclear(update mail.Update, atCompany []*application.Application) UnclearEmail {
+	shown := UnclearEmail{Email: answerEmail(update), Company: update.Company, Role: update.Role, Applications: []string{}}
 	for _, row := range atCompany {
 		shown.Applications = append(shown.Applications, row.ID)
 	}
@@ -149,8 +109,8 @@ func answerFreshness(report []health.Status) (shown []Freshness) {
 }
 
 type Status struct {
-	Health   []Freshness
-	Proposed int
+	Health  []Freshness
+	Unclear int
 }
 
 type JobsPage struct {

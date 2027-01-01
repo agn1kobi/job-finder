@@ -8,7 +8,7 @@ import PageHeader from '@/components/organisms/PageHeader.vue'
 async function show(...data: api.Freshness[]) {
   vi.spyOn(api, 'getStatus').mockResolvedValue({
     data,
-    proposals: 0,
+    unclear: 0,
     canUseGmail: false,
     gmailConnected: null,
   })
@@ -38,7 +38,7 @@ describe('PageHeader', () => {
   })
 
   async function showGmail(gmailConnected: string | null, ...data: api.Freshness[]) {
-    vi.spyOn(api, 'getStatus').mockResolvedValue({ data, proposals: 0, canUseGmail: true, gmailConnected })
+    vi.spyOn(api, 'getStatus').mockResolvedValue({ data, unclear: 0, canUseGmail: true, gmailConnected })
     const header = mount(PageHeader, { global: { stubs: { RouterLink: RouterLinkStub } } })
     await flushPromises()
     return header
