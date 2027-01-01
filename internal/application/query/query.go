@@ -63,6 +63,7 @@ func (q *Queries) answerAll(ctx context.Context, log *application.Log) ([]Applic
 		}
 		item := answerApplication(row, q.Now())
 		item.GuessedWebsite, item.Emails, item.Duplicates = guessed[row.CompanyID], emails[row.ID], len(log.DuplicatesOf(row.ID))
+		item.addOthers(row, log)
 		items = append(items, item)
 	}
 	return items, nil

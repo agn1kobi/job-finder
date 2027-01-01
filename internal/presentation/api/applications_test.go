@@ -28,13 +28,23 @@ func TestApplicationsWithoutAny(t *testing.T) {
 	}
 }
 
+func TestASuggestionShowsWhatIHaveAtThatCompany(t *testing.T) {
+	api := newAPI(t, &application.Application{Company: "Example", Role: "Backend Engineer", Stage: application.ToApply}, waiting(),
+		&application.Application{Company: "Example", Role: "Senior Backend Developer", Stage: application.Rejected})
+	for _, got := range decode[applicationList](t, api.ask(http.MethodGet, "/api/applications", "")).Applications {
+		if got.Role == "Backend Engineer" && (len(got.StagesThere) != 2 || got.SimilarRole != "Senior Backend Developer" || got.SimilarStage != "rejected") {
+			t.Errorf("got %+v", got)
+		}
+	}
+}
+
 func TestApplicationsHaveEverythingTheListShows(t *testing.T) {
 	api := newAPI(t, waiting())
 	id, companyID := api.stored(t)[0].ID, api.stored(t)[0].CompanyID
 	addEmail(t, api, id)
 	want := `{"applications":[{"id":"` + id + `","companyId":"` + companyID + `","company":"Example","role":"Developer","link":"https://example.com/1","guessedWebsite":"",` +
 		`"note":"https://example.com/1","stage":"applied","nextStages":["in progress","rejected","to apply"],"firstShown":"2026-11-01",` +
-		`"dateApplied":"2026-11-02","appliedAt":"","daysWaiting":58,"waitsLong":true,"emails":1,"duplicates":0}]}`
+		`"dateApplied":"2026-11-02","appliedAt":"","daysWaiting":58,"waitsLong":true,"emails":1,"duplicates":0,"stagesThere":null,"similarId":"","similarRole":"","similarStage":""}]}`
 	if got := api.ask(http.MethodGet, "/api/applications", "").Body.String(); got != want {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}

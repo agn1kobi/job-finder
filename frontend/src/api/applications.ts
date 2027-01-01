@@ -19,6 +19,10 @@ export interface Application {
   waitsLong: boolean
   emails: number
   duplicates: number
+  stagesThere: Stage[] | null
+  similarId: string
+  similarRole: string
+  similarStage: string
 }
 
 export const getApplications = async () =>

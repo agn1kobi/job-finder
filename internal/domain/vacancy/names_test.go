@@ -53,3 +53,9 @@ func TestIsAddressOf(t *testing.T) {
 		})
 	}
 }
+
+func TestTheSameRoleInAnotherOrder(t *testing.T) {
+	if !SameRole("Software Engineer, Backend", "Backend Software Engineer") {
+		t.Error("the words are the same")
+	}
+}

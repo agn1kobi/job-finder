@@ -26,6 +26,10 @@ type Application struct {
 	WaitsLong                    bool
 	Emails                       int
 	Duplicates                   int
+
+	// Only for a job to apply to: what you already have at that company.
+	StagesThere                          []string
+	SimilarID, SimilarRole, SimilarStage string
 }
 
 const longWait = 30
@@ -43,6 +47,20 @@ func answerApplication(row *application.Application, now time.Time) Application 
 		shown.WaitsLong = row.Stage == application.Applied && days >= longWait
 	}
 	return shown
+}
+
+func (shown *Application) addOthers(row *application.Application, log *application.Log) {
+	if row.Stage != application.ToApply {
+		return
+	}
+	for _, other := range log.OthersAt(row) {
+		if other.Stage != application.ToApply {
+			shown.StagesThere = append(shown.StagesThere, string(other.Stage))
+		}
+	}
+	if similar := log.LooksLike(row); similar != nil {
+		shown.SimilarID, shown.SimilarRole, shown.SimilarStage = similar.ID, similar.Role, string(similar.Stage)
+	}
 }
 
 type Email struct {
