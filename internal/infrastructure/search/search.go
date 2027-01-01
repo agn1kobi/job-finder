@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	searchers = 40 // each one holds a few whole pages in memory
+	searchers = 50
 	maxPages  = 8
 )
 
@@ -134,7 +134,7 @@ func isSiteOf(page *webpage.Page, sponsor vacancy.Sponsor) bool {
 	if !isUsable(page, sponsor) {
 		return false
 	}
-	text := strings.ReplaceAll(vacancy.Words(page.Doc.Text()), " ", "")
+	text := strings.ReplaceAll(vacancy.Words(page.Text), " ", "")
 	return slices.ContainsFunc(siteNames(sponsor.Name), func(name string) bool {
 		return strings.Contains(text, strings.ReplaceAll(name, "-", ""))
 	})
@@ -160,7 +160,7 @@ func careersPages(client *http.Client, home *webpage.Page, sponsor vacancy.Spons
 
 func careersLinks(page *webpage.Page, sponsor vacancy.Sponsor, seen map[string]bool) []string {
 	var found []string
-	for _, link := range page.Links() {
+	for _, link := range page.Links {
 		address := link.URL.String()
 		isCareers := careersLink.MatchString(link.URL.Path) || careersLink.MatchString(link.URL.Hostname()) ||
 			len(link.Text) < 40 && careersLink.MatchString(link.Text)

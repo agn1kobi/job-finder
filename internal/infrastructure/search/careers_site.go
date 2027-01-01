@@ -55,13 +55,9 @@ func fill(patterns []string, names ...string) []string {
 }
 
 func readCareersSites(client *http.Client, home *webpage.Page, hosts []string) []*webpage.Page {
-	var sites []*webpage.Page
-	for _, page := range homePages(client, hosts) {
-		if page != nil && !forSale.MatchString(page.HTML) && !isSamePage(page, home) {
-			sites = append(sites, page)
-		}
-	}
-	return sites
+	return homePages(client, hosts, func(page *webpage.Page) bool {
+		return !forSale.MatchString(page.HTML) && !isSamePage(page, home)
+	})
 }
 
 // isAbout accepts a link to the website of the company, or any name that it goes by: the one on the
@@ -69,17 +65,16 @@ func readCareersSites(client *http.Client, home *webpage.Page, hosts []string) [
 // Exampleton is not about Example.
 func isAbout(page *webpage.Page, domain string, sponsor vacancy.Sponsor) bool {
 	label, _, _ := strings.Cut(domain, ".")
-	text := " " + vacancy.Words(page.Doc.Text()) + " "
+	text := " " + vacancy.Words(page.Text) + " "
 	isNamed := slices.ContainsFunc(append(spokenNames(sponsor.Name), vacancy.Words(label)), func(name string) bool {
 		return name != "" && strings.Contains(text, " "+name+" ")
 	})
-	return isNamed || slices.ContainsFunc(page.Links(), func(link webpage.Link) bool {
+	return isNamed || slices.ContainsFunc(page.Links, func(link webpage.Link) bool {
 		return strings.HasSuffix("."+link.URL.Hostname(), "."+domain)
 	})
 }
 
 // Some websites show their home page on every address in front of their domain.
 func isSamePage(page, home *webpage.Page) bool {
-	title := webpage.Clean(home.Doc.Find("title").First())
-	return page.URL.String() == home.URL.String() || title != "" && title == webpage.Clean(page.Doc.Find("title").First())
+	return page.URL.String() == home.URL.String() || home.Title != "" && home.Title == page.Title
 }

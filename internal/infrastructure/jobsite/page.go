@@ -1,6 +1,7 @@
 package jobsite
 
 import (
+	"cmp"
 	"net/http"
 	"regexp"
 	"strings"
@@ -28,7 +29,7 @@ var closedJob = regexp.MustCompile(`(?i)gearchiveerd|archived|vervuld|position (
 func JobsOnPage(page *webpage.Page, sponsor vacancy.Sponsor) []vacancy.Job {
 	var jobs []vacancy.Job
 	seen := map[string]bool{page.URL.String(): true}
-	for _, link := range page.Links() {
+	for _, link := range page.Links {
 		title, around := titleOf(link)
 		address := link.URL.String()
 		if seen[address] || seen[title] || len(title) > 100 || !jobTitle.MatchString(title) || !vacancy.IsWanted(title) || closedJob.MatchString(around) {
@@ -49,17 +50,12 @@ func placeOf(page *webpage.Page, around string) string {
 }
 
 func titleOf(link webpage.Link) (title, around string) {
-	const headings = "h1, h2, h3, h4, h5"
-	card := link.Node.Closest("li, article, tr")
-	around = link.Text
-	if text := webpage.Clean(card); text != "" && len(text) < 400 {
-		around = text
+	around = cmp.Or(link.Item.Text, link.Text)
+	if link.Heading != "" {
+		return once(link.Heading), around
 	}
-	if heading := webpage.Clean(link.Node.Find(headings).First()); heading != "" {
-		return once(heading), around
-	}
-	if !jobTitle.MatchString(link.Text) && card.Find("a[href]").Length() == 1 {
-		return once(webpage.Clean(card.Find(headings).First())), around
+	if !jobTitle.MatchString(link.Text) && link.Item.Links == 1 {
+		return once(link.Item.Heading), around
 	}
 	return once(link.Text), around
 }
