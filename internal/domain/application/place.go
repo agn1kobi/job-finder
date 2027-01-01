@@ -19,6 +19,7 @@ func (log *Log) Place(update mail.Update, id string) (*Application, error) {
 		return nil, err
 	}
 	row = log.originalOf(row)
+	log.takeBack(update, row)
 	row.apply(update)
 	return row, nil
 }
@@ -29,6 +30,19 @@ func (log *Log) AddFrom(update mail.Update, company, role string) (*Application,
 		return nil, ErrNoCompany
 	}
 	row := log.add(update)
+	log.takeBack(update, row)
 	row.apply(update)
 	return row, nil
+}
+
+// takeBack is for an email that was at the wrong application. Your own click there stays.
+func (log *Log) takeBack(update mail.Update, to *Application) {
+	wrong, err := log.Find(update.EarlierID)
+	if err != nil {
+		return
+	}
+	wrong = log.originalOf(wrong)
+	if wrong != to && wrong.Stage == stageOf(update.Result) && wrong.StageAt == exactly(update.Email.Date) {
+		wrong.Stage, wrong.StageAt = Applied, wrong.AppliedAt
+	}
 }

@@ -97,11 +97,11 @@ func (s *Applications) Unclear(ctx context.Context) ([]mail.Update, error) {
 }
 
 const selectUpdates = `
-	SELECT emails.id, sent_at, from_name, from_address, subject, body, company, role, result
+	SELECT emails.id, sent_at, from_name, from_address, subject, body, company, role, result, coalesce(application_id::text, '')
 	FROM email_links JOIN emails ON emails.id = email_id`
 
 func toUpdate(row pgx.CollectableRow) (u mail.Update, err error) {
-	err = row.Scan(&u.Email.ID, &u.Email.Date, &u.Email.FromName, &u.Email.FromAddress, &u.Email.Subject, &u.Email.Body, &u.Company, &u.Role, &u.Result)
+	err = row.Scan(&u.Email.ID, &u.Email.Date, &u.Email.FromName, &u.Email.FromAddress, &u.Email.Subject, &u.Email.Body, &u.Company, &u.Role, &u.Result, &u.EarlierID)
 	return u, err
 }
 

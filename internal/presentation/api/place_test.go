@@ -117,3 +117,14 @@ func TestPlacingIsRefused(t *testing.T) {
 		})
 	}
 }
+
+func TestMovingAnEmailToAnotherApplication(t *testing.T) {
+	api := apiWithUnclearEmail(t)
+	rows := api.stored(t)
+	place(t, api, rows[0].ID)
+	place(t, api, rows[1].ID)
+	linkAgain(t, api)
+	if rows = api.stored(t); rows[0].Stage != application.Applied || rows[1].Stage != application.Rejected {
+		t.Errorf("got %q and %q", rows[0].Stage, rows[1].Stage)
+	}
+}
