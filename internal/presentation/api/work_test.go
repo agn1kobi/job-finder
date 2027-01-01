@@ -56,7 +56,11 @@ func TestAPartMustBeANumber(t *testing.T) {
 func TestFindingJobsAnswersWithHowManyWereAdded(t *testing.T) {
 	api := newAPI(t)
 	addCompany(t, api)
-	api.outside.jobs = []vacancy.Job{{Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/2"}}
+	api.outside.jobs = []vacancy.Job{{
+		Role:     "Backend Engineer",
+		Location: "Utrecht",
+		URL:      "https://example.com/2",
+	}}
 	api.ask(http.MethodPost, "/api/jobs/refresh", "")
 	api.ask(http.MethodPost, api.outside.asked[0], "")
 	for _, want := range []int{1, 0} {

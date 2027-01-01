@@ -28,7 +28,12 @@ func addCompany(t *testing.T, c testCommands) {
 	testdb.AddCompany(t, c.pool, company.Board{Sponsor: vacancy.Sponsor{Name: "Example", KvK: "1"}, Kind: "page", Slug: "https://example.com"})
 }
 
-var exampleJob = vacancy.Job{Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/1"}
+var exampleJob = vacancy.Job{
+	Role:     "Backend Engineer",
+	Location: "Utrecht",
+	URL:      "https://example.com/1",
+	PostedOn: time.Now(),
+}
 
 func commandsWithJob(t *testing.T) testCommands {
 	t.Helper()
