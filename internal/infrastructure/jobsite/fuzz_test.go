@@ -5,8 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PuerkitoBio/goquery"
-
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/webpage"
 )
@@ -48,11 +46,10 @@ func FuzzJobsOnPage(f *testing.F) {
 	f.Add(`<a href="/jobs/1">Software Engineer</a><a href="mailto:x">Developer</a><a href="%zz">Tester</a>`)
 	f.Add(`<ul><li><a href=""><h3>Data Engineer</h3> Utrecht</a></li></ul><a>Developer</a>`)
 	f.Fuzz(func(t *testing.T, html string) {
-		doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+		page, err := webpage.Parse(&url.URL{Scheme: "https", Host: "example.com", Path: "/jobs"}, html)
 		if err != nil {
 			return
 		}
-		address := &url.URL{Scheme: "https", Host: "example.com", Path: "/jobs"}
-		checkJobs(t, JobsOnPage(&webpage.Page{URL: address, HTML: html, Doc: doc}, sponsor))
+		checkJobs(t, JobsOnPage(page, sponsor))
 	})
 }

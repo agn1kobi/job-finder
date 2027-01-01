@@ -6,10 +6,12 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"runtime"
 	"strings"
 
 	"github.com/PuerkitoBio/goquery"
 	"golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
 )
 
 func Open(client *http.Client, url string) (io.ReadCloser, error) {
@@ -33,10 +35,27 @@ func OpenWith(client *http.Client, url string, header http.Header) (io.ReadClose
 	return response.Body, nil
 }
 
+// Page is what is useful of a page. The parsed page itself is many times larger, so that is not kept.
 type Page struct {
-	URL  *url.URL
-	HTML string
-	Doc  *goquery.Document
+	URL   *url.URL
+	HTML  string
+	Title string
+	Text  string
+	Links []Link
+}
+
+type Link struct {
+	URL     *url.URL
+	Text    string
+	Heading string // inside the link
+	Item    Item
+}
+
+// Item is the part of a list that a link is in, such as the card of a job.
+type Item struct {
+	Text    string // empty when it is too long to be about one link
+	Heading string
+	Links   int
 }
 
 const maxPage = 3 << 20
@@ -60,39 +79,102 @@ func Read(client *http.Client, address string) (*Page, error) {
 	if err != nil {
 		return nil, err
 	}
-	doc, err := goquery.NewDocumentFromReader(strings.NewReader(string(content)))
+	return Parse(response.Request.URL, string(content))
+}
+
+// A page that is being parsed takes many times its own size, and more at once than there are
+// processors is not faster.
+var parsing = make(chan struct{}, runtime.GOMAXPROCS(0))
+
+func Parse(address *url.URL, content string) (*Page, error) {
+	parsing <- struct{}{}
+	defer func() { <-parsing }()
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(content))
 	if err != nil {
 		return nil, err
 	}
-	return &Page{URL: response.Request.URL, HTML: string(content), Doc: doc}, nil
+	return &Page{
+		URL: address, HTML: content, Links: linksIn(doc, address),
+		Title: titleOf(doc), Text: strings.Join(strings.Fields(doc.Text()), " "),
+	}, nil
 }
 
-type Link struct {
-	URL  *url.URL
-	Text string
-	Node *goquery.Selection
+func titleOf(doc *goquery.Document) string {
+	return strings.Join(strings.Fields(doc.Find("title").First().Text()), " ")
 }
 
-func (page *Page) Links() []Link {
+const longestItem = 400
+
+func linksIn(doc *goquery.Document, page *url.URL) []Link {
 	var links []Link
-	page.Doc.Find("a[href]").Each(func(_ int, node *goquery.Selection) {
-		address, err := page.URL.Parse(strings.TrimSpace(node.AttrOr("href", "")))
+	items := map[*html.Node]Item{} // many links can be in the same one
+	known := map[string]bool{}
+	for _, node := range doc.Find("a[href]").Nodes {
+		address, err := page.Parse(strings.TrimSpace(hrefOf(node)))
 		if err != nil || (address.Scheme != "http" && address.Scheme != "https") {
-			return
+			continue
 		}
 		address.Fragment = ""
-		links = append(links, Link{URL: address, Text: Clean(node), Node: node})
-	})
+		link := Link{URL: address, Text: textOf(node), Heading: headingIn(node), Item: itemAround(node, items)}
+		if key := address.String() + " " + link.Text + " " + link.Item.Text; !known[key] {
+			known[key] = true
+			links = append(links, link)
+		}
+	}
 	return links
 }
 
-func Clean(selection *goquery.Selection) string {
+func hrefOf(link *html.Node) string {
+	for _, attribute := range link.Attr {
+		if attribute.Key == "href" {
+			return attribute.Val
+		}
+	}
+	return ""
+}
+
+func itemAround(link *html.Node, known map[*html.Node]Item) Item {
+	for node := range link.Ancestors() {
+		if node.DataAtom != atom.Li && node.DataAtom != atom.Article && node.DataAtom != atom.Tr {
+			continue
+		}
+		if _, isKnown := known[node]; !isKnown {
+			known[node] = itemOf(node)
+		}
+		return known[node]
+	}
+	return Item{}
+}
+
+func itemOf(node *html.Node) Item {
+	item := Item{Text: textOf(node), Heading: headingIn(node)}
+	for inside := range node.Descendants() {
+		if inside.DataAtom == atom.A && hrefOf(inside) != "" {
+			item.Links++
+		}
+	}
+	if len(item.Text) >= longestItem {
+		item.Text = ""
+	}
+	return item
+}
+
+// headingIn is the first one with h1 to h5.
+func headingIn(node *html.Node) string {
+	for inside := range node.Descendants() {
+		switch inside.DataAtom {
+		case atom.H1, atom.H2, atom.H3, atom.H4, atom.H5:
+			return textOf(inside)
+		}
+	}
+	return ""
+}
+
+func textOf(node *html.Node) string {
 	var parts []string
-	for _, node := range selection.Nodes {
-		for child := range node.Descendants() {
-			if child.Type == html.TextNode {
-				parts = append(parts, strings.Fields(child.Data)...)
-			}
+	for child := range node.Descendants() {
+		if child.Type == html.TextNode {
+			parts = append(parts, strings.Fields(child.Data)...)
 		}
 	}
 	return strings.Join(parts, " ")

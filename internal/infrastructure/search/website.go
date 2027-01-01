@@ -27,7 +27,7 @@ func findWebsite(client *http.Client, sponsor vacancy.Sponsor) *website {
 		return &website{home, "name"}
 	}
 	for hosts := range slices.Chunk(looseGuesses(sponsor.Name), guessesTogether) {
-		if site := firstWithProof(client, homePages(client, hosts), sponsor); site != nil {
+		if site := firstWithProof(client, homePages(client, hosts, isUsableFor(sponsor)), sponsor); site != nil {
 			return site
 		}
 	}
@@ -36,9 +36,6 @@ func findWebsite(client *http.Client, sponsor vacancy.Sponsor) *website {
 
 func firstWithProof(client *http.Client, homes []*webpage.Page, sponsor vacancy.Sponsor) *website {
 	for _, home := range homes {
-		if home == nil || !isUsable(home, sponsor) {
-			continue
-		}
 		if proof := proofOn(client, home, sponsor); proof != "" {
 			return &website{home, proof}
 		}
@@ -46,15 +43,24 @@ func firstWithProof(client *http.Client, homes []*webpage.Page, sponsor vacancy.
 	return nil
 }
 
-// homePages keeps the order of the hosts, because the first ones are the best guesses.
-func homePages(client *http.Client, hosts []string) []*webpage.Page {
+func isUsableFor(sponsor vacancy.Sponsor) func(*webpage.Page) bool {
+	return func(page *webpage.Page) bool { return isUsable(page, sponsor) }
+}
+
+// homePages keeps the order of the hosts, because the first ones are the best guesses. It lets go of
+// a page that is not wanted at once, because a page takes a lot of memory.
+func homePages(client *http.Client, hosts []string, isWanted func(*webpage.Page) bool) []*webpage.Page {
 	pages := make([]*webpage.Page, len(hosts))
 	var wait sync.WaitGroup
 	for i, host := range hosts {
-		wait.Go(func() { pages[i] = firstPage(client, "https://"+host, "https://www."+host) })
+		wait.Go(func() {
+			if page := firstPage(client, "https://"+host, "https://www."+host); page != nil && isWanted(page) {
+				pages[i] = page
+			}
+		})
 	}
 	wait.Wait()
-	return pages
+	return slices.DeleteFunc(pages, func(page *webpage.Page) bool { return page == nil })
 }
 
 func findByName(client *http.Client, sponsor vacancy.Sponsor) *webpage.Page {
@@ -140,7 +146,7 @@ func proofOn(client *http.Client, home *webpage.Page, sponsor vacancy.Sponsor) s
 
 func companyPages(home *webpage.Page) []string {
 	var found []string
-	for _, link := range home.Links() {
+	for _, link := range home.Links {
 		address := link.URL.String()
 		if len(found) < maxProofPages && link.URL.Host == home.URL.Host && companyPage.MatchString(link.URL.Path) && !slices.Contains(found, address) {
 			found = append(found, address)
@@ -161,5 +167,5 @@ func showsKvK(page *webpage.Page, sponsor vacancy.Sponsor) bool {
 // A name of one word is no proof, because it can be the name of many companies.
 func showsFullName(page *webpage.Page, sponsor vacancy.Sponsor) bool {
 	name := nameWords(sponsor.Name)
-	return strings.Contains(name, " ") && strings.Contains(" "+vacancy.Words(page.Doc.Text())+" ", " "+name+" ")
+	return strings.Contains(name, " ") && strings.Contains(" "+vacancy.Words(page.Text)+" ", " "+name+" ")
 }

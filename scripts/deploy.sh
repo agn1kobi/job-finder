@@ -20,8 +20,9 @@ export DATABASE_URL
 docker run --rm --env DATABASE_URL "$image" migrate
 
 echo "put it online"
+# The server has 512 MiB. With this limit Go cleans up in time, in place of being stopped.
 old=$(gcloud run services describe job-finder --format=json | jq -r '.status.traffic[] | select(.percent == 100) | .revisionName')
-gcloud run deploy job-finder --image "$image" --update-env-vars "WORK_QUEUE=projects/$project/locations/$region/queues/work"
+gcloud run deploy job-finder --image "$image" --update-env-vars "WORK_QUEUE=projects/$project/locations/$region/queues/work,GOMEMLIMIT=400MiB"
 gcloud run services update-traffic job-finder --to-latest # after going back, a deploy alone does not switch
 if ! ./scripts/check-online.sh "$address"; then
 	echo "That did not work, so go back to $old"
