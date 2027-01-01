@@ -63,6 +63,16 @@ func gmailAt(answer fakeweb.Func) *gmail.Account {
 type fakeSites struct {
 	jobs      []vacancy.Job
 	downloads int
+	postedOn  time.Time // on the page of each job
+	datesRead int
+}
+
+func (s *fakeSites) ReadDates(jobs []vacancy.Job) []vacancy.Job {
+	s.datesRead += len(jobs)
+	for i := range jobs {
+		jobs[i].PostedOn = s.postedOn
+	}
+	return jobs
 }
 
 func (s *fakeSites) FetchAll(boards []company.Board) (fetched []company.Fetched) {
@@ -203,5 +213,39 @@ func TestBackupIsAPostgresFile(t *testing.T) {
 	}
 	if !strings.HasPrefix(file.String(), "PGDMP") {
 		t.Errorf("got %d bytes that pg_restore cannot read", file.Len())
+	}
+}
+
+func commandsWithUndated(t *testing.T, role string) (testCommands, *fakeSites) {
+	t.Helper()
+	c := newCommands(t)
+	addCompany(t, c)
+	job := exampleJob
+	job.Role, job.PostedOn = role, time.Time{}
+	sites := &fakeSites{jobs: []vacancy.Job{job}, postedOn: time.Now()}
+	c.JobSites = sites
+	must(t, download(c))
+	return c, sites
+}
+
+func TestARefreshReadsTheDateOnThePageOfTheJob(t *testing.T) {
+	c, _ := commandsWithUndated(t, "Backend Engineer")
+	if ids := findJobs(t, c); len(ids) != 1 {
+		t.Errorf("got %v, want one", ids)
+	}
+}
+
+func TestARefreshReadsNoDateOfAJobThatDoesNotFit(t *testing.T) {
+	if _, sites := commandsWithUndated(t, "Office Assistant"); sites.datesRead != 0 {
+		t.Errorf("read %d pages", sites.datesRead)
+	}
+}
+
+func TestTheNextRefreshDoesNotReadTheDateAgain(t *testing.T) {
+	c, sites := commandsWithUndated(t, "Backend Engineer")
+	later(c, jobsStayFresh+time.Hour)
+	must(t, download(c))
+	if sites.downloads != 2 || sites.datesRead != 1 {
+		t.Errorf("read %d dates in %d downloads", sites.datesRead, sites.downloads)
 	}
 }

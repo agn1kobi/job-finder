@@ -64,6 +64,8 @@ func TestFindJobsLeavesOutAJobThatIsGone(t *testing.T) {
 
 type brokenSites struct{}
 
+func (brokenSites) ReadDates([]vacancy.Job) []vacancy.Job { return nil }
+
 func (brokenSites) FetchAll(boards []company.Board) (fetched []company.Fetched) {
 	for _, board := range boards {
 		fetched = append(fetched, company.Fetched{Board: board, Err: errors.New("down")})
