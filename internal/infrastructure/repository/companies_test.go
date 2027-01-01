@@ -40,7 +40,7 @@ func TestFindTellsWhyAPageFailed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := find(t, store).Read; got == nil || got.Problem != "no answer" || got.Jobs != 3 || got.Since == nil {
+	if got := find(t, store).Read; got == nil || got.Problem != "no answer" || got.Jobs != 3 || got.Since() == nil {
 		t.Errorf("got %+v", got)
 	}
 }

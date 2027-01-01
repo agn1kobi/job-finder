@@ -16,7 +16,7 @@ func storeWithThree(t *testing.T) *Companies {
 		"INSERT INTO companies (id, name, kvk) VALUES ($1, 'Alpha 100%', '1'), ($2, 'Beta', '2'), ($3, 'Gamma', '3')",
 		"INSERT INTO applications (company_id, role, note) SELECT $2, 'Tester', '' WHERE $1 <> $3::uuid",
 		"INSERT INTO company_names (company_id, name) SELECT $2, 'Bakery' WHERE $1 <> $3::uuid",
-		"INSERT INTO boards (company_id, last_jobs, empty_since) SELECT $3, 4, now() WHERE $1 <> $2::uuid",
+		"INSERT INTO boards (company_id, last_jobs, empty_since, broken) SELECT $3, 4, now(), true WHERE $1 <> $2::uuid",
 	} {
 		if _, err := store.pool.Exec(ctx, sql, testdb.ID(1), testdb.ID(2), testdb.ID(3)); err != nil {
 			t.Fatal(err)

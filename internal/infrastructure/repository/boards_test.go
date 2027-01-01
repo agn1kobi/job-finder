@@ -49,7 +49,7 @@ func describe(t *testing.T, jobs *Jobs) string {
 	}
 	var lines []string
 	for _, b := range broken {
-		if b.Read.Since == nil {
+		if b.Read.Since() == nil {
 			t.Errorf("%s has no date", b.Sponsor.Name)
 		}
 		lines = append(lines, fmt.Sprintf("%s: %d before, %s at %s", b.Sponsor.Name, b.Read.Jobs, cmp.Or(b.Read.Problem, "empty"), b.Address()))

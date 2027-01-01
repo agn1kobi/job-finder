@@ -147,7 +147,7 @@ func answerJobsPage(found company.Company) *JobsPage {
 	}
 	page := &JobsPage{Address: found.Address()}
 	if read := found.Read; read != nil {
-		page.ReadAt, page.Jobs, page.Problem, page.Since = &read.At, read.Jobs, read.Problem, read.Since
+		page.ReadAt, page.Jobs, page.Problem, page.Since = &read.At, read.Jobs, read.Problem, read.Since()
 	}
 	return page
 }

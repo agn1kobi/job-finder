@@ -1,10 +1,7 @@
 // Package company is about the companies: those on the sponsor register, and others you applied to.
 package company
 
-import (
-	"errors"
-	"time"
-)
+import "errors"
 
 type Company struct {
 	Board
@@ -30,14 +27,6 @@ const (
 )
 
 type Counts struct{ All, Mine, Broken int }
-
-// Read is what happened the last time that its jobs page was read.
-type Read struct {
-	At      time.Time
-	Jobs    int // the last time that it had any
-	Problem string
-	Since   *time.Time // when it became empty or started to fail
-}
 
 var ErrNotFound = errors.New("this company does not exist")
 
