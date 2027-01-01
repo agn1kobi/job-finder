@@ -65,7 +65,8 @@ func load(ctx context.Context, db querier) (*application.Log, error) {
 		SELECT applications.id, companies.name AS company, applications.role, applications.company_id::text AS company_id, coalesce(job_id::text, '') AS job_id,
 			coalesce(url, '') AS link, coalesce(to_char(first_shown, 'YYYY-MM-DD'), '') AS first_shown,
 			stage, coalesce(to_char(stage_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), '') AS stage_at,
-			coalesce(to_char(date_applied, 'YYYY-MM-DD'), '') AS date_applied, applications.note
+			coalesce(to_char(date_applied, 'YYYY-MM-DD'), '') AS date_applied,
+			coalesce(to_char(applied_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), '') AS applied_at, applications.note
 		FROM applications JOIN companies ON companies.id = applications.company_id LEFT JOIN jobs ON jobs.id = job_id ORDER BY applications.id`)
 	if err != nil {
 		return nil, err
@@ -89,19 +90,20 @@ func save(ctx context.Context, tx pgx.Tx, app *application.Application) (err err
 	}
 	args := pgx.NamedArgs{
 		"id": app.ID, "role": app.Role, "company_id": app.CompanyID, "job_id": app.JobID, "first_shown": app.FirstShown,
-		"stage": app.Stage, "stage_at": app.StageAt, "date_applied": app.DateApplied, "note": app.Note,
+		"stage": app.Stage, "stage_at": app.StageAt, "date_applied": app.DateApplied, "applied_at": app.AppliedAt,
+		"note": app.Note,
 	}
 	if app.ID == "" {
 		return tx.QueryRow(ctx, `
-			INSERT INTO applications (role, company_id, job_id, first_shown, stage, stage_at, date_applied, note)
+			INSERT INTO applications (role, company_id, job_id, first_shown, stage, stage_at, date_applied, applied_at, note)
 			VALUES (@role, @company_id, nullif(@job_id, '')::uuid, nullif(@first_shown, '')::date, @stage,
-				nullif(@stage_at, '')::timestamptz, nullif(@date_applied, '')::date, @note)
+				nullif(@stage_at, '')::timestamptz, nullif(@date_applied, '')::date, nullif(@applied_at, '')::timestamptz, @note)
 			RETURNING id`, args).Scan(&app.ID)
 	}
 	_, err = tx.Exec(ctx, `
 		UPDATE applications SET role = @role, company_id = @company_id, job_id = nullif(@job_id, '')::uuid,
 			first_shown = nullif(@first_shown, '')::date, stage = @stage, stage_at = nullif(@stage_at, '')::timestamptz,
-			date_applied = nullif(@date_applied, '')::date, note = @note
+			date_applied = nullif(@date_applied, '')::date, applied_at = nullif(@applied_at, '')::timestamptz, note = @note
 		WHERE id = @id`, args)
 	return err
 }

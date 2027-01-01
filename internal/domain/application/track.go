@@ -63,7 +63,7 @@ func (log *Log) Accept(updates []mail.Update) (*Application, error) {
 func (log *Log) add(update mail.Update) *Application {
 	row := &Application{Company: update.Company, Role: update.Role, Note: "from Gmail"}
 	if update.Result == mail.Waiting {
-		row.DateApplied = update.Email.Date.Format(time.DateOnly)
+		row.appliedOn(update.Email.Date)
 	}
 	log.Applications = append(log.Applications, row)
 	return row
@@ -74,18 +74,18 @@ func (row *Application) apply(update mail.Update) {
 	if row.Role == "" && update.Role != "" {
 		row.Role = update.Role
 		if update.Result == mail.Waiting && row.DateApplied == "" {
-			row.DateApplied = date
+			row.appliedOn(update.Email.Date)
 		}
 	}
 	if update.Result == mail.Waiting && isFromLinkedIn(row) && date >= linkedInFirst && date < linkedInMarked {
-		row.DateApplied = date
+		row.appliedOn(update.Email.Date)
 	}
 	stage := stageOf(update.Result)
 	if !isNews(row, stage, update.Email.Date) {
 		return
 	}
 	if row.Stage == ToApply {
-		row.DateApplied = date
+		row.appliedOn(update.Email.Date)
 	}
 	row.Stage, row.StageAt = stage, exactly(update.Email.Date)
 }

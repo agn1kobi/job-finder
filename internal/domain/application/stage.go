@@ -48,15 +48,20 @@ func (row *Application) MoveTo(stage Stage, now time.Time) error {
 	}
 	switch {
 	case stage == ToApply:
-		row.DateApplied, row.StageAt = "", ""
+		row.DateApplied, row.AppliedAt, row.StageAt = "", "", ""
 	case stage == Applied && row.Stage == ToApply:
-		row.DateApplied, row.StageAt = now.Format(time.DateOnly), ""
+		row.appliedOn(now)
+		row.StageAt = ""
 	default:
 		// Older emails do not count, so this stops an email from undoing your click.
 		row.StageAt = exactly(now)
 	}
 	row.Stage = stage
 	return nil
+}
+
+func (row *Application) appliedOn(moment time.Time) {
+	row.DateApplied, row.AppliedAt = moment.Format(time.DateOnly), exactly(moment)
 }
 
 func DaysWaiting(row *Application, today time.Time) int {

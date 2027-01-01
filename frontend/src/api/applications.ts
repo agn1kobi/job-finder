@@ -14,6 +14,7 @@ export interface Application {
   stage: Stage
   nextStages: Stage[] | null
   dateApplied: string
+  appliedAt: string
   daysWaiting: number | null
   waitsLong: boolean
   emails: number

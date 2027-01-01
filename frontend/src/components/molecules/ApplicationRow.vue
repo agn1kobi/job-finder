@@ -1,11 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 import type { Application, Stage } from '@/api/applications'
+import { momentApplied } from '@/applications/momentApplied'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 import OutsideLink from '@/components/atoms/OutsideLink.vue'
 import StageLabel from '@/components/molecules/StageLabel.vue'
 
-defineProps<{ row: Application; saving: boolean }>()
+const { row } = defineProps<{ row: Application; saving: boolean }>()
 defineEmits<{ move: [stage: Stage] }>()
+
+const applied = computed(() => momentApplied(row))
 </script>
 
 <template>
@@ -30,7 +35,10 @@ defineEmits<{ move: [stage: Stage] }>()
       </small>
     </td>
     <td><StageLabel :stage="row.stage" /></td>
-    <td class="number">{{ row.dateApplied }}</td>
+    <td class="number">
+      {{ applied.day }}
+      <small v-if="applied.time">{{ applied.time }}</small>
+    </td>
     <td class="number" :class="{ late: row.waitsLong }">{{ row.daysWaiting }}</td>
     <td>
       <div class="buttons">

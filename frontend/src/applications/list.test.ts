@@ -52,4 +52,12 @@ describe('sorted', () => {
   it('by stage', () => {
     expect(sorted([a, b], 'stage')[0]).toBe(b)
   })
+
+  it('by time on the same day, and those without a time below them', () => {
+    const early = anApplication({ id: 'early', appliedAt: '2026-12-02T08:00:00Z' })
+    const late = anApplication({ id: 'late', appliedAt: '2026-12-02T21:00:00Z' })
+    const unknown = anApplication({ id: 'unknown' })
+    const got = sorted([unknown, early, late], '-applied')
+    expect(got.map((row) => row.id)).toEqual(['late', 'early', 'unknown'])
+  })
 })

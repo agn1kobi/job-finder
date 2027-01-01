@@ -37,7 +37,7 @@ func movedTo(t *testing.T, row Application, stage Stage) Application {
 }
 
 func TestApplyingSetsTheDate(t *testing.T) {
-	if got, want := movedTo(t, Application{Stage: ToApply}, Applied), (Application{Stage: Applied, DateApplied: "2026-12-30"}); got != want {
+	if got, want := movedTo(t, Application{Stage: ToApply}, Applied), (Application{Stage: Applied, DateApplied: "2026-12-30", AppliedAt: "2026-12-30T12:00:00Z"}); got != want {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }
@@ -115,5 +115,19 @@ func TestIsNews(t *testing.T) {
 		if got := isNews(tt.row, stageOf(mail.Result(tt.result)), sent.Add(12*time.Hour)); got != tt.want {
 			t.Errorf("%s: got %v, want %v", tt.name, got, tt.want)
 		}
+	}
+}
+
+func TestAppliedRemembersTheMomentOfTheClick(t *testing.T) {
+	row := &Application{Stage: ToApply}
+	if err := row.MoveTo(Applied, time.Date(2026, 12, 31, 22, 55, 0, 0, time.UTC)); err != nil || row.AppliedAt != "2026-12-31T22:55:00Z" {
+		t.Errorf("got %q and %v", row.AppliedAt, err)
+	}
+}
+
+func TestBackToApplyForgetsTheMoment(t *testing.T) {
+	row := &Application{Stage: Applied, DateApplied: "2026-12-31", AppliedAt: "2026-12-31T22:55:00Z"}
+	if err := row.MoveTo(ToApply, time.Now()); err != nil || row.AppliedAt != "" {
+		t.Errorf("got %q and %v", row.AppliedAt, err)
 	}
 }

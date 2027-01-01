@@ -17,6 +17,7 @@ type applicationJSON struct {
 	NextStages     []string `json:"nextStages"`
 	FirstShown     string   `json:"firstShown"`
 	DateApplied    string   `json:"dateApplied"`
+	AppliedAt      string   `json:"appliedAt"`
 	DaysWaiting    *int     `json:"daysWaiting"`
 	WaitsLong      bool     `json:"waitsLong"`
 	Emails         int      `json:"emails"`

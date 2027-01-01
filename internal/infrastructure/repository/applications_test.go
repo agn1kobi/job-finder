@@ -110,3 +110,18 @@ func TestUpdatesDoNotUndoEachOther(t *testing.T) {
 		t.Errorf("%d of 20 changes were kept", got)
 	}
 }
+
+func TestTheMomentOfApplyingIsStored(t *testing.T) {
+	store := NewApplications(testdb.New(t))
+	const moment = "2026-12-31T22:55:38Z"
+	err := store.Update(ctx, func(log *application.Log) error {
+		log.Applications = []*application.Application{{Company: "Example", Stage: application.Applied, AppliedAt: moment}}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if log, err := store.Load(ctx); err != nil || log.Applications[0].AppliedAt != moment {
+		t.Errorf("got %+v and %v", log.Applications[0], err)
+	}
+}

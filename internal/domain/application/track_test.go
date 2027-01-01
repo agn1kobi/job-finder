@@ -110,3 +110,11 @@ func TestAnEmailCanStillChangeAnApplicationYouGaveUpOn(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+func TestTheMomentOfApplyingIsThatOfTheConfirmation(t *testing.T) {
+	log := &Log{}
+	log.Apply([]mail.Update{emailOn(20, mail.Waiting)})
+	if got := log.Applications[0]; got.DateApplied != "2026-12-20" || got.AppliedAt != "2026-12-20T09:00:00Z" {
+		t.Errorf("got %q and %q", got.DateApplied, got.AppliedAt)
+	}
+}
