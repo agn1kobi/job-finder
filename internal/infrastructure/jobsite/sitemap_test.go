@@ -1,6 +1,7 @@
 package jobsite
 
 import (
+	"fmt"
 	"net/http"
 	"testing"
 	"time"
@@ -60,5 +61,37 @@ func TestPagesInASitemapThatAreNoOpenJob(t *testing.T) {
 				t.Errorf("got %+v", jobs)
 			}
 		})
+	}
+}
+
+func TestAJobAddressWithANumberBehindIt(t *testing.T) {
+	jobs := jobsOfEmptyPage(fakeweb.Sites{
+		"example.com/sitemap.xml":                           `<urlset><url><loc>https://example.com/job/Utrecht-Backend-Developer/123456/</loc></url></urlset>`,
+		"example.com/job/Utrecht-Backend-Developer/123456/": jobPage,
+	})
+	if len(jobs) != 1 || jobs[0].Role != "Backend Developer" {
+		t.Errorf("got %+v", jobs)
+	}
+}
+
+func TestThePlaceOfAJobCanBeOnlyInItsAddress(t *testing.T) {
+	jobs := jobsOfEmptyPage(fakeweb.Sites{
+		"example.com/sitemap.xml":                           `<urlset><url><loc>https://example.com/job/Utrecht-Backend-Developer/123456/</loc></url></urlset>`,
+		"example.com/job/Utrecht-Backend-Developer/123456/": `<h1>Backend Developer</h1>`,
+	})
+	if len(jobs) != 1 || jobs[0].Location != "Utrecht" {
+		t.Errorf("got %+v", jobs)
+	}
+}
+
+func TestDutchJobsComeBeforeTheManyJobsAbroad(t *testing.T) {
+	sites := fakeweb.Sites{"example.com/job/Utrecht-Backend-Developer/99/": jobPage}
+	entries := ""
+	for i := range maxHiddenJobs {
+		entries += fmt.Sprintf(`<url><loc>https://example.com/job/Paris-Backend-Developer/%d/</loc></url>`, i)
+	}
+	sites["example.com/sitemap.xml"] = `<urlset>` + entries + `<url><loc>https://example.com/job/Utrecht-Backend-Developer/99/</loc></url></urlset>`
+	if jobs := jobsOfEmptyPage(sites); len(jobs) != 1 {
+		t.Errorf("got %+v", jobs)
 	}
 }
