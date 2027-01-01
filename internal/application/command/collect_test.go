@@ -139,35 +139,60 @@ func collectorWithSite(t *testing.T) (testCommands, *jobSite) {
 	return c, site
 }
 
+func download(c testCommands) error {
+	_, err := c.downloadJobs(ctx, c.Now().Add(time.Hour), ignore)
+	return err
+}
+
+func halfADayPasses(c testCommands) {
+	c.Now = func() time.Time { return time.Now().Add(jobsStayFresh + time.Minute) }
+}
+
+func addCompanies(t *testing.T, c testCommands, count int) {
+	t.Helper()
+	for i := range count {
+		testdb.AddCompany(t, c.pool, company.Board{Sponsor: vacancy.Sponsor{Name: fmt.Sprint("Number ", i)}, Kind: "greenhouse", Slug: "example"})
+	}
+}
+
 func TestJobsCountsWhatItFound(t *testing.T) {
 	c, _ := collectorWithSite(t)
-	if err := c.downloadJobs(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if last, err := c.Runs.History(context.Background(), health.Fetch); err != nil || last.Worked[0].Found != 1 {
+	must(t, download(c))
+	if last, err := c.Runs.History(ctx, health.Fetch); err != nil || last.Worked[0].Found != 1 {
 		t.Errorf("got %+v and %v, want 1", last, err)
 	}
 }
 
 func TestJobsFailsWhenNothingCanBeRead(t *testing.T) {
 	c, site := collectorWithSite(t)
+	addCompanies(t, c, tooManyToBeBroken)
 	site.down = true
-	if err := c.downloadJobs(context.Background()); err == nil {
+	if err := download(c); err == nil {
 		t.Error("nothing could be read, so it must say so")
 	}
 }
 
 func TestAFailedDownloadKeepsTheEarlierJobs(t *testing.T) {
 	c, site := collectorWithSite(t)
-	if err := c.downloadJobs(context.Background()); err != nil {
-		t.Fatal(err)
-	}
+	must(t, download(c))
 	site.down = true
-	if err := c.downloadJobs(context.Background()); err == nil {
-		t.Fatal("the site is down")
-	}
-	if open, err := c.Jobs.Open(context.Background()); err != nil || len(open) != 1 {
+	halfADayPasses(c)
+	must(t, download(c))
+	if open, err := c.Jobs.Open(ctx); err != nil || len(open) != 1 {
 		t.Errorf("got %d jobs and %v, want the one that was read before", len(open), err)
+	}
+}
+
+func TestALongDownloadStopsAndGoesOn(t *testing.T) {
+	c, _ := collectorWithSite(t)
+	addCompanies(t, c, boardsTogether)
+	now := time.Now()
+	c.Now = func() time.Time { now = now.Add(time.Second); return now }
+	for _, wantMore := range []bool{true, false} {
+		more, err := c.downloadJobs(ctx, now.Add(2*time.Second), ignore)
+		if err != nil || more != wantMore {
+			t.Errorf("got %v and %v, want %v", more, err, wantMore)
+		}
 	}
 }
 

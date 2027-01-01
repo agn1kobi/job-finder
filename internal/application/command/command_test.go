@@ -9,7 +9,6 @@ import (
 
 	"github.com/agn1kobi/job-finder/internal/domain/application"
 	"github.com/agn1kobi/job-finder/internal/domain/company"
-	"github.com/agn1kobi/job-finder/internal/domain/health"
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
 	"github.com/agn1kobi/job-finder/internal/testdb"
@@ -46,7 +45,7 @@ func loadLog(t *testing.T, c testCommands) *application.Log {
 
 func findJobs(t *testing.T, c testCommands) []string {
 	t.Helper()
-	ids, err := c.FindJobs(ctx)
+	ids, _, err := c.FindJobs(ctx, time.Hour, ignore)
 	must(t, err)
 	return ids
 }
@@ -79,7 +78,7 @@ func TestFindJobsDownloadsOnlyWhenTheJobsAreOld(t *testing.T) {
 			c, sites := newCommands(t), &fakeSites{}
 			c.JobSites = sites
 			addCompany(t, c)
-			must(t, c.downloadJobs(ctx))
+			must(t, download(c))
 			sites.downloads = 0
 			c.Now = func() time.Time { return time.Now().Add(tt.age) }
 			findJobs(t, c)
@@ -92,7 +91,7 @@ func TestFindJobsDownloadsOnlyWhenTheJobsAreOld(t *testing.T) {
 
 func TestFindJobsReadsANewPageEvenWhenTheJobsAreFresh(t *testing.T) {
 	c := newCommands(t)
-	must(t, c.Runs.Record(ctx, health.Fetch, func() (health.Result, error) { return health.Result{Found: 1}, nil }))
+	must(t, download(c))
 	addCompany(t, c)
 	c.JobSites = &fakeSites{jobs: []vacancy.Job{{Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/1"}}}
 	if ids := findJobs(t, c); len(ids) != 1 {
@@ -104,7 +103,7 @@ func TestASecondClickWhileTheFirstOneWorks(t *testing.T) {
 	c := newCommands(t)
 	for name, work := range map[string]func() error{
 		"email":    func() error { _, err := c.CheckEmail(ctx, nil); return err },
-		"jobs":     func() error { _, err := c.FindJobs(ctx); return err },
+		"jobs":     func() error { _, _, err := c.FindJobs(ctx, time.Hour, ignore); return err },
 		"register": func() error { _, err := c.DownloadRegister(ctx); return err },
 		"websites": func() error { _, _, err := c.FindWebsites(ctx, time.Hour, ignore); return err },
 		"backup":   func() error { return c.Backup(ctx, io.Discard) },

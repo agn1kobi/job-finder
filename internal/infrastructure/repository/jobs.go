@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/agn1kobi/job-finder/internal/domain/company"
+	"github.com/agn1kobi/job-finder/internal/domain/health"
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/database"
 )
@@ -89,6 +90,12 @@ const openJobs = `
 
 func (s *Jobs) Open(ctx context.Context) ([]vacancy.Job, error) {
 	return s.read(ctx, openJobs+" ORDER BY jobs.id")
+}
+
+func (s *Jobs) Count(ctx context.Context) (counts health.Result, err error) {
+	err = s.pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM jobs WHERE open), (SELECT count(*) FROM boards WHERE problem <> '')`).Scan(
+		&counts.Found, &counts.Failed)
+	return counts, err
 }
 
 func (s *Jobs) OpenAt(ctx context.Context, companyIDs ...string) ([]vacancy.Job, error) {

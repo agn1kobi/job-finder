@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -76,16 +77,10 @@ func (s *Companies) SaveFound(ctx context.Context, found []company.Found) error 
 	})
 }
 
-func (s *Companies) Boards(ctx context.Context) ([]company.Board, error) {
-	return s.boards(ctx, "")
-}
-
-func (s *Companies) NewBoards(ctx context.Context) ([]company.Board, error) {
-	return s.boards(ctx, "AND id NOT IN (SELECT company_id FROM boards)")
-}
-
-func (s *Companies) boards(ctx context.Context, which string) ([]company.Board, error) {
-	rows, err := s.pool.Query(ctx, "SELECT id, name, kvk, board, slug FROM companies WHERE board <> '' "+which+" ORDER BY id")
+func (s *Companies) BoardsReadBefore(ctx context.Context, moment time.Time) ([]company.Board, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id, name, kvk, board, slug FROM companies LEFT JOIN boards ON company_id = id
+		WHERE board <> '' AND (read_at IS NULL OR read_at < $1) ORDER BY id`, moment)
 	if err != nil {
 		return nil, err
 	}

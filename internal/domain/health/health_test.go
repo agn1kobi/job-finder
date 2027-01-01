@@ -75,23 +75,3 @@ func TestReportWarns(t *testing.T) {
 		})
 	}
 }
-
-func TestIsFresh(t *testing.T) {
-	tests := []struct {
-		name string
-		runs history
-		want bool
-	}{
-		{"never", nil, false},
-		{"exactly at the limit", history{}.worked(12*time.Hour, 100), true},
-		{"older", history{}.worked(13*time.Hour, 100), false},
-		{"only a failure", history{}.failed(time.Hour, "no internet"), false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.runs.read().IsFresh(12*time.Hour, now); got != tt.want {
-				t.Errorf("got %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
