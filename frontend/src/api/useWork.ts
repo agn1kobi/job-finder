@@ -44,5 +44,12 @@ export function useWork(kinds: Kind[], onDone: (work: Work) => void = () => unde
     closed = true
     clearTimeout(timer)
   })
-  return { all, justEnded, problem, isRunning, start: (kind: Kind) => update(() => startWork(kind)) }
+  return {
+    all,
+    justEnded,
+    problem,
+    isRunning,
+    update,
+    start: (kind: Parameters<typeof startWork>[0]) => update(() => startWork(kind)),
+  }
 }

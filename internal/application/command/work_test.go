@@ -170,3 +170,12 @@ type failingInbox struct{ mail.Inbox }
 func (failingInbox) Download(context.Context, func(context.Context, []string) ([]string, error), func([]mail.Message, int) error) error {
 	return errors.New("Gmail is down")
 }
+
+func TestWorkRemembersTheTypeOfRole(t *testing.T) {
+	c, queue := withQueue(commandsWithJob(t))
+	must(t, c.StartFindingJobs(ctx, "data"))
+	must(t, c.DoPart(ctx, queue.id, 0))
+	if task := latest(t, c); task.IsRunning() || task.Found != 0 {
+		t.Errorf("got %+v, but the only job is a software job", task)
+	}
+}

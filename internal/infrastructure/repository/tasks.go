@@ -18,10 +18,10 @@ func NewTasks(pool *pgxpool.Pool) *Tasks {
 	return &Tasks{pool: pool}
 }
 
-const taskColumns = "id, kind, part, tries, done, total, found, problem, started_at, touched_at, finished_at, waiting"
+const taskColumns = "id, kind, part, tries, done, total, found, problem, started_at, touched_at, finished_at, waiting, role_type"
 
-func (s *Tasks) Start(ctx context.Context, kind work.Kind) (task work.Task, isNew bool, err error) {
-	task, err = s.one(ctx, "INSERT INTO tasks (kind) VALUES ($1) ON CONFLICT DO NOTHING RETURNING "+taskColumns, kind)
+func (s *Tasks) Start(ctx context.Context, kind work.Kind, roleType string) (task work.Task, isNew bool, err error) {
+	task, err = s.one(ctx, "INSERT INTO tasks (kind, role_type) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING "+taskColumns, kind, roleType)
 	if !errors.Is(err, work.ErrNotFound) {
 		return task, err == nil, err
 	}
@@ -33,8 +33,8 @@ func (s *Tasks) Find(ctx context.Context, id string) (work.Task, error) {
 	return s.one(ctx, "SELECT "+taskColumns+" FROM tasks WHERE id::text = $1", id)
 }
 
-func (s *Tasks) one(ctx context.Context, query string, value any) (work.Task, error) {
-	rows, err := s.pool.Query(ctx, query, value)
+func (s *Tasks) one(ctx context.Context, query string, values ...any) (work.Task, error) {
+	rows, err := s.pool.Query(ctx, query, values...)
 	if err != nil {
 		return work.Task{}, err
 	}

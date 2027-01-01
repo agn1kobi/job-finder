@@ -52,3 +52,7 @@ func TestAPartMustBeANumber(t *testing.T) {
 		t.Errorf("got %d", got)
 	}
 }
+
+func TestFindingAnUnknownTypeOfRoleIsRefused(t *testing.T) {
+	wantProblem(t, newAPI(t).ask(http.MethodPost, "/api/jobs/find?type=cook", ""), http.StatusConflict, "not a type of role")
+}

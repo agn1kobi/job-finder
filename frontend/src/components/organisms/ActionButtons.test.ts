@@ -47,19 +47,25 @@ describe('ActionButtons', () => {
     expect(messages(await open(task('email', { found: 3 })))).toEqual([])
   })
 
-  it.each<[number, Kind]>([
-    [0, 'email'],
-    [1, 'jobs'],
-  ])('button %i starts %s, and cannot be clicked twice', async (i, kind) => {
-    const start = vi.spyOn(workApi, 'startWork').mockResolvedValue([task(kind, { running: true })])
+  it('checks the email, and cannot be clicked twice', async () => {
+    const start = vi.spyOn(workApi, 'startWork').mockResolvedValue([task('email', { running: true })])
     const buttons = await open()
-    await click(buttons, i)
-    expect(start).toHaveBeenCalledWith(kind)
+    await click(buttons, 0)
+    expect(start).toHaveBeenCalledWith('email')
+    expect(buttons.findAll('button:disabled')).toHaveLength(1)
+  })
+
+  it.each(['', 'data'] as const)('finds jobs of type "%s", and cannot be clicked twice', async (type) => {
+    const find = vi.spyOn(workApi, 'findJobs').mockResolvedValue([task('jobs', { running: true })])
+    const buttons = await open()
+    await buttons.get('select').setValue(type)
+    await click(buttons, 1)
+    expect(find).toHaveBeenCalledWith(type)
     expect(buttons.findAll('button:disabled')).toHaveLength(1)
   })
 
   it('says what went wrong', async () => {
-    vi.spyOn(workApi, 'startWork').mockRejectedValue(new ApiError(500, 'no queue'))
+    vi.spyOn(workApi, 'findJobs').mockRejectedValue(new ApiError(500, 'no queue'))
     const buttons = await open()
     await click(buttons, 1)
     expect(buttons.get('[role=alert]').text()).toBe('no queue')
