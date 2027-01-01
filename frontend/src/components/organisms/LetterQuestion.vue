@@ -22,7 +22,7 @@ const copy = ({ instructions }: Letter) =>
     } catch {
       return 'Your browser does not let this page copy.'
     }
-    return 'Copied. Paste it in a chat that has your CVs and career-context.md.'
+    return 'Copied. Paste it in a chat that has your CVs, career-context.md and letter-standards.md.'
   })
 
 void run('read', async () => {
