@@ -10,6 +10,8 @@ export function aCompany(part: Partial<Company> = {}): Company {
     website: 'https://example.com',
     websiteIsGuess: false,
     note: '',
+    lookedAt: null,
+    needsCheck: false,
     jobsPage: null,
     jobs: [],
     applications: [],

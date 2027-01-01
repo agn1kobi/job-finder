@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { getCompany, join } from '@/api/companies'
+import { forgetLook, getCompany, join, lookAt } from '@/api/companies'
 import { useAction } from '@/api/useAction'
 import { useRequest } from '@/api/useRequest'
 import { pageStatus } from '@/companies/pageStatus'
@@ -20,6 +20,12 @@ const status = computed(() => company.value && pageStatus(company.value))
 const router = useRouter()
 const { running, problem: refused, run } = useAction()
 
+const setLook = (send: typeof lookAt) =>
+  run('look', async () => {
+    company.value = await send(id)
+    return ''
+  })
+
 const joinInto = (into: string) =>
   run(into, async () => {
     await join(id, into)
@@ -30,6 +36,7 @@ const joinInto = (into: string) =>
 
 <template>
   <ProblemMessage v-if="problem" :problem="problem" />
+  <ProblemMessage v-if="refused" :problem="refused" />
   <template v-if="company">
     <h2>{{ company.name }}</h2>
     <dl>
@@ -52,6 +59,16 @@ const joinInto = (into: string) =>
         }}</OutsideLink>
         <small :class="{ bad: status?.bad }">{{ status?.text }}</small>
       </dd>
+      <template v-if="company.needsCheck || company.lookedAt">
+        <dt>Checked by hand</dt>
+        <dd>
+          {{ company.lookedAt ? `on ${company.lookedAt.slice(0, 10)}` : 'not yet' }}
+          <BaseButton v-if="company.needsCheck" :disabled="running !== ''" @click="setLook(lookAt)"
+            >I looked</BaseButton
+          >
+          <BaseButton v-else :disabled="running !== ''" @click="setLook(forgetLook)">Undo</BaseButton>
+        </dd>
+      </template>
       <template v-if="company.note">
         <dt>Note</dt>
         <dd>{{ company.note }}</dd>
@@ -61,7 +78,6 @@ const joinInto = (into: string) =>
     <template v-if="company.similar.length">
       <h3>Is it one of these on the register?</h3>
       <p>Its applications move to the company you choose. You cannot undo this here.</p>
-      <ProblemMessage v-if="refused" :problem="refused" />
       <DataTable :columns="['Name', 'KvK', '']">
         <tr v-for="other in company.similar" :key="other.id">
           <td>{{ other.name }}</td>

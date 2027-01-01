@@ -111,6 +111,15 @@ func (c *Commands) MoveTo(ctx context.Context, id, stage string) error {
 	})
 }
 
+// LookedAt remembers that you looked at the jobs of a company by hand, or forgets it again.
+func (c *Commands) LookedAt(ctx context.Context, id string, looked bool) error {
+	if !looked {
+		return c.Companies.SaveLookedAt(ctx, id, nil)
+	}
+	now := c.Now()
+	return c.Companies.SaveLookedAt(ctx, id, &now)
+}
+
 func (c *Commands) JoinCompany(ctx context.Context, id, into string) error {
 	return c.Companies.Join(ctx, id, into)
 }

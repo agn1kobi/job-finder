@@ -2,11 +2,13 @@
 import { computed } from 'vue'
 
 import type { Company } from '@/api/companies'
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import OutsideLink from '@/components/atoms/OutsideLink.vue'
 import StageLabel from '@/components/molecules/StageLabel.vue'
 import { pageStatus } from '@/companies/pageStatus'
 
-const { company } = defineProps<{ company: Company }>()
+const { company } = defineProps<{ company: Company; busy?: boolean }>()
+defineEmits<{ looked: [] }>()
 
 const status = computed(() => pageStatus(company))
 </script>
@@ -25,6 +27,7 @@ const status = computed(() => pageStatus(company))
     <td>
       <OutsideLink v-if="company.jobsPage" :to="company.jobsPage.address">Open</OutsideLink>
       <small>{{ status.text }}</small>
+      <BaseButton v-if="company.needsCheck" :disabled="busy" @click="$emit('looked')">I looked</BaseButton>
     </td>
     <td>
       <ul v-if="company.applications.length">

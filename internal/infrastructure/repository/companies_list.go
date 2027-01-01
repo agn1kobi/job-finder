@@ -27,6 +27,15 @@ func (s *Companies) List(ctx context.Context, group company.Group, search string
 	rows, err := s.pool.Query(ctx, selectCompanies+`
 		WHERE `+isNamed+` AND ($2 = 'all' OR ($2 = 'mine' AND `+isMine+`) OR ($2 = 'broken' AND `+isBroken+`))
 		ORDER BY CASE WHEN $2 = 'broken' THEN last_jobs END DESC NULLS LAST, `+isMine+` DESC, lower(name), id OFFSET $3 LIMIT $4`, search, string(group), from, limit)
+	return collectCompanies(rows, err)
+}
+
+func (s *Companies) OnRegister(ctx context.Context, search string) ([]company.Company, error) {
+	rows, err := s.pool.Query(ctx, selectCompanies+" WHERE on_register AND "+isNamed+" ORDER BY lower(name), id", search)
+	return collectCompanies(rows, err)
+}
+
+func collectCompanies(rows pgx.Rows, err error) ([]company.Company, error) {
 	if err != nil {
 		return nil, err
 	}

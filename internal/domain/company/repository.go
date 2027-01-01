@@ -14,6 +14,8 @@ type Repository interface {
 	Join(ctx context.Context, id, into string) error
 	Count(ctx context.Context, search string) (Counts, error)
 	List(ctx context.Context, group Group, search string, from, limit int) ([]Company, error)
+	OnRegister(ctx context.Context, search string) ([]Company, error)
+	SaveLookedAt(ctx context.Context, id string, at *time.Time) error
 	BoardsReadBefore(ctx context.Context, moment time.Time) ([]Board, error) // and those that were never read
 	GuessedWebsites(ctx context.Context) (map[string]string, error)
 

@@ -1,16 +1,21 @@
 // Package company is about the companies: those on the sponsor register, and others you applied to.
 package company
 
-import "errors"
+import (
+	"errors"
+	"time"
+)
 
 type Company struct {
 	Board
-	OtherNames []string
-	OnRegister bool
-	Website    string
-	Proof      string
-	Note       string
-	Read       *Read // nil when it has no jobs page, or one that was never read
+	OtherNames  []string
+	OnRegister  bool
+	Website     string
+	Proof       string
+	Note        string
+	LookedAt    *time.Time // when you looked for jobs there by hand
+	WasSearched bool
+	Read        *Read // nil when it has no jobs page, or one that was never read
 }
 
 func (c Company) HasPage() bool { return c.Kind != "" }
@@ -24,6 +29,7 @@ const (
 	All    Group = "all"
 	Mine   Group = "mine"
 	Broken Group = "broken" // those with a jobs page that does not work anymore
+	Check  Group = "toCheck"
 )
 
 type Counts struct{ All, Mine, Broken int }
