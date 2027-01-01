@@ -15,6 +15,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (await (await ask(method, path, body)).json()) as T
 }
 
+export const remove = <T>(path: string) => request<T>('DELETE', path)
+
 export const postForFile = async (path: string) => (await ask('POST', path)).blob()
 
 export async function postForLines(path: string, onLine: (line: unknown) => void): Promise<void> {

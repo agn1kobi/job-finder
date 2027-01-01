@@ -20,6 +20,7 @@ func TestKindOfFailure(t *testing.T) {
 		"wrong stage":       {&application.StageError{}, false, true},
 		"nothing to change": {application.ErrNothingToChange, false, true},
 		"no company name":   {application.ErrNoCompany, false, true},
+		"already the same":  {application.ErrSameApplication, false, true},
 		"cannot join":       {company.ErrCannotJoin, false, true},
 		"busy":              {command.ErrBusy, false, true},
 		"with more text":    {fmt.Errorf("sorry: %w", command.ErrBusy), false, true},

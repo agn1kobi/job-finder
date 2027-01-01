@@ -1,6 +1,11 @@
 <script setup lang="ts">
-import { getHistory } from '@/api/applications'
+import { getHistory, unmarkDuplicate, type Application } from '@/api/applications'
+import { changed } from '@/api/changes'
+import { useAction } from '@/api/useAction'
 import { useRequest } from '@/api/useRequest'
+import BaseButton from '@/components/atoms/BaseButton.vue'
+import MessageText from '@/components/atoms/MessageText.vue'
+import OutsideLink from '@/components/atoms/OutsideLink.vue'
 import EmailLine from '@/components/molecules/EmailLine.vue'
 import ProblemMessage from '@/components/molecules/ProblemMessage.vue'
 import StageLabel from '@/components/molecules/StageLabel.vue'
@@ -8,10 +13,20 @@ import StageLabel from '@/components/molecules/StageLabel.vue'
 const { id } = defineProps<{ id: string }>()
 
 const { data: history, problem } = useRequest(() => getHistory(id))
+const { running, message, problem: undoProblem, run } = useAction()
+
+const undo = (duplicate: Application) =>
+  run(duplicate.id, async () => {
+    await unmarkDuplicate(duplicate.id)
+    changed()
+    return `${duplicate.company}: ${duplicate.role} is back in your list.`
+  })
 </script>
 
 <template>
   <ProblemMessage v-if="problem" :problem="problem" />
+  <ProblemMessage v-if="undoProblem" :problem="undoProblem" />
+  <MessageText v-if="message">{{ message }}</MessageText>
   <template v-if="history">
     <h2>
       <RouterLink :to="`/companies/${history.application.companyId}`">{{
@@ -24,6 +39,17 @@ const { data: history, problem } = useRequest(() => getHistory(id))
         >, applied on {{ history.application.dateApplied }}</template
       >
     </p>
+    <section v-if="history.duplicates.length">
+      <h3>Duplicates</h3>
+      <p v-for="duplicate in history.duplicates" :key="duplicate.id" class="duplicate">
+        <span>
+          {{ duplicate.company }}:
+          <OutsideLink v-if="duplicate.link" :to="duplicate.link">{{ duplicate.role }}</OutsideLink>
+          <template v-else>{{ duplicate.role || '(no role)' }}</template>
+        </span>
+        <BaseButton :disabled="running !== ''" @click="undo(duplicate)">Not a duplicate</BaseButton>
+      </p>
+    </section>
     <EmailLine v-for="email in history.emails" :key="email.id" :email="email" />
     <p v-if="!history.emails.length">No emails that are clearly about this application.</p>
     <p class="note">Emails that you sent are not here, because the app only stores what you receive.</p>
@@ -33,6 +59,16 @@ const { data: history, problem } = useRequest(() => getHistory(id))
 <style scoped>
 .note {
   color: var(--muted);
+}
+.duplicate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+h3 {
+  margin: 1rem 0 0;
+  font-size: 1rem;
 }
 h2 {
   margin: 0;

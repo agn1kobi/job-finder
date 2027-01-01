@@ -24,6 +24,7 @@ type Application struct {
 	DateApplied string
 	AppliedAt   string // the exact moment, when it is known
 	Note        string
+	OriginalID  string // of the job that this one is a duplicate of
 }
 
 type Entry struct {

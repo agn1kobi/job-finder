@@ -31,7 +31,12 @@ var nextStages = map[Stage][]Stage{
 	Skipped:    {ToApply},
 }
 
-func (row *Application) NextStages() []Stage { return nextStages[row.Stage] }
+func (row *Application) NextStages() []Stage {
+	if row.IsDuplicate() {
+		return nil
+	}
+	return nextStages[row.Stage]
+}
 
 type StageError struct {
 	Application Application

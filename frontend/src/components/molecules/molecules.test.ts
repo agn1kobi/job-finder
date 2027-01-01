@@ -49,7 +49,12 @@ describe('ApplicationRow', () => {
 
   it('has a button for each stage that fits', () => {
     const buttons = show().findAll('button')
-    expect(buttons.map((button) => button.text())).toEqual(['in progress', 'rejected', 'to apply'])
+    expect(buttons.map((button) => button.text())).toEqual([
+      'in progress',
+      'rejected',
+      'to apply',
+      'duplicate',
+    ])
   })
 
   it('asks for the stage of the button', async () => {
@@ -77,6 +82,13 @@ describe('ApplicationRow', () => {
     [2, '2 emails'],
   ])('links to %i of its emails', (emails, want) => {
     expect(show({ emails }).get('small a').text()).toBe(want)
+  })
+
+  it.each([
+    [1, '1 duplicate'],
+    [2, '2 duplicates'],
+  ])('links to %i of its duplicates', (duplicates, want) => {
+    expect(show({ duplicates }).get('small a').text()).toBe(want)
   })
 
   it('warns about a website that was guessed', () => {

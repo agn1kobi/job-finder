@@ -21,6 +21,7 @@ type applicationJSON struct {
 	DaysWaiting    *int     `json:"daysWaiting"`
 	WaitsLong      bool     `json:"waitsLong"`
 	Emails         int      `json:"emails"`
+	Duplicates     int      `json:"duplicates"`
 }
 
 type applicationList struct {
@@ -53,13 +54,17 @@ type linkedEmail struct {
 }
 
 type applicationHistory struct {
-	Application applicationJSON `json:"application"`
-	Emails      []linkedEmail   `json:"emails"`
+	Application applicationJSON   `json:"application"`
+	Duplicates  []applicationJSON `json:"duplicates"`
+	Emails      []linkedEmail     `json:"emails"`
 }
 
 func (api *API) application(r *http.Request) (applicationHistory, error) {
 	history, err := api.queries.History(r.Context(), r.PathValue("id"))
-	shown := applicationHistory{Application: applicationJSON(history.Application), Emails: []linkedEmail{}}
+	shown := applicationHistory{Application: applicationJSON(history.Application), Duplicates: []applicationJSON{}, Emails: []linkedEmail{}}
+	for _, duplicate := range history.Duplicates {
+		shown.Duplicates = append(shown.Duplicates, applicationJSON(duplicate))
+	}
 	for _, email := range history.Emails {
 		shown.Emails = append(shown.Emails, linkedEmail(email))
 	}
@@ -77,6 +82,31 @@ func (api *API) moveTo(r *http.Request) (applicationJSON, error) {
 	}
 	id := r.PathValue("id")
 	if err := api.commands.MoveTo(r.Context(), id, request.Stage); err != nil {
+		return applicationJSON{}, err
+	}
+	return api.show(r, id)
+}
+
+type duplicateRequest struct {
+	Original string `json:"original"`
+}
+
+// markDuplicate answers the original, because the duplicate leaves the list.
+func (api *API) markDuplicate(r *http.Request) (applicationJSON, error) {
+	request, err := read[duplicateRequest](r)
+	if err != nil {
+		return applicationJSON{}, err
+	}
+	original, err := api.commands.MarkDuplicate(r.Context(), r.PathValue("id"), request.Original)
+	if err != nil {
+		return applicationJSON{}, err
+	}
+	return api.show(r, original)
+}
+
+func (api *API) unmarkDuplicate(r *http.Request) (applicationJSON, error) {
+	id := r.PathValue("id")
+	if err := api.commands.UnmarkDuplicate(r.Context(), id); err != nil {
 		return applicationJSON{}, err
 	}
 	return api.show(r, id)

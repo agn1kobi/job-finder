@@ -122,11 +122,12 @@ func (s *Applications) Reject(ctx context.Context, ids []string) error {
 	return err
 }
 
+// Emails also has those that were about a duplicate before you marked it.
 func (s *Applications) Emails(ctx context.Context, id string) ([]mail.Linked, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT emails.id, sent_at, coalesce(nullif(from_name, ''), from_address) AS from_name, subject, result
-		FROM email_links JOIN emails ON emails.id = email_id
-		WHERE application_id = $1 ORDER BY sent_at DESC, emails.id`, id)
+		FROM email_links JOIN emails ON emails.id = email_id JOIN applications ON applications.id = application_id
+		WHERE coalesce(original_id, applications.id) = $1 ORDER BY sent_at DESC, emails.id`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -134,7 +135,9 @@ func (s *Applications) Emails(ctx context.Context, id string) ([]mail.Linked, er
 }
 
 func (s *Applications) CountEmails(ctx context.Context) (map[string]int, error) {
-	rows, err := s.pool.Query(ctx, "SELECT application_id, count(*) FROM email_links WHERE application_id IS NOT NULL GROUP BY 1")
+	rows, err := s.pool.Query(ctx, `
+		SELECT coalesce(original_id, applications.id), count(*)
+		FROM email_links JOIN applications ON applications.id = application_id GROUP BY 1`)
 	if err != nil {
 		return nil, err
 	}
