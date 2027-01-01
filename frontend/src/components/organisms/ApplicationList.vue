@@ -13,13 +13,14 @@ import ProblemMessage from '@/components/molecules/ProblemMessage.vue'
 import ProposalCard from '@/components/molecules/ProposalCard.vue'
 import SortHeader from '@/components/molecules/SortHeader.vue'
 import TabList from '@/components/molecules/TabList.vue'
+import RejectionList from '@/components/organisms/RejectionList.vue'
 import UnmatchedEmails from '@/components/organisms/UnmatchedEmails.vue'
 
 const firstRows = 50
 
 const { rows, problem, message, saving, move, mark } = useApplications()
 const news = useEmailNews()
-const { added, changeOf, unmatched, deciding } = news
+const { added, rejections, changeOf, unmatched, deciding } = news
 const route = useRoute()
 const router = useRouter()
 const showAll = ref(false)
@@ -56,6 +57,14 @@ function look(part: { show?: string; sort?: string }) {
     :saving="deciding"
     @accept="news.acceptIt(proposal)"
     @reject="news.rejectIt(proposal)"
+  />
+  <RejectionList
+    v-if="rejections.length"
+    :rejections="rejections"
+    :saving="deciding"
+    @accept-all="news.acceptRejections()"
+    @accept="news.acceptIt($event)"
+    @reject="news.rejectIt($event)"
   />
   <UnmatchedEmails :emails="unmatched" :applications="rows ?? []" />
   <template v-if="rows">
