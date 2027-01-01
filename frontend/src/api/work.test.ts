@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 
-import { findJobs, getWork, startWork } from '@/api/work'
+import { findJobs } from '@/api/actions'
+import { getWork, startWork } from '@/api/work'
 
 const serverAnswers = () => {
   const ask = vi.fn(() => Promise.resolve(new Response('[]')))
@@ -16,6 +17,7 @@ it('reads the work', async () => {
 
 it.each([
   ['email', '/api/email/check'],
+  ['jobs', '/api/jobs/refresh'],
   ['websites', '/api/websites/find'],
 ] as const)('starts %s', async (kind, path) => {
   const ask = serverAnswers()
@@ -24,7 +26,8 @@ it.each([
 })
 
 it('finds jobs of one type', async () => {
-  const ask = serverAnswers()
-  await findJobs('data')
+  const ask = vi.fn(() => Promise.resolve(new Response('{"added":3}')))
+  vi.stubGlobal('fetch', ask)
+  expect(await findJobs('data')).toBe(3)
   expect(ask).toHaveBeenCalledWith('/api/jobs/find?type=data', { method: 'POST' })
 })

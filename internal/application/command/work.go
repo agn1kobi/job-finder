@@ -5,7 +5,6 @@ import (
 	"errors"
 	"time"
 
-	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 	"github.com/agn1kobi/job-finder/internal/domain/work"
 )
 
@@ -18,19 +17,8 @@ const (
 )
 
 // StartWork starts nothing when this work already runs, and puts work that got lost back in the queue.
-func (c *Commands) StartWork(ctx context.Context, kind string) error {
-	return c.start(ctx, work.Kind(kind), "")
-}
-
-func (c *Commands) StartFindingJobs(ctx context.Context, roleType string) error {
-	if err := vacancy.CheckType(roleType); err != nil {
-		return err
-	}
-	return c.start(ctx, work.Jobs, roleType)
-}
-
-func (c *Commands) start(ctx context.Context, kind work.Kind, roleType string) error {
-	task, isNew, err := c.Tasks.Start(ctx, kind, roleType)
+func (c *Commands) StartWork(ctx context.Context, name string) error {
+	task, isNew, err := c.Tasks.Start(ctx, work.Kind(name))
 	if err != nil || !isNew && !task.IsLost(c.Now()) {
 		return err
 	}
@@ -99,8 +87,8 @@ func (c *Commands) workOn(ctx context.Context, task *work.Task) (more bool, err 
 		task.Found = task.Done
 		return more, err
 	case work.Jobs:
-		ids, more, err := c.FindJobs(ctx, task.RoleType, jobsPart, progress)
-		task.Found = len(ids)
+		more, err = c.RefreshJobs(ctx, jobsPart, progress)
+		task.Found = task.Done
 		return more, err
 	}
 	return false, errors.New("unknown work: " + string(task.Kind))

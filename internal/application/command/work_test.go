@@ -82,7 +82,8 @@ func TestWorkThatCannotStart(t *testing.T) {
 func TestEachKindOfWorkFinishes(t *testing.T) {
 	for kind, found := range map[string]int{"email": 1, "jobs": 1, "websites": 1} {
 		t.Run(kind, func(t *testing.T) {
-			c, queue := withQueue(commandsWithJob(t))
+			c, queue := withQueue(newCommands(t))
+			addCompany(t, c)
 			c.Websites = &fakeWebsites{}
 			must(t, c.StartWork(ctx, kind))
 			must(t, c.DoPart(ctx, queue.id, 0))
@@ -106,28 +107,31 @@ func TestALongSearchGoesOnInTheNextPart(t *testing.T) {
 	}
 }
 
-// jobsDuringSearch does the work of another click while it searches.
-type jobsDuringSearch struct {
+// searchWithClick does the work of another click while it searches.
+type searchWithClick struct {
 	fakeWebsites
 	click func()
 }
 
-func (w *jobsDuringSearch) Search(sponsors []vacancy.Sponsor) []company.Found {
+func (w *searchWithClick) Search(sponsors []vacancy.Sponsor) []company.Found {
 	w.click()
 	return w.fakeWebsites.Search(sponsors)
 }
 
 func TestJobsDoNotWaitForTheSearch(t *testing.T) {
-	c, queue := withQueue(commandsWithJob(t))
+	c, queue := withQueue(newCommands(t))
+	addCompany(t, c)
+	sites := &fakeSites{}
+	c.JobSites = sites
 	must(t, c.StartWork(ctx, "websites"))
 	search := queue.id
-	c.Websites = &jobsDuringSearch{click: func() {
+	c.Websites = &searchWithClick{click: func() {
 		must(t, c.StartWork(ctx, "jobs"))
 		must(t, c.DoPart(ctx, queue.id, 0))
 	}}
 	must(t, c.DoPart(ctx, search, 0))
-	if log := loadLog(t, c); len(log.Applications) != 1 {
-		t.Errorf("got %d jobs", len(log.Applications))
+	if sites.downloads != 1 {
+		t.Errorf("downloaded %d times", sites.downloads)
 	}
 }
 
@@ -171,11 +175,24 @@ func (failingInbox) Download(context.Context, func(context.Context, []string) ([
 	return errors.New("Gmail is down")
 }
 
-func TestWorkRemembersTheTypeOfRole(t *testing.T) {
-	c, queue := withQueue(commandsWithJob(t))
-	must(t, c.StartFindingJobs(ctx, "data"))
-	must(t, c.DoPart(ctx, queue.id, 0))
-	if task := latest(t, c); task.IsRunning() || task.Found != 0 {
-		t.Errorf("got %+v, but the only job is a software job", task)
-	}
+// siteWithClick does the work of another click while it downloads.
+type siteWithClick struct {
+	fakeSites
+	click func()
+}
+
+func (s *siteWithClick) FetchAll(boards []company.Board) []company.Fetched {
+	s.click()
+	return s.fakeSites.FetchAll(boards)
+}
+
+func TestFindJobsDoesNotWaitForARefresh(t *testing.T) {
+	c := commandsWithJob(t)
+	c.Now = func() time.Time { return time.Now().Add(jobsStayFresh + time.Hour) }
+	c.JobSites = &siteWithClick{click: func() {
+		if ids := findJobs(t, c); len(ids) != 1 {
+			t.Errorf("got %v", ids)
+		}
+	}}
+	refresh(t, c)
 }

@@ -16,16 +16,16 @@ const email = (running: boolean): api.Work => ({
   silent: false,
 })
 
-async function follow(onDone = vi.fn()) {
+async function follow() {
   let work!: ReturnType<typeof useWork>
   const page = mount({
     setup() {
-      work = useWork(['email'], onDone)
+      work = useWork(['email'])
       return () => null
     },
   })
   await flushPromises()
-  return { work, page, onDone }
+  return { work, page }
 }
 
 describe('useWork', () => {
@@ -56,21 +56,19 @@ describe('useWork', () => {
     expect(ask).toHaveBeenCalledTimes(2)
   })
 
-  it('tells when the work is done, and loads the page again', async () => {
+  it('loads the page again when the work is done', async () => {
     vi.spyOn(api, 'getWork')
       .mockResolvedValueOnce([email(true)])
       .mockResolvedValue([email(false)])
     const before = changes.value
-    const { onDone } = await follow()
+    await follow()
     await vi.advanceTimersByTimeAsync(3000)
-    expect(onDone).toHaveBeenCalledWith(email(false))
     expect(changes.value).toBe(before + 1)
   })
 
   it('says nothing about work that ended before the page opened', async () => {
     vi.spyOn(api, 'getWork').mockResolvedValue([email(false)])
-    const { onDone, work } = await follow()
-    expect(onDone).not.toHaveBeenCalled()
+    const { work } = await follow()
     expect(work.justEnded.value).toEqual([])
   })
 

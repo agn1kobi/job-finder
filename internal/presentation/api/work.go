@@ -35,14 +35,6 @@ func (api *API) start(kind string) func(*http.Request) ([]work, error) {
 	}
 }
 
-// findJobs looks for one type of role with ?type=data, and for all of them without it.
-func (api *API) findJobs(r *http.Request) ([]work, error) {
-	if err := api.commands.StartFindingJobs(r.Context(), r.URL.Query().Get("type")); err != nil {
-		return nil, err
-	}
-	return api.work(r)
-}
-
 // doPart is for the queue, which asks again after every answer that is not 200.
 func (api *API) doPart(r *http.Request) (struct{}, error) {
 	part, err := strconv.Atoi(r.PathValue("part"))

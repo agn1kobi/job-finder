@@ -12,7 +12,7 @@ import (
 
 func startTask(t *testing.T, store *Tasks, kind work.Kind, wantNew bool) work.Task {
 	t.Helper()
-	task, isNew, err := store.Start(context.Background(), kind, "")
+	task, isNew, err := store.Start(context.Background(), kind)
 	if err != nil || isNew != wantNew {
 		t.Fatalf("got new %v and %v", isNew, err)
 	}

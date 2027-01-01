@@ -1,7 +1,8 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import * as api from '@/api/actions'
+import { changes } from '@/api/changes'
 import { ApiError } from '@/api/client'
 import * as workApi from '@/api/work'
 import type { Kind, Work } from '@/api/work'
@@ -55,17 +56,16 @@ describe('ActionButtons', () => {
     expect(buttons.findAll('button:disabled')).toHaveLength(1)
   })
 
-  it.each(['', 'data'] as const)('finds jobs of type "%s", and cannot be clicked twice', async (type) => {
-    const find = vi.spyOn(workApi, 'findJobs').mockResolvedValue([task('jobs', { running: true })])
+  it('refreshes the jobs, and cannot be clicked twice', async () => {
+    const start = vi.spyOn(workApi, 'startWork').mockResolvedValue([task('jobs', { running: true })])
     const buttons = await open()
-    await buttons.get('select').setValue(type)
     await click(buttons, 1)
-    expect(find).toHaveBeenCalledWith(type)
-    expect(buttons.findAll('button:disabled')).toHaveLength(1)
+    expect(start).toHaveBeenCalledWith('jobs')
+    expect(buttons.findAll('button:disabled').map((button) => button.text())).toEqual(['Refresh jobs'])
   })
 
   it('says what went wrong', async () => {
-    vi.spyOn(workApi, 'findJobs').mockRejectedValue(new ApiError(500, 'no queue'))
+    vi.spyOn(workApi, 'startWork').mockRejectedValue(new ApiError(500, 'no queue'))
     const buttons = await open()
     await click(buttons, 1)
     expect(buttons.get('[role=alert]').text()).toBe('no queue')
@@ -75,35 +75,64 @@ describe('ActionButtons', () => {
     const file = new Blob()
     const saveFile = vi.spyOn(files, 'saveFile').mockReturnValue()
     vi.spyOn(api, 'makeBackup').mockResolvedValue(file)
-    await click(await open(), 2)
+    await click(await open(), 3)
     expect(saveFile).toHaveBeenCalledWith(file, expect.stringMatching(/^job-finder-\d{4}-\d\d-\d\d\.dump$/))
   })
 
   it('says that the backup did not work', async () => {
     vi.spyOn(api, 'makeBackup').mockRejectedValue(new ApiError(500, 'disk full'))
     const buttons = await open()
-    await click(buttons, 2)
+    await click(buttons, 3)
     expect(buttons.get('[role=alert]').text()).toBe('disk full')
   })
 })
 
 describe('Find new jobs', () => {
-  beforeEach(() => {
-    push.mockClear()
-    vi.useFakeTimers()
-  })
-  afterEach(() => {
-    vi.useRealTimers()
+  beforeEach(() => push.mockClear())
+
+  const find = async (added: number, ...work: Work[]) => {
+    vi.spyOn(api, 'findJobs').mockResolvedValue(added)
+    const buttons = await open(...work)
+    await click(buttons, 2)
+    return buttons
+  }
+
+  it.each(['', 'data'] as const)('looks for type "%s"', async (type) => {
+    const ask = vi.spyOn(api, 'findJobs').mockResolvedValue(1)
+    const buttons = await open()
+    await buttons.get('select').setValue(type)
+    await click(buttons, 2)
+    expect(ask).toHaveBeenCalledWith(type)
   })
 
   it.each([
-    [3, [[{ path: '/', query: { show: 'to apply' } }]]],
-    [0, []],
-  ])('after %i new jobs, opens only the ones to apply to', async (found, want) => {
-    const buttons = await open(task('jobs', { running: true }))
-    vi.spyOn(workApi, 'getWork').mockResolvedValue([task('jobs', { found })])
-    await vi.advanceTimersByTimeAsync(3000)
-    expect(push.mock.calls).toEqual(want)
-    expect(messages(buttons)).toEqual([`${String(found)} new jobs added under "to apply".`])
+    [1, '1 new job added under "to apply".'],
+    [15, '15 new jobs added under "to apply".'],
+  ])('opens the %i jobs to apply to', async (added, message) => {
+    expect(messages(await find(added))).toEqual([message])
+    expect(push).toHaveBeenCalledWith({ path: '/', query: { show: 'to apply' } })
+  })
+
+  it('advises a refresh when nothing is left', async () => {
+    expect(messages(await find(0))[0]).toContain('Click "Refresh jobs"')
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('loads the list again', async () => {
+    const before = changes.value
+    await find(1)
+    expect(changes.value).toBe(before + 1)
+  })
+
+  it('also works during a refresh', async () => {
+    await find(1, task('jobs', { running: true }))
+    expect(push).toHaveBeenCalled()
+  })
+
+  it('says what went wrong', async () => {
+    vi.spyOn(api, 'findJobs').mockRejectedValue(new ApiError(500, 'down'))
+    const buttons = await open()
+    await click(buttons, 2)
+    expect(buttons.get('[role=alert]').text()).toBe('down')
   })
 })

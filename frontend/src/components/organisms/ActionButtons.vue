@@ -2,10 +2,10 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { makeBackup } from '@/api/actions'
+import { findJobs, makeBackup, roleTypes, type RoleType } from '@/api/actions'
+import { changed } from '@/api/changes'
 import { useAction } from '@/api/useAction'
 import { useWork } from '@/api/useWork'
-import { findJobs, roleTypes, type RoleType } from '@/api/work'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 import MessageText from '@/components/atoms/MessageText.vue'
 import ProblemMessage from '@/components/molecules/ProblemMessage.vue'
@@ -14,13 +14,20 @@ import { workText } from '@/workText'
 
 const router = useRouter()
 const { running, message, problem, run } = useAction()
-const work = useWork(['email', 'jobs'], ({ kind, found }) => {
-  // The list of all jobs starts with the ones that I just applied to, so the new ones are easy to miss there.
-  if (kind === 'jobs' && found) void router.push({ path: '/', query: { show: 'to apply' } })
-})
+const work = useWork(['email', 'jobs'])
 const roleType = ref<RoleType>('')
 const { all, justEnded, problem: workProblem } = work
 const shown = computed(() => all.value.filter((item) => item.running || justEnded.value.includes(item.kind)))
+
+const find = () =>
+  run('find', async () => {
+    const added = await findJobs(roleType.value)
+    if (!added) return 'No new jobs of this type are saved. Click "Refresh jobs" to look for more.'
+    changed()
+    // The list of all jobs starts with the ones that I just applied to, so the new ones are easy to miss there.
+    await router.push({ path: '/', query: { show: 'to apply' } })
+    return `${String(added)} new ${added === 1 ? 'job' : 'jobs'} added under "to apply".`
+  })
 
 const backup = () =>
   run('backup', async () => {
@@ -32,16 +39,17 @@ const backup = () =>
 <template>
   <div class="buttons">
     <BaseButton :disabled="work.isRunning('email')" @click="work.start('email')">Check email</BaseButton>
-    <BaseButton :disabled="work.isRunning('jobs')" @click="work.update(() => findJobs(roleType))"
-      >Find new jobs</BaseButton
-    >
-    <select v-model="roleType" aria-label="Type of role" :disabled="work.isRunning('jobs')">
+    <BaseButton :disabled="work.isRunning('jobs')" @click="work.start('jobs')">Refresh jobs</BaseButton>
+    <BaseButton :disabled="running !== ''" @click="find">Find new jobs</BaseButton>
+    <select v-model="roleType" aria-label="Type of role">
       <option v-for="(name, type) in roleTypes" :key="type" :value="type">{{ name }}</option>
     </select>
     <BaseButton :disabled="running !== ''" @click="backup">Make a backup</BaseButton>
   </div>
   <MessageText v-for="item in shown" :key="item.kind" class="message">{{ workText(item) }}</MessageText>
-  <MessageText v-if="running || message" class="message">{{ message || 'Making a backup…' }}</MessageText>
+  <MessageText v-if="running || message" class="message">{{
+    message || (running === 'find' ? 'Looking for new jobs…' : 'Making a backup…')
+  }}</MessageText>
   <ProblemMessage v-if="workProblem" class="message" :problem="workProblem" />
   <ProblemMessage v-if="problem" class="message" :problem="problem" />
 </template>

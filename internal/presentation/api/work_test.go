@@ -10,7 +10,7 @@ import (
 
 func TestAClickAnswersBeforeTheWorkIsDone(t *testing.T) {
 	for path, want := range map[string]string{
-		"/api/jobs/find":     `[{"kind":"jobs","running":true,"waiting":true,"done":0,"total":0,"found":0,"problem":"","silent":false}]`,
+		"/api/jobs/refresh":  `[{"kind":"jobs","running":true,"waiting":true,"done":0,"total":0,"found":0,"problem":"","silent":false}]`,
 		"/api/email/check":   `[{"kind":"email","running":true,"waiting":true,"done":0,"total":0,"found":0,"problem":"","silent":false}]`,
 		"/api/websites/find": `[{"kind":"websites","running":true,"waiting":true,"done":0,"total":0,"found":0,"problem":"","silent":false}]`,
 	} {
@@ -26,7 +26,7 @@ func TestTheQueueDoesTheWork(t *testing.T) {
 	api := newAPI(t)
 	addCompany(t, api)
 	api.outside.jobs = []vacancy.Job{{Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/2"}}
-	api.ask(http.MethodPost, "/api/jobs/find", "")
+	api.ask(http.MethodPost, "/api/jobs/refresh", "")
 	if got := api.ask(http.MethodPost, api.outside.asked[0], "").Code; got != http.StatusOK {
 		t.Errorf("got %d", got)
 	}
@@ -50,6 +50,19 @@ func TestTheQueueHearsThatAPartFailed(t *testing.T) {
 func TestAPartMustBeANumber(t *testing.T) {
 	if got := newAPI(t).ask(http.MethodPost, "/queue/a/b", "").Code; got != http.StatusBadRequest {
 		t.Errorf("got %d", got)
+	}
+}
+
+func TestFindingJobsAnswersWithHowManyWereAdded(t *testing.T) {
+	api := newAPI(t)
+	addCompany(t, api)
+	api.outside.jobs = []vacancy.Job{{Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/2"}}
+	api.ask(http.MethodPost, "/api/jobs/refresh", "")
+	api.ask(http.MethodPost, api.outside.asked[0], "")
+	for _, want := range []int{1, 0} {
+		if got := decode[foundJobs](t, api.ask(http.MethodPost, "/api/jobs/find", "")); got.Added != want {
+			t.Errorf("got %d, want %d", got.Added, want)
+		}
 	}
 }
 
