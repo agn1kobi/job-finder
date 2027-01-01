@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { get, post, postForFile, put } from '@/api/client'
 
@@ -29,6 +29,35 @@ describe('get', () => {
   ])('fails with %s', async (_, body, status, message) => {
     serverAnswers(body, status)
     await expect(get('/status')).rejects.toMatchObject({ status, message })
+  })
+})
+
+describe('a server that is too busy', () => {
+  function serverIsBusy(times: number) {
+    vi.useFakeTimers()
+    const ask = vi.fn(() =>
+      Promise.resolve(new Response('{"proposals":2}', { status: times-- > 0 ? 429 : 200 })),
+    )
+    vi.stubGlobal('fetch', ask)
+    return ask
+  }
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('is asked again', async () => {
+    serverIsBusy(2)
+    const answer = get('/status')
+    await vi.runAllTimersAsync()
+    expect(await answer).toEqual({ proposals: 2 })
+  })
+
+  it('is not asked forever', async () => {
+    const ask = serverIsBusy(99)
+    const answer = expect(get('/status')).rejects.toMatchObject({ status: 429 })
+    await vi.runAllTimersAsync()
+    await answer
+    expect(ask).toHaveBeenCalledTimes(5)
   })
 })
 

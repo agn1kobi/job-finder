@@ -19,8 +19,21 @@ export const remove = <T>(path: string) => request<T>('DELETE', path)
 
 export const postForFile = async (path: string) => (await ask('POST', path)).blob()
 
+const pauses = [500, 1000, 2000, 4000]
+
+// Google Cloud answers 429 when the server is too busy. The server never saw that request, so
+// sending it again does nothing twice.
+async function send(address: string, request: RequestInit): Promise<Response> {
+  for (const pause of pauses) {
+    const answer = await fetch(address, request)
+    if (answer.status !== 429) return answer
+    await new Promise((resolve) => setTimeout(resolve, pause))
+  }
+  return fetch(address, request)
+}
+
 async function ask(method: string, path: string, body?: unknown): Promise<Response> {
-  const answer = await fetch(
+  const answer = await send(
     `/api${path}`,
     body === undefined ? { method } : { method, body: JSON.stringify(body) },
   )

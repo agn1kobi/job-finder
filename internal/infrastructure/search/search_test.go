@@ -3,7 +3,9 @@ package search
 import (
 	"net/http"
 	"slices"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/agn1kobi/job-finder/internal/domain/company"
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
@@ -53,5 +55,23 @@ func TestSiteNames(t *testing.T) {
 	want := []string{"examplelabseurope", "example-labs-europe", "examplelabs", "example-labs"}
 	if got := siteNames("Example Labs (NL) Europe B.V."); !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+func TestCompaniesDoNotStartTogether(t *testing.T) {
+	var mu sync.Mutex
+	var asked []time.Time
+	web := fakeweb.Func(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if r.URL.Host == "voorbeeld.nl" {
+			asked = append(asked, time.Now())
+		}
+		w.WriteHeader(http.StatusNotFound)
+	})
+	pause := 20 * time.Millisecond
+	Websites{Internet: &http.Client{Transport: web}, Pause: pause}.Search([]vacancy.Sponsor{{Name: "Voorbeeld"}, {Name: "Voorbeeld"}})
+	if len(asked) != 2 || asked[1].Sub(asked[0]) < pause/2 {
+		t.Errorf("got %v", asked)
 	}
 }

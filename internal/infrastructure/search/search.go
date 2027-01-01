@@ -20,11 +20,18 @@ const (
 )
 
 // Websites looks on the internet for the website and the jobs page of a company.
-type Websites struct{ Internet *http.Client }
+// startEvery spreads the work. Google Cloud refuses the requests of the page when the server is
+// suddenly very busy, and many companies that start together do that.
+const startEvery = 250 * time.Millisecond
+
+type Websites struct {
+	Internet *http.Client
+	Pause    time.Duration // between the start of one company and the next
+}
 
 // NewWebsites gives up early on an address where nothing answers, because most guesses are wrong.
 func NewWebsites() Websites {
-	return Websites{Internet: webpage.NewPatientClient(1, 3*time.Second, 10*time.Second)}
+	return Websites{Internet: webpage.NewPatientClient(1, 3*time.Second, 10*time.Second), Pause: startEvery}
 }
 
 func (w Websites) Search(sponsors []vacancy.Sponsor) []company.Found {
@@ -32,8 +39,9 @@ func (w Websites) Search(sponsors []vacancy.Sponsor) []company.Found {
 	slots := make(chan struct{}, searchers)
 	found := make([]company.Found, len(sponsors))
 	for i, sponsor := range sponsors {
+		time.Sleep(w.Pause)
+		slots <- struct{}{}
 		wait.Go(func() {
-			slots <- struct{}{}
 			defer func() { <-slots }()
 			found[i] = checkSponsor(w.Internet, sponsor)
 		})
