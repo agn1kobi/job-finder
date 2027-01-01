@@ -2,35 +2,36 @@ package repository
 
 import (
 	"context"
-	"errors"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/agn1kobi/job-finder/internal/domain/company"
 )
 
-// companyNamed only picks a company when exactly one has this name. Otherwise the
-// application gets a company outside the register, because a guess could be wrong.
+// companyNamed adds a company outside the register when it is not clear which one has this name.
 func companyNamed(ctx context.Context, tx pgx.Tx, name string) (id string, err error) {
-	// You can have applied there before, also under another name.
-	err = tx.QueryRow(ctx, `
-		SELECT any_value(company_id) FROM (
-			SELECT company_id, name FROM company_names
-			UNION SELECT company_id, name FROM applications JOIN companies ON companies.id = company_id
-		) WHERE lower(name) = lower($1)
-		HAVING count(DISTINCT company_id) = 1`, name).Scan(&id)
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return id, err
+	companies, err := namedCompanies(ctx, tx)
+	if err != nil {
+		return "", err
 	}
-	err = tx.QueryRow(ctx, `
-		SELECT any_value(id) FROM companies
-		WHERE lower(trim(regexp_replace(name, '\m[bn]\.?v\.?(\s|$)', ' ', 'gi'))) = lower(trim(regexp_replace($1, '\m[bn]\.?v\.?(\s|$)', ' ', 'gi')))
-		HAVING count(*) = 1`, name).Scan(&id)
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return id, err
+	if id, found := company.Called(name, companies); found {
+		return id, nil
 	}
 	err = tx.QueryRow(ctx, `
 		INSERT INTO companies (name, kvk, on_register) VALUES ($1, '', false)
 		ON CONFLICT (name, kvk) DO UPDATE SET name = excluded.name RETURNING id`, name).Scan(&id)
 	return id, err
+}
+
+func namedCompanies(ctx context.Context, tx pgx.Tx) ([]company.Named, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT id, name, ARRAY(SELECT name FROM company_names WHERE company_id = companies.id) AS other_names,
+			EXISTS (SELECT 1 FROM applications WHERE company_id = companies.id) AS applied
+		FROM companies`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByName[company.Named])
 }
 
 // addName remembers how you or an email called the company, to find it again.

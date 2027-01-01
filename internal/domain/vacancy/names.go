@@ -37,13 +37,19 @@ func NameOf(name string) CompanyName {
 	return CompanyName{joined: strings.ReplaceAll(words, " ", ""), words: article.ReplaceAllString(words, "")}
 }
 
+// Equal is for the same name, when a longer one could be another company.
+func (a CompanyName) Equal(b CompanyName) bool {
+	if a.words == "" || b.words == "" {
+		return false
+	}
+	return a.joined == b.joined || strings.ReplaceAll(a.words, " ", "") == strings.ReplaceAll(b.words, " ", "")
+}
+
 func (a CompanyName) Same(b CompanyName) bool {
 	if a.words == "" || b.words == "" {
 		return false
 	}
-	return a.joined == b.joined ||
-		strings.ReplaceAll(a.words, " ", "") == strings.ReplaceAll(b.words, " ", "") ||
-		strings.HasPrefix(a.words, b.words+" ") || strings.HasPrefix(b.words, a.words+" ")
+	return a.Equal(b) || strings.HasPrefix(a.words, b.words+" ") || strings.HasPrefix(b.words, a.words+" ")
 }
 
 func SameCompany(a, b string) bool {
