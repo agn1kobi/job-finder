@@ -61,10 +61,12 @@ command or query, and from there to the rules and the database.
 | `domain/mail` | What an email means |
 | `domain/health` | When data is too old or strange |
 | `domain/backup` | What a backup is |
+| `domain/work` | Work that goes on after you close the page: when a part is done, tried again or given up |
 | `infrastructure/repository` | All SQL: saves and reads what the domain has |
 | `infrastructure/database`, `backup` | Connects to Postgres, makes the tables, and copies them to a file |
 | `infrastructure/gmail`, `gmailkey` | Downloads from Gmail, and keeps the key to it, encrypted |
 | `infrastructure/search` | Downloads the register and finds the jobs pages of sponsors |
+| `infrastructure/queue` | Asks for the parts of that work: Cloud Tasks online, and the app itself on your computer |
 | `infrastructure/jobsite`, `webpage` | Reads the jobs on job sites and careers pages |
 | `fakeweb`, `testdb` | A small web and an empty database for tests |
 
@@ -76,6 +78,7 @@ When something surprises you:
 | Two companies taken for one | `domain/vacancy/names.go` |
 | An email at the wrong application | `domain/application/match.go`, `infrastructure/repository/application_emails.go` |
 | A strange proposal | `domain/mail/mail.go`, `domain/application/track.go` |
+| Work that does not go on | `application/command/work.go`, `infrastructure/queue` |
 | A company without jobs | `search/search.go` and `jobsite/page.go` in `infrastructure` |
 
 ## How it runs online
@@ -92,10 +95,11 @@ gcloud run services update-traffic job-finder --region europe-west3 --to-revisio
 ```
 
 `serve` needs these settings: `DATABASE_URL`, `PUBLIC_URL`, `ALLOWED_EMAIL`, `GOOGLE_CLIENT_ID`,
-`GOOGLE_CLIENT_SECRET` and `SESSION_KEY`, a random text of 32 characters or more. A new `SESSION_KEY` signs
+`GOOGLE_CLIENT_SECRET`, `WORK_QUEUE`, the full name of a queue in Cloud Tasks, and `SESSION_KEY`, a random text of 32 characters or more. A new `SESSION_KEY` signs
 every browser out, and you connect Gmail again.
 
-For another Google project: enable the Gmail API, set up the consent screen as External and publish it, and
+For another Google project: enable the Cloud Tasks API, make a queue that does one thing at a time, and give the
+account of the app the role Cloud Tasks Enqueuer on it. Then enable the Gmail API, set up the consent screen as External and publish it, and
 make an OAuth client of type "Web application" with `<PUBLIC_URL>/login/callback` as redirect URI.
 
 ## Put a backup back

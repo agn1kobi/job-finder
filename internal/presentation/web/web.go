@@ -43,7 +43,9 @@ func (web *Server) localHandler() http.Handler {
 
 func (web *Server) routes() http.Handler {
 	mux := http.NewServeMux()
-	mux.Handle("/api/", api.New(web.commands, web.queries, web.gmail).Routes())
+	answers := api.New(web.commands, web.queries, web.gmail).Routes()
+	mux.Handle("/api/", answers)
+	mux.Handle("/queue/", answers)
 	mux.HandleFunc("/", serveApp(web.files))
 	return mux
 }

@@ -38,7 +38,10 @@ of the server. What you look at, such as filters, is in the address.
 - A command changes something. It returns the id of what it changed or made, or why it was refused.
 - A query only reads. It can skip the domain and select exactly what a screen needs.
 - They are apart: `application/command` and `application/query`.
-- Both use the same tables. There are no separate databases, events or message queues, because one person uses this.
+- Both use the same tables. There are no separate databases or events, because one person uses this.
+- What takes minutes is a `work.Task`. The click only saves it and puts its first part in a queue (`infrastructure/queue`).
+  The queue asks the server for one part at a time, and asks again after a failure. So the work goes on when the page is
+  closed or a new version goes online. Each part saves what it did, and a part that was done is not done twice.
 
 ## Domain
 

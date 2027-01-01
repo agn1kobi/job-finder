@@ -8,10 +8,11 @@ import (
 	"github.com/agn1kobi/job-finder/internal/application/command"
 	"github.com/agn1kobi/job-finder/internal/domain/application"
 	"github.com/agn1kobi/job-finder/internal/domain/company"
+	"github.com/agn1kobi/job-finder/internal/domain/work"
 )
 
 func IsNotFound(err error) bool {
-	return errors.Is(err, application.ErrNotFound) || errors.Is(err, company.ErrNotFound)
+	return errors.Is(err, application.ErrNotFound) || errors.Is(err, company.ErrNotFound) || errors.Is(err, work.ErrNotFound)
 }
 
 // IsRefused is for what the rules do not allow, or not now.
@@ -19,5 +20,5 @@ func IsRefused(err error) bool {
 	var stage *application.StageError
 	return errors.As(err, &stage) || errors.Is(err, application.ErrNothingToChange) || errors.Is(err, application.ErrNoCompany) ||
 		errors.Is(err, application.ErrSameApplication) ||
-		errors.Is(err, company.ErrCannotJoin) || errors.Is(err, command.ErrBusy)
+		errors.Is(err, company.ErrCannotJoin) || errors.Is(err, command.ErrBusy) || errors.Is(err, work.ErrTooEarly)
 }

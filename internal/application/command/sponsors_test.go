@@ -73,7 +73,7 @@ func TestARegisterThatFailsChangesNothing(t *testing.T) {
 
 func TestFindWebsitesTellsItsProgress(t *testing.T) {
 	var got []int
-	_, _, err := commandsWithRegister(t, searchTogether+1).FindWebsites(ctx, time.Hour, func(done, total int) { got = append(got, done, total) })
+	_, _, err := commandsWithRegister(t, searchTogether+1).FindWebsites(ctx, time.Hour, func(done, total int) error { got = append(got, done, total); return nil })
 	if err != nil || fmt.Sprint(got) != "[100 101 101 101]" {
 		t.Errorf("got %v and %v", got, err)
 	}

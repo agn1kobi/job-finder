@@ -1,33 +1,20 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-
-import { downloadRegister, findAllWebsites } from '@/api/actions'
+import { downloadRegister } from '@/api/actions'
 import { changed } from '@/api/changes'
 import { useAction } from '@/api/useAction'
+import { useWork } from '@/api/useWork'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 import MessageText from '@/components/atoms/MessageText.vue'
 import ProblemMessage from '@/components/molecules/ProblemMessage.vue'
+import { workText } from '@/workText'
 
 const { running, message, problem, run } = useAction()
-const progress = ref('')
-
-const start = (name: string, first: string, work: () => Promise<string>) => {
-  progress.value = first
-  return run(name, work).finally(changed)
-}
+const { all, problem: workProblem, isRunning, start } = useWork(['websites'])
 
 const register = () =>
-  start('register', 'Downloading the register…', async () => {
+  run('register', async () => {
     return `${String(await downloadRegister())} companies are on the register. Now find the websites of the new ones.`
-  })
-
-const websites = () =>
-  start('websites', 'Looking for websites. The first ones can take a minute…', async () => {
-    const checked = await findAllWebsites((done, total) => {
-      progress.value = `${String(done)} of ${String(total)} companies checked. Leave this page open.`
-    })
-    return checked ? `Done: ${String(checked)} companies checked.` : 'Every company was already checked.'
-  })
+  }).finally(changed)
 </script>
 
 <template>
@@ -39,9 +26,11 @@ const websites = () =>
     </p>
     <div class="buttons">
       <BaseButton :disabled="running !== ''" @click="register">Download the register</BaseButton>
-      <BaseButton :disabled="running !== ''" @click="websites">Find websites</BaseButton>
+      <BaseButton :disabled="isRunning('websites')" @click="start('websites')">Find websites</BaseButton>
     </div>
-    <MessageText v-if="running || message">{{ running ? progress : message }}</MessageText>
+    <MessageText v-if="running || message">{{ message || 'Downloading the register…' }}</MessageText>
+    <MessageText v-for="item in all" :key="item.kind">{{ workText(item) }}</MessageText>
+    <ProblemMessage v-if="workProblem" :problem="workProblem" />
     <ProblemMessage v-if="problem" :problem="problem" />
   </section>
 </template>

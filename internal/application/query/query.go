@@ -9,6 +9,7 @@ import (
 	"github.com/agn1kobi/job-finder/internal/domain/application"
 	"github.com/agn1kobi/job-finder/internal/domain/company"
 	"github.com/agn1kobi/job-finder/internal/domain/health"
+	"github.com/agn1kobi/job-finder/internal/domain/work"
 )
 
 type Queries struct {
@@ -18,6 +19,7 @@ type Queries struct {
 	CompanyStore company.Repository
 	Jobs         company.JobRepository
 	Runs         health.Repository
+	Tasks        work.Repository
 }
 
 func (q *Queries) Status(ctx context.Context) (status Status, err error) {

@@ -89,9 +89,8 @@ func TestFindJobsDownloadsOnlyWhenTheJobsAreOld(t *testing.T) {
 	}
 }
 
-func TestOnlyOneLongJobAtATime(t *testing.T) {
+func TestASecondClickWhileTheFirstOneWorks(t *testing.T) {
 	c := newCommands(t)
-	c.working.Lock()
 	for name, work := range map[string]func() error{
 		"email":    func() error { _, err := c.CheckEmail(ctx, nil); return err },
 		"jobs":     func() error { _, err := c.FindJobs(ctx); return err },
@@ -100,6 +99,7 @@ func TestOnlyOneLongJobAtATime(t *testing.T) {
 		"backup":   func() error { return c.Backup(ctx, io.Discard) },
 	} {
 		t.Run(name, func(t *testing.T) {
+			c.working.Store(name, true)
 			if err := work(); !errors.Is(err, ErrBusy) {
 				t.Errorf("got %v", err)
 			}

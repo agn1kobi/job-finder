@@ -71,6 +71,7 @@ func (g *Guard) Protect(next http.Handler) http.Handler {
 	mux.HandleFunc("POST /logout", g.logout)
 	mux.HandleFunc("GET /privacy", showPrivacy)
 	mux.Handle("GET "+connectPath, g.onlyOwner(http.HandlerFunc(g.connectGmail)))
+	mux.Handle("/queue/", g.onlyQueue(next))
 	mux.Handle("/", g.onlyOwner(next))
 	return mux
 }
