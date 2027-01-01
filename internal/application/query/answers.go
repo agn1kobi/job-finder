@@ -33,8 +33,6 @@ type Application struct {
 	SimilarID, SimilarRole, SimilarStage string
 }
 
-const longWait = 30
-
 func answerApplication(row *application.Application, now time.Time) Application {
 	shown := Application{
 		ID: row.ID, CompanyID: row.CompanyID, Company: row.Company, Role: row.Role, Link: row.Address(), Note: row.Note,
@@ -45,7 +43,7 @@ func answerApplication(row *application.Application, now time.Time) Application 
 	}
 	if days := application.DaysWaiting(row, now); days >= 0 {
 		shown.DaysWaiting = &days
-		shown.WaitsLong = row.Stage == application.Applied && days >= longWait
+		shown.WaitsLong = row.WaitsLong(now)
 	}
 	return shown
 }
