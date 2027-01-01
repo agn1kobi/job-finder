@@ -8,6 +8,7 @@ import { newRouter } from '@/router'
 it.each([
   ['/', 'My applications'],
   ['/applications/7', 'One application'],
+  ['/applications/7/letter', 'Cover letter'],
   ['/companies', 'Companies'],
   ['/companies/7', 'One company'],
   ['/unknown', 'My applications'],

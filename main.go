@@ -83,7 +83,7 @@ func newServer(pool *pgxpool.Pool, client *http.Client, connect func(context.Con
 		Register: search.Register{Internet: client}, Websites: search.NewWebsites(),
 	}
 	commands.Queue = cmp.Or[work.Queue](online, &queue.Local{Do: commands.DoPart, Pause: time.Second})
-	queries := &query.Queries{Now: time.Now, Applications: applications, CompanyStore: companies, Jobs: jobs, Runs: runs, Tasks: tasks}
+	queries := &query.Queries{Now: time.Now, Applications: applications, CompanyStore: companies, Jobs: jobs, Runs: runs, Tasks: tasks, JobPages: jobsite.Pages{Internet: client}}
 	return web.New(commands, queries)
 }
 

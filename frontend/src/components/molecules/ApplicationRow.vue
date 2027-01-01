@@ -55,6 +55,7 @@ const applied = computed(() => momentApplied(row))
     <td v-if="showDays" class="number" :class="{ late: row.waitsLong }">{{ row.daysWaiting }}</td>
     <td>
       <div class="buttons">
+        <RouterLink v-if="row.stage === 'to apply'" :to="`/applications/${row.id}/letter`">review</RouterLink>
         <BaseButton
           v-for="stage in row.nextStages"
           :key="stage"
@@ -90,6 +91,7 @@ small {
 }
 .buttons {
   display: flex;
+  align-items: center;
   gap: 0.3rem;
 }
 </style>

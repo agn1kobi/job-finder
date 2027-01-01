@@ -74,6 +74,13 @@ describe('ApplicationRow', () => {
     expect(row.text()).toMatch(/Looks like\s*Backend Engineer\s*\(applied\)/)
   })
 
+  it.each([
+    ['to apply', true],
+    ['applied', false],
+  ] as const)('can be reviewed when it is %s: %s', (stage, want) => {
+    expect(show({ stage }).find('.buttons a').exists()).toBe(want)
+  })
+
   it('has a button for each stage that fits', () => {
     const buttons = show().findAll('button')
     expect(buttons.map((button) => button.text())).toEqual([

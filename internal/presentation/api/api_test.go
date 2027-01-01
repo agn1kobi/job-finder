@@ -40,7 +40,7 @@ func newAPI(t *testing.T, applications ...*application.Application) *testAPI {
 		Inbox: outside, JobSites: outside, Register: outside, Websites: outside, Backups: outside,
 	}
 	commands.Queue = outside
-	queries := &query.Queries{Now: now, Applications: log, CompanyStore: companies, Jobs: jobs, Runs: runs, Tasks: repository.NewTasks(pool)}
+	queries := &query.Queries{Now: now, Applications: log, CompanyStore: companies, Jobs: jobs, Runs: runs, Tasks: repository.NewTasks(pool), JobPages: outside}
 	api := &testAPI{New(commands, queries, nil).Routes(), pool, log, outside, commands, queries}
 	err := api.log.Update(context.Background(), func(log *application.Log) error {
 		log.Applications = applications
