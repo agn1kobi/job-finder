@@ -1,7 +1,9 @@
 package vacancy
 
 import (
+	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -54,6 +56,21 @@ func (a CompanyName) Same(b CompanyName) bool {
 
 func SameCompany(a, b string) bool {
 	return NameOf(a).Same(NameOf(b))
+}
+
+// IsAddressOf finds the name of a company in an address: https://examplebv.recruitee.com/o/1 is of
+// Example, also when another company links to it. Short names are left out, because they match by chance.
+func IsAddressOf(address, company string) bool {
+	name := NameOf(company).joined
+	link, err := url.Parse(address)
+	if err != nil || len(name) < 4 {
+		return false
+	}
+	first, _, _ := strings.Cut(strings.TrimPrefix(link.Path, "/"), "/")
+	return slices.ContainsFunc(append(strings.Split(link.Hostname(), "."), first), func(part string) bool {
+		found := strings.ReplaceAll(Words(part), " ", "")
+		return found == name || found == name+"bv"
+	})
 }
 
 func SameRole(a, b string) bool {

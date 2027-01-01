@@ -70,12 +70,12 @@ func (log *Log) AddShown(jobs []vacancy.Job, today time.Time) {
 	}
 }
 
-// IsSeen also knows a job by its link, because sister companies often share one jobs page.
+// IsSeen also knows a job by its address, because some companies show the jobs of another one.
 // Only the link is not enough: some companies have one address for all their jobs.
 func IsSeen(job vacancy.Job, log []Entry) bool {
 	return slices.ContainsFunc(log, func(entry Entry) bool {
 		return vacancy.SameRole(job.Role, entry.Role) &&
-			(job.URL != "" && job.URL == entry.Link || vacancy.SameCompany(job.Company, entry.Company))
+			(job.URL != "" && job.URL == entry.Link || vacancy.SameCompany(job.Company, entry.Company) || vacancy.IsAddressOf(job.URL, entry.Company))
 	})
 }
 

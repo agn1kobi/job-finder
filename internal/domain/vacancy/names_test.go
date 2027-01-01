@@ -30,3 +30,26 @@ func TestSameCompany(t *testing.T) {
 		}
 	}
 }
+
+func TestIsAddressOf(t *testing.T) {
+	tests := []struct {
+		name, address, company string
+		want                   bool
+	}{
+		{"in front of a job site", "https://example.recruitee.com/o/1", "Example B.V.", true},
+		{"with bv behind it", "https://examplebv.recruitee.com/o/1", "Example B.V.", true},
+		{"its own website", "https://jobs.example-labs.com/1", "Example Labs", true},
+		{"behind a job site", "https://jobs.ashbyhq.com/example/1", "Example", true},
+		{"only a part of the name", "https://examples.com/1", "Example", false},
+		{"a short name", "https://abc.com/1", "ABC", false},
+		{"no address", "", "Example", false},
+		{"a broken address", "https://%zz", "Example", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := IsAddressOf(tt.address, tt.company); got != tt.want {
+				t.Errorf("got %v", got)
+			}
+		})
+	}
+}
