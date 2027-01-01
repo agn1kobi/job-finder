@@ -13,6 +13,7 @@ import (
 	"github.com/agn1kobi/job-finder/internal/domain/company"
 	"github.com/agn1kobi/job-finder/internal/domain/health"
 	"github.com/agn1kobi/job-finder/internal/domain/mail"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 )
 
 // Progress hears how much is done and saved.
@@ -80,7 +81,23 @@ func (c *Commands) downloadPart(ctx context.Context, boards []company.Board) err
 	if failed == len(boards) && failed >= tooManyToBeBroken {
 		return errors.New("no jobs page could be read: does the internet work?")
 	}
-	return c.Jobs.Save(ctx, fetched)
+	if err := c.Jobs.Save(ctx, fetched); err != nil {
+		return err
+	}
+	return c.readDates(ctx, boards)
+}
+
+// readDates opens only the pages of jobs that can be picked, because reading all of them takes too long.
+func (c *Commands) readDates(ctx context.Context, boards []company.Board) error {
+	var ids []string
+	for _, board := range boards {
+		ids = append(ids, board.Sponsor.ID)
+	}
+	undated, err := c.Jobs.DatesToRead(ctx, ids)
+	if err != nil {
+		return err
+	}
+	return c.Jobs.SaveDates(ctx, c.JobSites.ReadDates(vacancy.Fitting(undated)))
 }
 
 func (c *Commands) fetch(boards []company.Board) (fetched []company.Fetched, failed int) {

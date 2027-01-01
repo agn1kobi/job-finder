@@ -77,8 +77,20 @@ func addJobs(ctx context.Context, tx pgx.Tx, results []company.Fetched) error {
 		SELECT company_id, role, url, location, max(posted_on) FROM fetched
 		GROUP BY company_id, role, url, location
 		ON CONFLICT (company_id, md5(role || ' ' || url || ' ' || location))
-			DO UPDATE SET last_seen = now(), open = true, posted_on = EXCLUDED.posted_on`)
+			DO UPDATE SET last_seen = now(), open = true, posted_on = coalesce(EXCLUDED.posted_on, jobs.posted_on)`)
 	return err
+}
+
+func (s *Jobs) DatesToRead(ctx context.Context, companyIDs []string) ([]vacancy.Job, error) {
+	return s.read(ctx, openJobs+" AND posted_on IS NULL AND date_read_at IS NULL AND url <> '' AND company_id = ANY($1::uuid[]) ORDER BY jobs.id", companyIDs)
+}
+
+func (s *Jobs) SaveDates(ctx context.Context, read []vacancy.Job) error {
+	batch := &pgx.Batch{}
+	for _, job := range read {
+		batch.Queue("UPDATE jobs SET posted_on = $2, date_read_at = now() WHERE id = $1", job.ID, dateOrNull(job.PostedOn))
+	}
+	return s.pool.SendBatch(ctx, batch).Close()
 }
 
 func dateOrNull(day time.Time) *time.Time {

@@ -208,3 +208,67 @@ func TestSaveKeepsEveryDetail(t *testing.T) {
 		t.Errorf("got %+v and %v", got, err)
 	}
 }
+
+func datesToRead(t *testing.T, store *Jobs) []vacancy.Job {
+	t.Helper()
+	jobs, err := store.DatesToRead(context.Background(), []string{alpha.Sponsor.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return jobs
+}
+
+func undatedAtAlpha() company.Fetched {
+	return company.Fetched{Board: alpha, Jobs: []vacancy.Job{{Role: "Engineer", URL: "https://alpha.example/1"}}}
+}
+
+func saveDate(t *testing.T, store *Jobs, posted time.Time) {
+	t.Helper()
+	jobs := datesToRead(t, store)
+	if len(jobs) != 1 {
+		t.Fatalf("got %v, want one job", jobs)
+	}
+	jobs[0].PostedOn = posted
+	if err := store.SaveDates(context.Background(), jobs); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDatesToReadLeavesOutAJobWithADate(t *testing.T) {
+	store, _ := newJobs(t)
+	dated := undatedAtAlpha()
+	dated.Jobs[0].PostedOn = time.Now()
+	saveJobs(t, store, dated)
+	if got := datesToRead(t, store); len(got) != 0 {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestDatesToReadLeavesOutAnotherCompany(t *testing.T) {
+	store, _ := newJobs(t)
+	saveJobs(t, store, company.Fetched{Board: beta, Jobs: undatedAtAlpha().Jobs})
+	if got := datesToRead(t, store); len(got) != 0 {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestAPageWithoutDateIsReadOnce(t *testing.T) {
+	store, _ := newJobs(t)
+	saveJobs(t, store, undatedAtAlpha())
+	saveDate(t, store, time.Time{})
+	if got := datesToRead(t, store); len(got) != 0 {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestTheDateOfAJobStaysAfterTheNextRefresh(t *testing.T) {
+	store, _ := newJobs(t)
+	posted := time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC)
+	saveJobs(t, store, undatedAtAlpha())
+	saveDate(t, store, posted)
+	saveJobs(t, store, undatedAtAlpha())
+	jobs, err := store.Open(context.Background())
+	if err != nil || len(jobs) != 1 || !jobs[0].PostedOn.Equal(posted) {
+		t.Errorf("got %v and %v", jobs, err)
+	}
+}
