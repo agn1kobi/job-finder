@@ -89,7 +89,8 @@ func listIDs(ctx context.Context, client *http.Client, address, search string) (
 	var ids []string
 	next := ""
 	for {
-		query := url.Values{"q": {search}, "maxResults": {"500"}}
+		// Gmail leaves out the trash unless you ask for both. The search itself leaves out the spam.
+		query := url.Values{"q": {search}, "maxResults": {"500"}, "includeSpamTrash": {"true"}}
 		if next != "" {
 			query.Set("pageToken", next)
 		}
