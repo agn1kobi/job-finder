@@ -16,5 +16,9 @@ export const roleTypes = {
 } as const
 export type RoleType = keyof typeof roleTypes
 
-export const findJobs = async (type: RoleType) =>
-  (await post<{ added: number }>(`/jobs/find?${new URLSearchParams({ type }).toString()}`)).added
+export const findJobs = async (type: RoleType, undated: boolean) =>
+  (
+    await post<{ added: number }>(
+      `/jobs/find?${new URLSearchParams({ type, undated: String(undated) }).toString()}`,
+    )
+  ).added

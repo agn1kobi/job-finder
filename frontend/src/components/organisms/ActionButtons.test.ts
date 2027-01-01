@@ -102,7 +102,15 @@ describe('Find new jobs', () => {
     const buttons = await open()
     await buttons.get('select').setValue(type)
     await click(buttons, 2)
-    expect(ask).toHaveBeenCalledWith(type)
+    expect(ask).toHaveBeenCalledWith(type, false)
+  })
+
+  it('looks for jobs without a date when I choose that', async () => {
+    const ask = vi.spyOn(api, 'findJobs').mockResolvedValue(1)
+    const buttons = await open()
+    await buttons.get('[aria-label="Date of the job"]').setValue('undated')
+    await click(buttons, 2)
+    expect(ask).toHaveBeenCalledWith('', true)
   })
 
   it.each([

@@ -17,15 +17,22 @@ const (
 	maxChecks = 3
 )
 
-func (c *Commands) addJobs(ctx context.Context, roleType string) (ids []string, err error) {
-	jobs, err := c.checkedJobs(ctx, roleType)
+func (s Search) pick(jobs []vacancy.Job, log []application.Entry, now time.Time) []vacancy.Job {
+	if s.Undated {
+		return application.PickUndated(jobs, log, newJobs)
+	}
+	return application.PickNew(jobs, log, newJobs, now)
+}
+
+func (c *Commands) addJobs(ctx context.Context, search Search) (ids []string, err error) {
+	jobs, err := c.checkedJobs(ctx, search)
 	if err != nil {
 		return nil, err
 	}
 	var added []*application.Application
 	err = c.Applications.Update(ctx, func(log *application.Log) error {
 		before := len(log.Applications)
-		log.AddShown(application.PickNew(jobs, log.Entries(), newJobs, c.Now()), c.Now())
+		log.AddShown(search.pick(jobs, log.Entries(), c.Now()), c.Now())
 		added = log.Applications[before:]
 		return nil
 	})
@@ -39,7 +46,7 @@ func (c *Commands) addJobs(ctx context.Context, roleType string) (ids []string, 
 }
 
 // checkedJobs has every job that can be picked, and reads the pages of the ones that will be.
-func (c *Commands) checkedJobs(ctx context.Context, roleType string) ([]vacancy.Job, error) {
+func (c *Commands) checkedJobs(ctx context.Context, search Search) ([]vacancy.Job, error) {
 	saved, err := c.Jobs.Open(ctx)
 	if err != nil {
 		return nil, err
@@ -52,9 +59,9 @@ func (c *Commands) checkedJobs(ctx context.Context, roleType string) ([]vacancy.
 	if err != nil {
 		return nil, err
 	}
-	jobs := vacancy.OfType(vacancy.Fitting(saved), roleType)
+	jobs := vacancy.OfType(vacancy.Fitting(saved), search.RoleType)
 	for range maxChecks {
-		boards := boardsOf(application.PickNew(jobs, log.Entries(), newJobs, c.Now()), unchecked)
+		boards := boardsOf(search.pick(jobs, log.Entries(), c.Now()), unchecked)
 		if len(boards) == 0 {
 			break
 		}
@@ -66,7 +73,7 @@ func (c *Commands) checkedJobs(ctx context.Context, roleType string) ([]vacancy.
 			jobs = withoutCompany(jobs, board.Sponsor.ID)
 			delete(unchecked, board.Sponsor.ID)
 		}
-		jobs = append(jobs, vacancy.OfType(vacancy.Fitting(open), roleType)...)
+		jobs = append(jobs, vacancy.OfType(vacancy.Fitting(open), search.RoleType)...)
 	}
 	return slices.DeleteFunc(jobs, func(job vacancy.Job) bool { return isUnchecked(job, unchecked) }), nil
 }

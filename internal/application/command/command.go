@@ -70,14 +70,20 @@ func (c *Commands) RefreshJobs(ctx context.Context, limit time.Duration, progres
 	return more, err
 }
 
+// Search is for jobs of every type without a RoleType, and for jobs with a date unless it is Undated.
+type Search struct {
+	RoleType string
+	Undated  bool
+}
+
 // FindJobs adds the best of the new jobs to the list, and gives their ids. It reads only the jobs pages of
 // the jobs that it picks, to be sure that those are still open.
-func (c *Commands) FindJobs(ctx context.Context, roleType string) (ids []string, err error) {
-	if err := vacancy.CheckType(roleType); err != nil {
+func (c *Commands) FindJobs(ctx context.Context, search Search) (ids []string, err error) {
+	if err := vacancy.CheckType(search.RoleType); err != nil {
 		return nil, err
 	}
 	err = c.one("jobs", func() (err error) {
-		ids, err = c.addJobs(ctx, roleType)
+		ids, err = c.addJobs(ctx, search)
 		return err
 	})
 	return ids, err

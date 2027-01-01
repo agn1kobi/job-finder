@@ -16,12 +16,13 @@ const router = useRouter()
 const { running, message, problem, run } = useAction()
 const work = useWork(['email', 'jobs'])
 const roleType = ref<RoleType>('')
+const dates = ref<'latest' | 'undated'>('latest')
 const { all, justEnded, problem: workProblem } = work
 const shown = computed(() => all.value.filter((item) => item.running || justEnded.value.includes(item.kind)))
 
 const find = () =>
   run('find', async () => {
-    const added = await findJobs(roleType.value)
+    const added = await findJobs(roleType.value, dates.value === 'undated')
     if (!added) return 'No new jobs of this type are saved. Click "Refresh jobs" to look for more.'
     changed()
     // The list of all jobs starts with the ones that I just applied to, so the new ones are easy to miss there.
@@ -43,6 +44,10 @@ const backup = () =>
     <BaseButton :disabled="running !== ''" @click="find">Find new jobs</BaseButton>
     <select v-model="roleType" aria-label="Type of role">
       <option v-for="(name, type) in roleTypes" :key="type" :value="type">{{ name }}</option>
+    </select>
+    <select v-model="dates" aria-label="Date of the job">
+      <option value="latest">latest</option>
+      <option value="undated">without a date</option>
     </select>
     <BaseButton :disabled="running !== ''" @click="backup">Make a backup</BaseButton>
   </div>

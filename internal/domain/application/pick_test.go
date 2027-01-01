@@ -151,3 +151,42 @@ func TestPickNewRespectsLimitAfterSorting(t *testing.T) {
 		t.Errorf("\ngot  %v\nwant %v", got, want)
 	}
 }
+
+func TestPickNewLeavesOutAJobThatIsOnlyNewToMe(t *testing.T) {
+	now := time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC)
+	if got := PickNew([]vacancy.Job{{Company: "A", Role: "Developer", FirstSeen: now}}, nil, 15, now); len(got) != 0 {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestPickNewPutsTheBestRoleOfTheSameDayFirst(t *testing.T) {
+	data, backend := job("A", "Data Engineer", 20), job("B", "Backend Developer", 20)
+	got := PickNew([]vacancy.Job{data, backend}, nil, 15, backend.PostedOn)
+	if want := []vacancy.Job{backend, data}; !slices.Equal(got, want) {
+		t.Errorf("\ngot  %v\nwant %v", got, want)
+	}
+}
+
+func undated(company string, day int) vacancy.Job {
+	return vacancy.Job{Company: company, Role: "Developer", FirstSeen: time.Date(2026, 12, day, 0, 0, 0, 0, time.UTC)}
+}
+
+func TestPickUndatedLeavesOutJobsWithADate(t *testing.T) {
+	want := undated("A", 1)
+	if got := PickUndated([]vacancy.Job{job("B", "Developer", 2), want}, nil, 15); !slices.Equal(got, []vacancy.Job{want}) {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestPickUndatedStartsWithWhatWasSeenLast(t *testing.T) {
+	older, newer := undated("A", 1), undated("B", 2)
+	if got := PickUndated([]vacancy.Job{older, newer}, nil, 15); !slices.Equal(got, []vacancy.Job{newer, older}) {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestPickUndatedStopsAtTheLimit(t *testing.T) {
+	if got := PickUndated([]vacancy.Job{undated("A", 1), undated("B", 2)}, nil, 1); len(got) != 1 {
+		t.Errorf("got %v", got)
+	}
+}

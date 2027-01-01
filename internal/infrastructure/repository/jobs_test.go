@@ -173,7 +173,7 @@ func TestFirstSeenStaysWhenAJobComesBack(t *testing.T) {
 	}
 }
 
-func TestAJobThatCameLaterIsNew(t *testing.T) {
+func TestAJobThatCameLaterIsSeenLater(t *testing.T) {
 	store, pool := newJobs(t)
 	saveJobs(t, store, read(alpha, "Developer"))
 	daysPass(t, pool, 3)
@@ -182,10 +182,12 @@ func TestAJobThatCameLaterIsNew(t *testing.T) {
 	if err != nil || len(jobs) != 2 {
 		t.Fatalf("got %v and %v", jobs, err)
 	}
+	seen := map[string]time.Time{}
 	for _, job := range jobs {
-		if isNew := !job.NewSince().IsZero(); isNew != (job.Role == "Tester") {
-			t.Errorf("%s: new is %v", job.Role, isNew)
-		}
+		seen[job.Role] = job.FirstSeen
+	}
+	if !seen["Tester"].After(seen["Developer"]) {
+		t.Errorf("got %v", seen)
 	}
 }
 
@@ -199,7 +201,7 @@ func TestSaveKeepsEveryDetail(t *testing.T) {
 	got, err := store.Open(context.Background())
 	for i := range got {
 		got[i].ID = "" // which of the two comes first does not matter
-		got[i].FirstSeen, got[i].CompanyFirstSeen = time.Time{}, time.Time{}
+		got[i].FirstSeen = time.Time{}
 	}
 	undated.Role = "Zero  and old \uFFFD"
 	if err != nil || len(got) != 2 || !slices.Contains(got, dated) || !slices.Contains(got, undated) {

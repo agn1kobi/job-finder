@@ -5,15 +5,18 @@ import (
 	"fmt"
 	"net/http"
 	"time"
+
+	"github.com/agn1kobi/job-finder/internal/application/command"
 )
 
 type foundJobs struct {
 	Added int `json:"added"`
 }
 
-// findJobs looks for one type of role with ?type=data, and for all of them without it.
+// findJobs looks for one type of role with ?type=data, and for jobs without a date with ?undated=true.
 func (api *API) findJobs(r *http.Request) (foundJobs, error) {
-	ids, err := api.commands.FindJobs(r.Context(), r.URL.Query().Get("type"))
+	values := r.URL.Query()
+	ids, err := api.commands.FindJobs(r.Context(), command.Search{RoleType: values.Get("type"), Undated: values.Get("undated") == "true"})
 	return foundJobs{len(ids)}, err
 }
 
