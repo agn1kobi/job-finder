@@ -62,7 +62,7 @@ func TestCheckEmailTellsItsProgress(t *testing.T) {
 	c := newCommands(t)
 	c.Inbox = (&fakeGmail{subjects: map[string]string{"a": "Your application", "b": "Lunch?"}, downloads: map[string]int{}}).account()
 	var got []int
-	_, err := c.CheckEmail(ctx, func(done, total int) { got = append(got, done, total) })
+	_, err := c.CheckEmail(ctx, func(done, total int) error { got = append(got, done, total); return nil })
 	if err != nil || fmt.Sprint(got) != "[2 2]" {
 		t.Errorf("got %v and %v", got, err)
 	}

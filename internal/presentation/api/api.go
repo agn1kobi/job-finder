@@ -42,11 +42,13 @@ func (api *API) Routes() http.Handler {
 	mux.HandleFunc("PUT /api/emails/{id}/application", answer(api.placeEmail))
 	mux.HandleFunc("POST /api/emails/{id}/application", answer(api.addFromEmail))
 	mux.HandleFunc("GET /api/status", answer(api.status))
-	mux.HandleFunc("POST /api/jobs/find", answer(api.findJobs))
-	mux.HandleFunc("POST /api/email/check", api.checkEmail)
+	mux.HandleFunc("POST /api/jobs/find", answer(api.start("jobs")))
+	mux.HandleFunc("POST /api/email/check", answer(api.start("email")))
 	mux.HandleFunc("POST /api/register/download", answer(api.downloadRegister))
-	mux.HandleFunc("POST /api/websites/find", api.findWebsites)
+	mux.HandleFunc("POST /api/websites/find", answer(api.start("websites")))
 	mux.HandleFunc("POST /api/backup", api.backup)
+	mux.HandleFunc("GET /api/work", answer(api.work))
+	mux.HandleFunc("POST /queue/{id}/{part}", answer(api.doPart))
 	return mux
 }
 

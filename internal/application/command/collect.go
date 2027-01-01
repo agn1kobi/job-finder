@@ -12,8 +12,8 @@ import (
 	"github.com/agn1kobi/job-finder/internal/domain/mail"
 )
 
-// Progress hears how many of the new emails are stored.
-type Progress func(done, total int)
+// Progress hears how much is done and saved.
+type Progress func(done, total int) error
 
 func (c *Commands) downloadEmails(ctx context.Context, progress Progress) (added int, err error) {
 	err = c.Runs.Record(ctx, health.Sync, func() (health.Result, error) {
@@ -22,8 +22,7 @@ func (c *Commands) downloadEmails(ctx context.Context, progress Progress) (added
 				return err
 			}
 			added += len(part)
-			progress(added, total)
-			return nil
+			return progress(added, total)
 		}); err != nil {
 			return health.Result{Found: added}, err
 		}

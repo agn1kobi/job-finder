@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { get, post, postForFile, postForLines, put } from '@/api/client'
+import { get, post, postForFile, put } from '@/api/client'
 
 function serverAnswers(body: string, status = 200) {
   vi.stubGlobal(
@@ -43,22 +43,6 @@ describe.each([
       method,
       body: '{"stage":"applied"}',
     })
-  })
-})
-
-describe('postForLines', () => {
-  it('gives each line, also when it arrives in two parts', async () => {
-    const parts = ['{"done":1}\n{"do', 'ne":2}\n']
-    const body = new ReadableStream<Uint8Array>({
-      start(stream) {
-        for (const part of parts) stream.enqueue(new TextEncoder().encode(part))
-        stream.close()
-      },
-    })
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(body)))
-    const lines: unknown[] = []
-    await postForLines('/email/check', (line) => lines.push(line))
-    expect(lines).toEqual([{ done: 1 }, { done: 2 }])
   })
 })
 

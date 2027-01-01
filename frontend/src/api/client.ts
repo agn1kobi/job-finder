@@ -19,17 +19,6 @@ export const remove = <T>(path: string) => request<T>('DELETE', path)
 
 export const postForFile = async (path: string) => (await ask('POST', path)).blob()
 
-export async function postForLines(path: string, onLine: (line: unknown) => void): Promise<void> {
-  const { body } = await ask('POST', path)
-  if (!body) return
-  let rest = ''
-  for await (const part of body.pipeThrough(new TextDecoderStream())) {
-    const lines = (rest + part).split('\n')
-    rest = lines.pop() ?? ''
-    for (const line of lines) onLine(JSON.parse(line))
-  }
-}
-
 async function ask(method: string, path: string, body?: unknown): Promise<Response> {
   const answer = await fetch(
     `/api${path}`,

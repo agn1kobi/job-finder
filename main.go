@@ -16,11 +16,13 @@ import (
 
 	"github.com/agn1kobi/job-finder/internal/application/command"
 	"github.com/agn1kobi/job-finder/internal/application/query"
+	"github.com/agn1kobi/job-finder/internal/domain/work"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/backup"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/database"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/gmail"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/gmailkey"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/jobsite"
+	"github.com/agn1kobi/job-finder/internal/infrastructure/queue"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/repository"
 	"github.com/agn1kobi/job-finder/internal/infrastructure/search"
 	"github.com/agn1kobi/job-finder/internal/presentation/login"
@@ -58,7 +60,7 @@ func run(args []string) error {
 	switch name {
 	case "web":
 		return withDatabase(ctx, func(pool *pgxpool.Pool) error {
-			return newServer(pool, client, noGmail).Serve(*port)
+			return newServer(pool, client, noGmail, nil).Serve(*port)
 		})
 	case "serve":
 		return serveOnline(ctx, client)
@@ -70,16 +72,17 @@ func run(args []string) error {
 	return fmt.Errorf("unknown command %q\n\n%s", name, usage)
 }
 
-func newServer(pool *pgxpool.Pool, client *http.Client, connect func(context.Context) (*http.Client, error)) *web.Server {
+func newServer(pool *pgxpool.Pool, client *http.Client, connect func(context.Context) (*http.Client, error), online work.Queue) *web.Server {
 	applications, companies := repository.NewApplications(pool), repository.NewCompanies(pool)
-	jobs, runs := repository.NewJobs(pool), repository.NewRuns(pool)
+	jobs, runs, tasks := repository.NewJobs(pool), repository.NewRuns(pool), repository.NewTasks(pool)
 	commands := &command.Commands{
-		Now: time.Now, Applications: applications, Companies: companies, Jobs: jobs, Emails: repository.NewEmails(pool), Runs: runs,
+		Now: time.Now, Applications: applications, Companies: companies, Jobs: jobs, Emails: repository.NewEmails(pool), Runs: runs, Tasks: tasks,
 		Inbox:    &gmail.Account{Connect: connect, Address: gmail.URL, Since: firstEmail},
 		JobSites: jobsite.Sites{Internet: client}, Backups: backup.Maker{Pool: pool},
 		Register: search.Register{Internet: client}, Websites: search.NewWebsites(),
 	}
-	queries := &query.Queries{Now: time.Now, Applications: applications, CompanyStore: companies, Jobs: jobs, Runs: runs}
+	commands.Queue = cmp.Or[work.Queue](online, &queue.Local{Do: commands.DoPart, Pause: time.Second})
+	queries := &query.Queries{Now: time.Now, Applications: applications, CompanyStore: companies, Jobs: jobs, Runs: runs, Tasks: tasks}
 	return web.New(commands, queries)
 }
 
@@ -121,5 +124,6 @@ func serveOnline(ctx context.Context, client *http.Client) error {
 		return gmail.NewClient(ctx, config.OAuth(), token)
 	}
 	guard := login.New(config, client, keys)
-	return newServer(pool, client, connect).ServeOnline(ctx, cmp.Or(os.Getenv("PORT"), "8080"), guard, keys)
+	parts := &queue.Google{Internet: client, Name: os.Getenv("WORK_QUEUE"), AppURL: config.PublicURL, Sign: config.SignForQueue}
+	return newServer(pool, client, connect, parts).ServeOnline(ctx, cmp.Or(os.Getenv("PORT"), "8080"), guard, keys)
 }

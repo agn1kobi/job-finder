@@ -15,6 +15,7 @@ import (
 	"github.com/agn1kobi/job-finder/internal/domain/health"
 	"github.com/agn1kobi/job-finder/internal/domain/mail"
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
+	"github.com/agn1kobi/job-finder/internal/domain/work"
 )
 
 type Commands struct {
@@ -25,25 +26,27 @@ type Commands struct {
 	Jobs         company.JobRepository
 	Emails       mail.Repository
 	Runs         health.Repository
+	Tasks        work.Repository
 
 	Inbox    mail.Inbox
 	JobSites company.JobSites
 	Register company.Register
 	Websites company.Websites
 	Backups  backup.Maker
+	Queue    work.Queue
 
-	working sync.Mutex
+	working sync.Map
 }
 
 var ErrBusy = errors.New("the last click is still being worked on")
 
 // one keeps a double click from downloading everything twice.
-func (c *Commands) one(work func() error) error {
-	if !c.working.TryLock() {
+func (c *Commands) one(name string, do func() error) error {
+	if _, busy := c.working.LoadOrStore(name, true); busy {
 		return ErrBusy
 	}
-	defer c.working.Unlock()
-	return work()
+	defer c.working.Delete(name)
+	return do()
 }
 
 const (
@@ -53,7 +56,7 @@ const (
 )
 
 func (c *Commands) CheckEmail(ctx context.Context, progress Progress) (added int, err error) {
-	err = c.one(func() (err error) {
+	err = c.one("email", func() (err error) {
 		added, err = c.downloadEmails(ctx, progress)
 		return err
 	})
@@ -61,7 +64,7 @@ func (c *Commands) CheckEmail(ctx context.Context, progress Progress) (added int
 }
 
 func (c *Commands) FindJobs(ctx context.Context) (ids []string, err error) {
-	err = c.one(func() (err error) {
+	err = c.one("jobs", func() (err error) {
 		if err := c.refreshJobs(ctx); err != nil {
 			return err
 		}
@@ -101,7 +104,7 @@ func (c *Commands) addJobs(ctx context.Context) (ids []string, err error) {
 }
 
 func (c *Commands) Backup(ctx context.Context, w io.Writer) error {
-	return c.one(func() error { return c.makeBackup(ctx, w) })
+	return c.one("backup", func() error { return c.makeBackup(ctx, w) })
 }
 
 func (c *Commands) MoveTo(ctx context.Context, id, stage string) error {

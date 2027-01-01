@@ -36,10 +36,11 @@ func newAPI(t *testing.T, applications ...*application.Application) *testAPI {
 	outside, now := &fakeOutside{}, func() time.Time { return time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC) }
 	log, companies, jobs, runs := repository.NewApplications(pool), repository.NewCompanies(pool), repository.NewJobs(pool), repository.NewRuns(pool)
 	commands := &command.Commands{
-		Now: now, Applications: log, Companies: companies, Jobs: jobs, Emails: repository.NewEmails(pool), Runs: runs,
+		Now: now, Applications: log, Companies: companies, Jobs: jobs, Emails: repository.NewEmails(pool), Runs: runs, Tasks: repository.NewTasks(pool),
 		Inbox: outside, JobSites: outside, Register: outside, Websites: outside, Backups: outside,
 	}
-	queries := &query.Queries{Now: now, Applications: log, CompanyStore: companies, Jobs: jobs, Runs: runs}
+	commands.Queue = outside
+	queries := &query.Queries{Now: now, Applications: log, CompanyStore: companies, Jobs: jobs, Runs: runs, Tasks: repository.NewTasks(pool)}
 	api := &testAPI{New(commands, queries, nil).Routes(), pool, log, outside, commands, queries}
 	err := api.log.Update(context.Background(), func(log *application.Log) error {
 		log.Applications = applications

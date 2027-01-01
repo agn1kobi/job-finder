@@ -15,7 +15,7 @@ const searchTogether = 100
 
 // DownloadRegister gives how many companies are on the sponsor register.
 func (c *Commands) DownloadRegister(ctx context.Context) (count int, err error) {
-	err = c.one(func() error {
+	err = c.one("register", func() error {
 		return c.Runs.Record(ctx, health.Register, func() (health.Result, error) {
 			sponsors, err := c.Register.Sponsors()
 			if err != nil {
@@ -31,28 +31,34 @@ func (c *Commands) DownloadRegister(ctx context.Context) (count int, err error) 
 // FindWebsites looks for the jobs pages of the companies that are due for a search. It starts nothing
 // new after the limit, and then more is true: call it again to go on.
 func (c *Commands) FindWebsites(ctx context.Context, limit time.Duration, progress Progress) (checked int, more bool, err error) {
-	err = c.one(func() error {
+	err = c.one("websites", func() error {
 		all, err := c.Companies.Searched(ctx)
 		if err != nil {
 			return err
 		}
 		todo := company.Due(all)
 		company.TechFirst(todo)
-		end := c.Now().Add(limit)
-		for part := range slices.Chunk(todo, searchTogether) {
-			if c.Now().After(end) {
-				more = true
-				return nil
-			}
-			if err := c.Companies.SaveFound(ctx, c.searchAll(part)); err != nil {
-				return err
-			}
-			checked += len(part)
-			progress(checked, len(todo))
-		}
-		return nil
+		checked, err = c.searchUntil(ctx, c.Now().Add(limit), todo, progress)
+		more = checked < len(todo)
+		return err
 	})
 	return checked, more, err
+}
+
+func (c *Commands) searchUntil(ctx context.Context, end time.Time, todo []company.Searched, progress Progress) (checked int, err error) {
+	for part := range slices.Chunk(todo, searchTogether) {
+		if c.Now().After(end) {
+			break
+		}
+		if err := c.Companies.SaveFound(ctx, c.searchAll(part)); err != nil {
+			return checked, err
+		}
+		checked += len(part)
+		if err := progress(checked, len(todo)); err != nil {
+			return checked, err
+		}
+	}
+	return checked, nil
 }
 
 func (c *Commands) searchAll(companies []company.Searched) []company.Found {

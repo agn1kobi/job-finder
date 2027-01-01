@@ -35,7 +35,7 @@ func gmailWithOneEmail(w http.ResponseWriter, r *http.Request) {
 		{"name": "Subject", "value": "Your application for Data Engineer"}, {"name": "From", "value": "jobs@example.com"}], "body": {"data": %q}}}`, body)
 }
 
-func ignore(int, int) {}
+func ignore(int, int) error { return nil }
 
 // testCommands downloads for real, but from a fake web.
 type testCommands struct {
@@ -48,7 +48,7 @@ func newCommands(t *testing.T) testCommands {
 	pool := testdb.New(t)
 	return testCommands{&Commands{
 		Now: time.Now, Applications: repository.NewApplications(pool), Companies: repository.NewCompanies(pool),
-		Jobs: repository.NewJobs(pool), Emails: repository.NewEmails(pool), Runs: repository.NewRuns(pool),
+		Jobs: repository.NewJobs(pool), Emails: repository.NewEmails(pool), Runs: repository.NewRuns(pool), Tasks: repository.NewTasks(pool),
 		Inbox: gmailAt(gmailWithOneEmail), JobSites: &fakeSites{}, Backups: backup.Maker{Pool: pool},
 	}, pool}
 }
