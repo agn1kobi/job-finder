@@ -13,6 +13,7 @@ type Repository interface {
 	Count(ctx context.Context, search string) (Counts, error)
 	List(ctx context.Context, group Group, search string, from, limit int) ([]Company, error)
 	Boards(ctx context.Context) ([]Board, error)
+	NewBoards(ctx context.Context) ([]Board, error) // those that were never read
 	GuessedWebsites(ctx context.Context) (map[string]string, error)
 
 	SaveRegister(ctx context.Context, sponsors []vacancy.Sponsor) error

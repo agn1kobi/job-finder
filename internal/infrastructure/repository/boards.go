@@ -15,7 +15,7 @@ func saveBoards(ctx context.Context, tx pgx.Tx, results []company.Fetched) error
 	if err != nil {
 		return err
 	}
-	now, followed := time.Now(), []string{}
+	now := time.Now()
 	batch := &pgx.Batch{}
 	for _, result := range results {
 		id := result.Board.Sponsor.ID
@@ -26,9 +26,8 @@ func saveBoards(ctx context.Context, tx pgx.Tx, results []company.Fetched) error
 			ON CONFLICT (company_id) DO UPDATE SET read_at = excluded.read_at, last_jobs = excluded.last_jobs, problem = excluded.problem,
 				failures = excluded.failures, failing_since = excluded.failing_since, empty_since = excluded.empty_since, broken = excluded.broken`,
 			id, read.At, read.Jobs, database.CleanText(read.Problem), read.Failures, read.FailingSince, read.EmptySince, read.IsBroken())
-		followed = append(followed, id)
 	}
-	batch.Queue("DELETE FROM boards WHERE company_id <> ALL($1::uuid[])", followed)
+	batch.Queue("DELETE FROM boards USING companies WHERE company_id = id AND board = ''")
 	return tx.SendBatch(ctx, batch).Close()
 }
 

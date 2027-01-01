@@ -65,6 +65,8 @@ func (s *Companies) SaveFound(ctx context.Context, found []company.Found) error 
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		batch := &pgx.Batch{}
 		for _, f := range found {
+			// What is known about reading the old page says nothing about the new one.
+			batch.Queue("DELETE FROM boards USING companies WHERE company_id = id AND id = $1 AND (board, slug) <> ($2, $3)", f.Sponsor.ID, f.Kind, f.Slug)
 			batch.Queue(`
 				UPDATE companies SET board = $2, slug = $3, website = $4, proof = $5, checked_on = current_date
 				WHERE id = $1`,
@@ -75,7 +77,15 @@ func (s *Companies) SaveFound(ctx context.Context, found []company.Found) error 
 }
 
 func (s *Companies) Boards(ctx context.Context) ([]company.Board, error) {
-	rows, err := s.pool.Query(ctx, "SELECT id, name, kvk, board, slug FROM companies WHERE board <> '' ORDER BY id")
+	return s.boards(ctx, "")
+}
+
+func (s *Companies) NewBoards(ctx context.Context) ([]company.Board, error) {
+	return s.boards(ctx, "AND id NOT IN (SELECT company_id FROM boards)")
+}
+
+func (s *Companies) boards(ctx context.Context, which string) ([]company.Board, error) {
+	rows, err := s.pool.Query(ctx, "SELECT id, name, kvk, board, slug FROM companies WHERE board <> '' "+which+" ORDER BY id")
 	if err != nil {
 		return nil, err
 	}

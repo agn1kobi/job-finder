@@ -76,8 +76,11 @@ func (c *Commands) FindJobs(ctx context.Context) (ids []string, err error) {
 
 func (c *Commands) refreshJobs(ctx context.Context) error {
 	history, err := c.Runs.History(ctx, health.Fetch)
-	if err != nil || history.IsFresh(jobsStayFresh, c.Now()) {
+	if err != nil {
 		return err
+	}
+	if history.IsFresh(jobsStayFresh, c.Now()) {
+		return c.readNewPages(ctx)
 	}
 	return c.downloadJobs(ctx)
 }

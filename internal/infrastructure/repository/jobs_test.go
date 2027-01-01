@@ -76,6 +76,7 @@ func TestWhichJobsStayOpen(t *testing.T) {
 		then []company.Fetched
 		want []string
 	}{
+		{"a download of only one company", 8, []company.Fetched{read(beta, "Engineer")}, []string{"Alpha Developer", "Alpha Tester", "Beta Engineer"}},
 		{"nothing changed", 1, []company.Fetched{read(alpha, "Developer", "Tester"), read(beta, "Engineer")},
 			[]string{"Alpha Developer", "Alpha Tester", "Beta Engineer"}},
 		{"one is new and one is gone", 1, []company.Fetched{read(alpha, "Developer", "Analyst"), read(beta, "Engineer")},
@@ -84,7 +85,6 @@ func TestWhichJobsStayOpen(t *testing.T) {
 		{"a board that failed keeps its jobs", 6, []company.Fetched{failed(alpha), read(beta, "Engineer")},
 			[]string{"Alpha Developer", "Alpha Tester", "Beta Engineer"}},
 		{"a board that fails for more than a week", 8, []company.Fetched{failed(alpha), read(beta, "Engineer")}, []string{"Beta Engineer"}},
-		{"a company we no longer follow", 1, []company.Fetched{read(beta, "Engineer")}, []string{"Beta Engineer"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -94,6 +94,45 @@ func TestWhichJobsStayOpen(t *testing.T) {
 			saveJobs(t, store, tt.then...)
 			if got := openRoles(t, store); !slices.Equal(got, tt.want) {
 				t.Errorf("got %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func loseJobsPage(t *testing.T, pool *pgxpool.Pool, b company.Board) {
+	t.Helper()
+	if err := NewCompanies(pool).SaveFound(context.Background(), []company.Found{{Board: company.Board{Sponsor: b.Sponsor}}}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestACompanyWithoutAJobsPageHasNoOpenJobs(t *testing.T) {
+	store, pool := newJobs(t)
+	saveJobs(t, store, read(alpha, "Developer"), read(beta, "Engineer"))
+	loseJobsPage(t, pool, alpha)
+	saveJobs(t, store, read(beta, "Engineer"))
+	if got := openRoles(t, store); !slices.Equal(got, []string{"Beta Engineer"}) {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestNewBoardsWereNeverRead(t *testing.T) {
+	store, pool := newJobs(t)
+	saveJobs(t, store, read(alpha), failed(beta))
+	moved := beta
+	moved.Slug = "https://beta.example/careers"
+	companies := NewCompanies(pool)
+	for _, tt := range []struct {
+		name  string
+		found company.Board
+		want  []company.Board
+	}{{"the same page", beta, nil}, {"another page", moved, []company.Board{moved}}} {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := companies.SaveFound(context.Background(), []company.Found{{Board: tt.found}}); err != nil {
+				t.Fatal(err)
+			}
+			if got, err := companies.NewBoards(context.Background()); err != nil || !slices.Equal(got, tt.want) {
+				t.Errorf("got %v and %v", got, err)
 			}
 		})
 	}
