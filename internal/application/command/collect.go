@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/agn1kobi/job-finder/internal/domain/application"
 	"github.com/agn1kobi/job-finder/internal/domain/company"
 	"github.com/agn1kobi/job-finder/internal/domain/health"
 	"github.com/agn1kobi/job-finder/internal/domain/mail"
@@ -38,7 +39,13 @@ func (c *Commands) readEmails(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	return c.Applications.ReadEmails(ctx, mail.ReadUpdates(emails))
+	if err := c.Applications.ReadEmails(ctx, mail.ReadUpdates(emails)); err != nil {
+		return err
+	}
+	return c.Applications.Update(ctx, func(log *application.Log) error {
+		log.RejectSilent(c.Now())
+		return nil
+	})
 }
 
 // Each part is saved before the next one starts, so that not all jobs are in memory together.

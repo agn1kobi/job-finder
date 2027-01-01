@@ -82,11 +82,36 @@ func DaysWaiting(row *Application, today time.Time) int {
 func waitingSince(row *Application) string {
 	switch row.Stage {
 	case Applied:
-		return row.DateApplied
+		return dayOf(row.lastNews())
 	case InProgress:
 		return cmp.Or(dayOf(row.StageAt), row.DateApplied)
 	}
 	return ""
+}
+
+// lastNews is from when you applied, or later when the company wrote or you changed the stage.
+func (row *Application) lastNews() string {
+	news := max(row.StageAt, row.AppliedAt)
+	if dayOf(news) < row.DateApplied {
+		return row.DateApplied + "T00:00:00Z"
+	}
+	return news
+}
+
+const longWait = 30
+
+func (row *Application) WaitsLong(today time.Time) bool {
+	return row.Stage == Applied && DaysWaiting(row, today) >= longWait
+}
+
+// RejectSilent keeps the moment of the last news. An email that you place later can then still bring the
+// application back, and the emails that were already read cannot.
+func (log *Log) RejectSilent(today time.Time) {
+	for _, row := range log.Applications {
+		if !row.IsDuplicate() && row.WaitsLong(today) {
+			row.Stage, row.StageAt = Rejected, row.lastNews()
+		}
+	}
 }
 
 func stageOf(result mail.Result) Stage {
