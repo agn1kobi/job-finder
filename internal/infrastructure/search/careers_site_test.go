@@ -90,6 +90,12 @@ func TestACareersAddressThatLeadsToSomeoneElse(t *testing.T) {
 	}
 }
 
+func TestACareersSiteOfACompanyWithALongerName(t *testing.T) {
+	if got := boardWith(fakeweb.Sites{"voorbeeldlabsjobs.com": `Voorbeeld Labsen ` + oneJob}); got != "" {
+		t.Errorf("got %q", got)
+	}
+}
+
 func TestACareersSiteOfSomeoneElse(t *testing.T) {
 	if got := boardWith(fakeweb.Sites{"voorbeeldlabsjobs.com": oneJob}); got != "" {
 		t.Errorf("got %q", got)

@@ -97,11 +97,15 @@ func nameWords(company string) string {
 	return vacancy.Words(vacancy.WithoutLegalForm(brackets.ReplaceAllString(company, " ")))
 }
 
-func siteNames(company string) []string {
+// spokenNames are the full name, and the name without words such as "holding".
+func spokenNames(company string) []string {
 	full := nameWords(company)
-	short := vacancy.Words(extraWord.ReplaceAllString(full, " "))
+	return []string{full, vacancy.Words(extraWord.ReplaceAllString(full, " "))}
+}
+
+func siteNames(company string) []string {
 	var names []string
-	for _, name := range []string{full, short} {
+	for _, name := range spokenNames(company) {
 		for _, between := range []string{"", "-"} {
 			guess := strings.ReplaceAll(name, " ", between)
 			if len(guess) > 2 && !slices.Contains(names, guess) {
@@ -112,7 +116,7 @@ func siteNames(company string) []string {
 	return names
 }
 
-var forSale = regexp.MustCompile(`(?i)domain (name )?(is |may be )?for sale|buy this domain|domein(naam)? (is )?te koop|parked (free|domain)`)
+var forSale = regexp.MustCompile(`(?i)domain (name )?(is |may be )?for sale|buy this domain|domein(naam)? (is )?te koop|parked (free|domain)|expireddomains\.com`)
 
 func isUsable(page *webpage.Page, sponsor vacancy.Sponsor) bool {
 	return !isOfSomebodyElse(page.URL, sponsor) && !forSale.MatchString(page.HTML)

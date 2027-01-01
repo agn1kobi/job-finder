@@ -2,6 +2,7 @@ package search
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 
 	"golang.org/x/net/publicsuffix"
@@ -31,12 +32,12 @@ func careersSites(client *http.Client, home *webpage.Page, sponsor vacancy.Spons
 	var sites []*webpage.Page
 	for _, page := range readCareersSites(client, home, append(fill(inFront, domain), fill(workingAt, names...)...)) {
 		// The address can lead to another website, such as a general one with jobs.
-		if strings.Contains(page.URL.Hostname(), label) || isSiteOf(page, sponsor) {
+		if strings.Contains(page.URL.Hostname(), label) || mentions(page, sponsor) {
 			sites = append(sites, page)
 		}
 	}
 	for _, page := range readCareersSites(client, home, fill(oftenSomeone, names...)) {
-		if isSiteOf(page, sponsor) {
+		if mentions(page, sponsor) {
 			sites = append(sites, page)
 		}
 	}
@@ -61,6 +62,14 @@ func readCareersSites(client *http.Client, home *webpage.Page, hosts []string) [
 		}
 	}
 	return sites
+}
+
+// mentions wants whole words: a page about Exampleton is not about Example.
+func mentions(page *webpage.Page, sponsor vacancy.Sponsor) bool {
+	text := " " + vacancy.Words(page.Doc.Text()) + " "
+	return slices.ContainsFunc(spokenNames(sponsor.Name), func(name string) bool {
+		return name != "" && strings.Contains(text, " "+name+" ")
+	})
 }
 
 // Some websites show their home page on every address in front of their domain.
