@@ -51,6 +51,10 @@ func (o *fakeOutside) Search(sponsors []vacancy.Sponsor) (found []company.Found)
 	return found
 }
 
+func (o *fakeOutside) JobsPageAt(sponsor vacancy.Sponsor, website string) (company.Board, error) {
+	return company.Board{Sponsor: sponsor, Kind: "page", Slug: website + "/jobs"}, o.err
+}
+
 func (o *fakeOutside) Make(context.Context) (io.ReadCloser, int, error) {
 	return io.NopCloser(strings.NewReader("all rows")), 0, o.err
 }

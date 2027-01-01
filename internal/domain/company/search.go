@@ -13,9 +13,10 @@ type Searched struct {
 	HadJobs bool
 }
 
-// IsDue leaves a company alone when its jobs page ever had a job: that page is the right one.
+// IsDue leaves a company alone when you filled in its website, or when its jobs page ever had a
+// job: that page is the right one.
 func (s Searched) IsDue() bool {
-	return s.On == nil || !s.HadJobs && s.On.Before(betterSearch)
+	return s.Proof != ProofYou && (s.On == nil || !s.HadJobs && s.On.Before(betterSearch))
 }
 
 func Due(all []Searched) []Searched {

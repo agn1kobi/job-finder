@@ -19,11 +19,11 @@ const (
 	maxPages  = 8
 )
 
-// Websites looks on the internet for the website and the jobs page of a company.
 // startEvery spreads the work. Google Cloud refuses the requests of the page when the server is
 // suddenly very busy, and many companies that start together do that.
 const startEvery = 250 * time.Millisecond
 
+// Websites looks on the internet for the website and the jobs page of a company.
 type Websites struct {
 	Internet *http.Client
 	Pause    time.Duration // between the start of one company and the next
@@ -61,15 +61,32 @@ func checkSponsor(client *http.Client, sponsor vacancy.Sponsor) company.Found {
 	if slices.ContainsFunc(append(pages, site.home), func(page *webpage.Page) bool { return showsKvK(page, sponsor) }) {
 		found.Proof = "kvk"
 	}
+	found.Board = findBoard(client, site.home, pages, sponsor)
+	return found
+}
+
+func findBoard(client *http.Client, home *webpage.Page, pages []*webpage.Page, sponsor vacancy.Sponsor) company.Board {
 	board, jobs := bestBoard(client, sponsor, pages)
 	if jobs == 0 {
-		board, jobs = boardOnCareersSite(client, site.home, board)
+		board, jobs = boardOnCareersSite(client, home, board)
 	}
 	if jobs == 0 {
-		board = boardByName(client, site.home, board)
+		board = boardByName(client, home, board)
 	}
-	found.Board = board
-	return found
+	return board
+}
+
+// JobsPageAt starts from a website that is known. That can also be the address of the jobs page itself.
+func (w Websites) JobsPageAt(sponsor vacancy.Sponsor, website string) (company.Board, error) {
+	home, err := webpage.Read(w.Internet, website)
+	if err != nil {
+		return company.Board{}, err
+	}
+	pages := careersPages(w.Internet, home, sponsor)
+	if careersLink.MatchString(home.URL.Hostname()+home.URL.Path) || len(jobsite.JobsOnPage(home, sponsor)) > 0 {
+		pages = append([]*webpage.Page{home}, pages...)
+	}
+	return findBoard(w.Internet, home, pages, sponsor), nil
 }
 
 // boardOnCareersSite gives back the board it got, unless a separate careers website has something better.

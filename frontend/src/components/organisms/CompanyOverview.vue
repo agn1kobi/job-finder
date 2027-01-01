@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { forgetLook, getCompany, join, lookAt } from '@/api/companies'
+import { correctWebsite, forgetLook, getCompany, join, lookAt } from '@/api/companies'
 import { useAction } from '@/api/useAction'
 import { useRequest } from '@/api/useRequest'
 import { pageStatus } from '@/companies/pageStatus'
@@ -11,10 +11,11 @@ import DataTable from '@/components/atoms/DataTable.vue'
 import OutsideLink from '@/components/atoms/OutsideLink.vue'
 import ProblemMessage from '@/components/molecules/ProblemMessage.vue'
 import StageLabel from '@/components/molecules/StageLabel.vue'
+import WebsiteForm from '@/components/molecules/WebsiteForm.vue'
 
 const { id } = defineProps<{ id: string }>()
 
-const { data: company, problem } = useRequest(() => getCompany(id))
+const { data: company, problem, load } = useRequest(() => getCompany(id))
 const status = computed(() => company.value && pageStatus(company.value))
 
 const router = useRouter()
@@ -23,6 +24,18 @@ const { running, problem: refused, run } = useAction()
 const setLook = (send: typeof lookAt) =>
   run('look', async () => {
     company.value = await send(id)
+    return ''
+  })
+
+// Reading the website can fail after the address is saved, so show what is known then.
+const saveWebsite = (website: string) =>
+  run('website', async () => {
+    try {
+      company.value = await correctWebsite(id, website)
+    } catch (error) {
+      await load()
+      throw error
+    }
     return ''
   })
 
@@ -51,6 +64,12 @@ const joinInto = (into: string) =>
         <OutsideLink v-if="company.website" :to="company.website">{{ company.website }}</OutsideLink>
         <template v-else>not known</template>
         <small v-if="company.websiteIsGuess">Found by name, so check that it is this company.</small>
+        <WebsiteForm
+          :key="company.website"
+          :website="company.website"
+          :busy="running === 'website'"
+          @save="saveWebsite"
+        />
       </dd>
       <dt>Jobs page</dt>
       <dd>

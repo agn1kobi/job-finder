@@ -20,5 +20,5 @@ func IsRefused(err error) bool {
 	var stage *application.StageError
 	return errors.As(err, &stage) || errors.Is(err, application.ErrNothingToChange) || errors.Is(err, application.ErrNoCompany) ||
 		errors.Is(err, application.ErrSameApplication) ||
-		errors.Is(err, company.ErrCannotJoin) || errors.Is(err, command.ErrBusy) || errors.Is(err, work.ErrTooEarly)
+		errors.Is(err, company.ErrCannotJoin) || errors.Is(err, company.ErrBadWebsite) || errors.Is(err, company.ErrUnreadableWebsite) || errors.Is(err, command.ErrBusy) || errors.Is(err, work.ErrTooEarly)
 }

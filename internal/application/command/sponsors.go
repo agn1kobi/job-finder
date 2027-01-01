@@ -72,3 +72,29 @@ func (c *Commands) searchAll(companies []company.Searched) []company.Found {
 	}
 	return found
 }
+
+// CorrectWebsite saves the website first, because the search for its jobs page can fail. That search
+// goes on when you close the page.
+func (c *Commands) CorrectWebsite(ctx context.Context, id, typed string) error {
+	address, err := company.WebsiteAddress(typed)
+	if err != nil {
+		return err
+	}
+	return c.one("website "+id, func() error {
+		ctx := context.WithoutCancel(ctx)
+		known, err := c.Companies.Find(ctx, id)
+		if err != nil {
+			return err
+		}
+		found := company.Found{Board: company.Board{Sponsor: known.Sponsor}, Website: address, Proof: company.ProofYou}
+		if err := c.Companies.SaveFound(ctx, []company.Found{found}); err != nil {
+			return err
+		}
+		board, err := c.Websites.JobsPageAt(known.Sponsor, address)
+		if err != nil {
+			return company.ErrUnreadableWebsite
+		}
+		found.Kind, found.Slug = board.Kind, board.Slug
+		return c.Companies.SaveFound(ctx, []company.Found{found})
+	})
+}

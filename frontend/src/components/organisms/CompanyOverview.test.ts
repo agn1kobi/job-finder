@@ -24,6 +24,9 @@ const similar = [{ id: '8', name: 'Example Nederland B.V.', kvk: '1' }]
 
 const aJob = { id: '1', role: 'Tester', link: 'https://example.com/1', location: 'Utrecht', postedOn: '' }
 
+// The form for the website has a button too.
+const button = (page: Awaited<ReturnType<typeof show>>) => page.get('button:not([type=submit])')
+
 describe('CompanyOverview', () => {
   it('shows the other names', async () => {
     expect((await show({ otherNames: ['Example', 'Voorbeeld'] })).text()).toContain('Example, Voorbeeld')
@@ -68,7 +71,7 @@ describe('CompanyOverview', () => {
   it('goes to the company that it joined', async () => {
     const page = await show({ similar })
     const join = vi.spyOn(api, 'join').mockResolvedValue(aCompany({ id: '8' }))
-    await page.get('button').trigger('click')
+    await button(page).trigger('click')
     await flushPromises()
     expect(join).toHaveBeenCalledWith('7', '8')
     expect(replace).toHaveBeenCalledWith('/companies/8')
@@ -77,7 +80,7 @@ describe('CompanyOverview', () => {
   it('stays when joining is refused', async () => {
     const page = await show({ similar })
     vi.spyOn(api, 'join').mockRejectedValue(new ApiError(409, 'cannot join'))
-    await page.get('button').trigger('click')
+    await button(page).trigger('click')
     await flushPromises()
     expect(page.get('[role=alert]').text()).toBe('cannot join')
   })
@@ -87,7 +90,7 @@ describe('CompanyOverview, checked by hand', () => {
   it('remembers that I looked', async () => {
     const page = await show({ needsCheck: true })
     vi.spyOn(api, 'lookAt').mockResolvedValue(aCompany({ lookedAt: '2026-12-31T10:00:00Z' }))
-    await page.get('button').trigger('click')
+    await button(page).trigger('click')
     await flushPromises()
     expect(page.text()).toContain('on 2026-12-31')
   })
@@ -95,8 +98,29 @@ describe('CompanyOverview, checked by hand', () => {
   it('takes back that I looked', async () => {
     const page = await show({ lookedAt: '2026-12-31T10:00:00Z' })
     vi.spyOn(api, 'forgetLook').mockResolvedValue(aCompany({ needsCheck: true }))
-    await page.get('button').trigger('click')
+    await button(page).trigger('click')
     await flushPromises()
     expect(page.text()).toContain('not yet')
+  })
+})
+
+describe('CompanyOverview, correcting the website', () => {
+  it('shows the jobs page that was found there', async () => {
+    const page = await show()
+    const correct = vi.spyOn(api, 'correctWebsite').mockResolvedValue(aCompany({ jobsPage: aJobsPage() }))
+    await page.get('form').trigger('submit')
+    await flushPromises()
+    expect(correct).toHaveBeenCalledWith('7', 'https://example.com')
+    expect(page.find('a[href="https://example.com/jobs"]').exists()).toBe(true)
+  })
+
+  it('shows the saved website when it cannot be read', async () => {
+    const page = await show({ website: '' })
+    vi.spyOn(api, 'getCompany').mockResolvedValue(aCompany())
+    vi.spyOn(api, 'correctWebsite').mockRejectedValue(new ApiError(409, 'saved, but not read'))
+    await page.get('form').trigger('submit')
+    await flushPromises()
+    expect(page.get('[role=alert]').text()).toBe('saved, but not read')
+    expect(page.find('a[href="https://example.com"]').exists()).toBe(true)
   })
 })

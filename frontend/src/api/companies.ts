@@ -41,3 +41,6 @@ export const join = (id: string, into: string) => post<Company>(`/companies/${id
 export const lookAt = (id: string) => put<Company>(`/companies/${id}/looked-at`, {})
 
 export const forgetLook = (id: string) => remove<Company>(`/companies/${id}/looked-at`)
+
+export const correctWebsite = (id: string, website: string) =>
+  put<Company>(`/companies/${id}/website`, { website })
