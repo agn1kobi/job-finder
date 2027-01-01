@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import PageTitle from '@/components/atoms/PageTitle.vue'
-import LetterEditor from '@/components/organisms/LetterEditor.vue'
+import LetterQuestion from '@/components/organisms/LetterQuestion.vue'
 
 defineProps<{ id: string }>()
 </script>
 
 <template>
-  <PageTitle>Motivation letter</PageTitle>
-  <LetterEditor :id="id" :key="id" />
+  <PageTitle>Cover letter</PageTitle>
+  <LetterQuestion :id="id" :key="id" />
 </template>

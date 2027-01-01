@@ -21,7 +21,7 @@ type Queries struct {
 	Jobs         company.JobRepository
 	Runs         health.Repository
 	Tasks        work.Repository
-	Letters      letter.Repository
+	JobPages     letter.JobPages
 }
 
 func (q *Queries) Status(ctx context.Context) (status Status, err error) {

@@ -13,7 +13,6 @@ import (
 	"github.com/agn1kobi/job-finder/internal/domain/backup"
 	"github.com/agn1kobi/job-finder/internal/domain/company"
 	"github.com/agn1kobi/job-finder/internal/domain/health"
-	"github.com/agn1kobi/job-finder/internal/domain/letter"
 	"github.com/agn1kobi/job-finder/internal/domain/mail"
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 	"github.com/agn1kobi/job-finder/internal/domain/work"
@@ -28,11 +27,9 @@ type Commands struct {
 	Emails       mail.Repository
 	Runs         health.Repository
 	Tasks        work.Repository
-	Letters      letter.Repository
 
 	Inbox    mail.Inbox
 	JobSites company.JobSites
-	JobPages letter.JobPages
 	Register company.Register
 	Websites company.Websites
 	Backups  backup.Maker

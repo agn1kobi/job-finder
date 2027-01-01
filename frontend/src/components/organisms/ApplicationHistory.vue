@@ -48,7 +48,6 @@ const undo = (duplicate: Application) =>
         >, applied on {{ history.application.dateApplied }}</template
       >
     </p>
-    <p><RouterLink :to="`/applications/${id}/letter`">Motivation letter</RouterLink></p>
     <section v-if="history.duplicates.length">
       <h3>Duplicates</h3>
       <p v-for="duplicate in history.duplicates" :key="duplicate.id" class="duplicate">

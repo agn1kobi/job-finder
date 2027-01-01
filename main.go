@@ -76,15 +76,14 @@ func run(args []string) error {
 func newServer(pool *pgxpool.Pool, client *http.Client, connect func(context.Context) (*http.Client, error), online work.Queue) *web.Server {
 	applications, companies := repository.NewApplications(pool), repository.NewCompanies(pool)
 	jobs, runs, tasks := repository.NewJobs(pool), repository.NewRuns(pool), repository.NewTasks(pool)
-	letters := repository.NewLetters(pool)
 	commands := &command.Commands{
-		Now: time.Now, Applications: applications, Companies: companies, Jobs: jobs, Emails: repository.NewEmails(pool), Runs: runs, Tasks: tasks, Letters: letters,
+		Now: time.Now, Applications: applications, Companies: companies, Jobs: jobs, Emails: repository.NewEmails(pool), Runs: runs, Tasks: tasks,
 		Inbox:    &gmail.Account{Connect: connect, Address: gmail.URL, Since: firstEmail},
-		JobSites: jobsite.Sites{Internet: webpage.NewPatientClient(5, 10*time.Second, 30*time.Second)}, JobPages: jobsite.Pages{Internet: client}, Backups: backup.Maker{Pool: pool},
+		JobSites: jobsite.Sites{Internet: webpage.NewPatientClient(5, 10*time.Second, 30*time.Second)}, Backups: backup.Maker{Pool: pool},
 		Register: search.Register{Internet: client}, Websites: search.NewWebsites(),
 	}
 	commands.Queue = cmp.Or[work.Queue](online, &queue.Local{Do: commands.DoPart, Pause: time.Second})
-	queries := &query.Queries{Now: time.Now, Applications: applications, CompanyStore: companies, Jobs: jobs, Runs: runs, Tasks: tasks, Letters: letters}
+	queries := &query.Queries{Now: time.Now, Applications: applications, CompanyStore: companies, Jobs: jobs, Runs: runs, Tasks: tasks, JobPages: jobsite.Pages{Internet: client}}
 	return web.New(commands, queries)
 }
 
