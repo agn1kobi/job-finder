@@ -25,38 +25,41 @@ func (s *Applications) LinkEmails(ctx context.Context, updates []mail.Update) er
 		if err != nil {
 			return err
 		}
-		batch := &pgx.Batch{}
-		batch.Queue("DELETE FROM email_links")
-		for _, update := range updates {
-			update.ChosenID = chosen[update.Email.ID]
-			queueLink(batch, log, update)
+		for i := range updates {
+			updates[i].ChosenID = chosen[updates[i].Email.ID]
 		}
-		batch.Queue(linkConversations)
-		return tx.SendBatch(ctx, batch).Close()
+		conversations, err := conversations(ctx, tx)
+		if err != nil {
+			return err
+		}
+		return saveLinks(ctx, tx, log.Link(updates, conversations))
 	})
 }
 
-func queueLink(batch *pgx.Batch, log *application.Log, update mail.Update) {
-	var id *string
-	if app, _ := log.ApplicationOf(update); app != nil {
-		id = &app.ID
+func conversations(ctx context.Context, db querier) (map[string]string, error) {
+	rows, err := db.Query(ctx, "SELECT id, thread_id FROM emails")
+	if err != nil {
+		return nil, err
 	}
-	batch.Queue("INSERT INTO email_links (email_id, application_id, company, role, result) VALUES ($1, $2, $3, $4, $5)",
-		update.Email.ID, id, database.CleanText(update.Company), database.CleanText(update.Role), string(update.Result))
+	found := map[string]string{}
+	var id, conversation string
+	_, err = pgx.ForEachRow(rows, []any{&id, &conversation}, func() error {
+		found[id] = conversation
+		return nil
+	})
+	return found, err
 }
 
-const linkConversations = `
-	INSERT INTO email_links (email_id, application_id, company, role, result)
-	SELECT emails.id, known.application_id, '', '', ''
-	FROM (
-		SELECT thread_id, any_value(application_id) AS application_id
-		FROM email_links JOIN emails ON emails.id = email_id
-		WHERE thread_id <> ''
-		GROUP BY thread_id HAVING count(DISTINCT application_id) = 1
-	) AS known
-	JOIN emails USING (thread_id)
-	ON CONFLICT (email_id) DO UPDATE SET application_id = excluded.application_id
-	WHERE email_links.application_id IS NULL`
+func saveLinks(ctx context.Context, tx pgx.Tx, links []application.Link) error {
+	batch := &pgx.Batch{}
+	batch.Queue("DELETE FROM email_links")
+	for _, link := range links {
+		update := link.Update
+		batch.Queue("INSERT INTO email_links (email_id, application_id, company, role, result) VALUES ($1, nullif($2, '')::uuid, $3, $4, $5)",
+			update.Email.ID, link.ApplicationID, database.CleanText(update.Company), database.CleanText(update.Role), string(update.Result))
+	}
+	return tx.SendBatch(ctx, batch).Close()
+}
 
 func (s *Applications) Updates(ctx context.Context) ([]mail.Update, error) {
 	return readUpdates(ctx, s.pool)
