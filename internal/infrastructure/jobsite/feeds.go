@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"io"
+	"slices"
 	"strings"
 	"time"
 
@@ -82,4 +83,49 @@ func ParseTeamtailor(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, er
 		jobs = append(jobs, vacancy.Job{Company: sponsor.Name, KvK: sponsor.KvK, Role: j.Title, URL: j.URL, Location: strings.Join(places, "; "), PostedOn: day(posted)})
 	}
 	return jobs, nil
+}
+
+// ParseHiBob gives links without the address of the company, because the answer does not have it.
+func ParseHiBob(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, error) {
+	var board struct {
+		Jobs []struct {
+			ID      string
+			Title   string
+			Site    string
+			Country string
+			Posted  time.Time `json:"publishedAt"`
+		} `json:"jobAdDetails"`
+	}
+	if err := json.NewDecoder(body).Decode(&board); err != nil {
+		return nil, err
+	}
+	var jobs []vacancy.Job
+	for _, j := range board.Jobs {
+		jobs = append(jobs, vacancy.Job{Company: sponsor.Name, KvK: sponsor.KvK, Role: j.Title, URL: "/jobs/" + j.ID, Location: place(j.Site, j.Country), PostedOn: day(j.Posted)})
+	}
+	return jobs, nil
+}
+
+// ParseBambooHR gives links without the address of the company. This site does not say when a job was posted.
+func ParseBambooHR(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, error) {
+	var board struct {
+		Jobs []struct {
+			ID    string
+			Title string                         `json:"jobOpeningName"`
+			Own   struct{ City, State string }   `json:"location"`
+			Other struct{ City, Country string } `json:"atsLocation"`
+		} `json:"result"`
+	}
+	if err := json.NewDecoder(body).Decode(&board); err != nil {
+		return nil, err
+	}
+	var jobs []vacancy.Job
+	for _, j := range board.Jobs {
+		jobs = append(jobs, vacancy.Job{Company: sponsor.Name, KvK: sponsor.KvK, Role: j.Title, URL: "/careers/" + j.ID, Location: place(j.Own.City, j.Own.State, j.Other.City, j.Other.Country)})
+	}
+	return jobs, nil
+}
+
+func place(parts ...string) string {
+	return strings.Join(slices.DeleteFunc(parts, func(part string) bool { return part == "" }), ", ")
 }

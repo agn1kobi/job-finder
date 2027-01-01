@@ -28,6 +28,8 @@ func TestFeeds(t *testing.T) {
 			<pubDate>Tue, 08 Dec 2026 09:13:51 +0100</pubDate><link>https://example.com/7</link>
 			<tt:locations><tt:location><tt:city>Delft</tt:city><tt:country>Netherlands</tt:country></tt:location></tt:locations></item></channel></rss>`,
 			"https://example.com/7", "Delft, Netherlands"},
+		{"HiBob", ParseHiBob, `{"jobAdDetails": [{"id": "7", "title": "Backend Engineer", "site": "Delft", "country": "Netherlands", "publishedAt": "2026-12-08T11:05:47.06Z"}]}`,
+			"/jobs/7", "Delft, Netherlands"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
