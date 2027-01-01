@@ -24,6 +24,9 @@ function serverHas(...rows: api.Application[]) {
   vi.spyOn(api, 'getApplications').mockResolvedValue(rows)
 }
 
+const companies = (list: Awaited<ReturnType<typeof open>>['list']) =>
+  list.findAll('tbody tr').map((row) => row.get('td').text())
+
 describe('ApplicationList', () => {
   beforeEach(() => {
     vi.spyOn(emails, 'getUnclearEmails').mockResolvedValue([])
@@ -40,10 +43,7 @@ describe('ApplicationList', () => {
     )
   })
 
-  const companies = (list: Awaited<ReturnType<typeof open>>['list']) =>
-    list.findAll('tbody tr').map((row) => row.get('td').text())
-
-  it('shows the newest first', async () => {
+  it('shows the last applied first when no job has a date', async () => {
     const { list } = await open()
     expect(companies(list)).toEqual(['New', 'Old', 'Gone'])
   })
@@ -81,6 +81,22 @@ describe('ApplicationList', () => {
     const showAll = list.findAll('button').find((button) => button.text() === 'Show all 51')
     await showAll?.trigger('click')
     expect(companies(list)).toHaveLength(51)
+  })
+})
+
+describe('the order of ApplicationList', () => {
+  beforeEach(() => {
+    vi.spyOn(emails, 'getUnclearEmails').mockResolvedValue([])
+  })
+
+  it.each(['all', 'to apply', 'applied'])('shows the last posted first in the tab %s', async (tab) => {
+    const stage = tab === 'applied' ? 'applied' : 'to apply'
+    serverHas(
+      anApplication({ id: '1', company: 'Old', stage, postedOn: '2026-12-01', dateApplied: '2026-12-22' }),
+      anApplication({ id: '2', company: 'New', stage, postedOn: '2026-12-20', dateApplied: '2026-12-21' }),
+    )
+    const { list } = await open(`/?show=${tab}`)
+    expect(companies(list)).toEqual(['New', 'Old'])
   })
 })
 

@@ -24,6 +24,7 @@ describe('sorted', () => {
     company: 'alpha',
     role: 'Tester',
     stage: 'rejected',
+    postedOn: '2026-10-01',
     dateApplied: '2026-11-01',
     daysWaiting: 9,
   })
@@ -31,6 +32,7 @@ describe('sorted', () => {
     id: 'b',
     company: 'Beta',
     role: 'Developer',
+    postedOn: '2026-10-20',
     dateApplied: '2026-12-01',
     daysWaiting: 100,
   })
@@ -40,6 +42,8 @@ describe('sorted', () => {
     ['company', 'a b missing'],
     ['-company', 'b a missing'],
     ['role', 'b a missing'],
+    ['posted', 'a b missing'],
+    ['-posted', 'b a missing'],
     ['applied', 'a b missing'],
     ['-applied', 'b a missing'],
     ['days', 'a b missing'],
@@ -51,6 +55,12 @@ describe('sorted', () => {
 
   it('by stage', () => {
     expect(sorted([a, b], 'stage')[0]).toBe(b)
+  })
+
+  it('by the last one applied to, when they were posted on the same day', () => {
+    const early = anApplication({ id: 'early', postedOn: '2026-12-20', dateApplied: '2026-12-21' })
+    const late = anApplication({ id: 'late', postedOn: '2026-12-20', dateApplied: '2026-12-22' })
+    expect(sorted([early, late], '-posted')).toEqual([late, early])
   })
 
   it('by time on the same day, and those without a time below them', () => {

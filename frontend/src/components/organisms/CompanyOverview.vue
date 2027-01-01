@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import { correctWebsite, forgetLook, getCompany, join, lookAt } from '@/api/companies'
 import { useAction } from '@/api/useAction'
@@ -10,15 +10,22 @@ import BaseButton from '@/components/atoms/BaseButton.vue'
 import DataTable from '@/components/atoms/DataTable.vue'
 import OutsideLink from '@/components/atoms/OutsideLink.vue'
 import ProblemMessage from '@/components/molecules/ProblemMessage.vue'
+import SortHeader from '@/components/molecules/SortHeader.vue'
 import StageLabel from '@/components/molecules/StageLabel.vue'
 import WebsiteForm from '@/components/molecules/WebsiteForm.vue'
+import { inOrder } from '@/inOrder'
 
 const { id } = defineProps<{ id: string }>()
 
 const { data: company, problem, load } = useRequest(() => getCompany(id))
 const status = computed(() => company.value && pageStatus(company.value))
 
+const route = useRoute()
 const router = useRouter()
+const order = computed(() => String(route.query.sort ?? '-posted'))
+const jobs = computed(() =>
+  inOrder(company.value?.jobs ?? [], (job) => job.postedOn, order.value === '-posted'),
+)
 const { running, problem: refused, run } = useAction()
 
 const setLook = (send: typeof lookAt) =>
@@ -122,8 +129,16 @@ const joinInto = (into: string) =>
     <p v-else>None.</p>
 
     <h3>Open jobs ({{ company.jobs.length }})</h3>
-    <DataTable v-if="company.jobs.length" :columns="['Role', 'Place', 'Posted']">
-      <tr v-for="job in company.jobs" :key="job.id">
+    <DataTable v-if="company.jobs.length" :columns="['Role', 'Place']">
+      <template #head>
+        <SortHeader
+          name="posted"
+          :order="order"
+          down-first
+          @sort="router.replace({ query: { ...route.query, sort: $event } })"
+        />
+      </template>
+      <tr v-for="job in jobs" :key="job.id">
         <td>
           <OutsideLink :to="job.link">{{ job.role }}</OutsideLink>
         </td>

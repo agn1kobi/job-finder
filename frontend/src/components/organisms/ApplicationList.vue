@@ -25,7 +25,7 @@ const showAll = ref(false)
 const choosing = ref('')
 
 const group = computed(() => String(route.query.show ?? 'all'))
-const order = computed(() => String(route.query.sort ?? '-applied'))
+const order = computed(() => String(route.query.sort ?? '-posted'))
 const tabs = computed(() =>
   groups.map((name) => ({ name, count: rows.value?.filter((row) => isIn(name, row)).length ?? 0 })),
 )
@@ -53,6 +53,7 @@ function look(part: { show?: string; sort?: string }) {
               :key="name"
               :name="name"
               :order="order"
+              :down-first="name === 'posted'"
               @sort="look({ sort: $event })"
             />
             <th>Change</th>
