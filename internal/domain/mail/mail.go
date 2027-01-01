@@ -208,7 +208,7 @@ func domainName(domain string) string {
 	if len(labels) == 0 {
 		return ""
 	}
-	return strings.TrimPrefix(labels[len(labels)-1], "werkenbij")
+	return strings.TrimSpace(strings.TrimPrefix(labels[len(labels)-1], "werkenbij"))
 }
 
 var aboutApplication = regexp.MustCompile(`(?i)\b(application|applying|applied|interview|kandidaten)\b|sollicit`)

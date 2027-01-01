@@ -168,3 +168,9 @@ func TestACompanyIsGuessedFromAPersonsName(t *testing.T) {
 		}
 	}
 }
+
+func TestACompanyIsNeverOnlyASpace(t *testing.T) {
+	if company, _ := FindCompany(Email{FromAddress: "jobs@ .com"}); company != "" {
+		t.Errorf("got %q", company)
+	}
+}
