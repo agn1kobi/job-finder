@@ -83,7 +83,7 @@ func TestFindJobsLeavesOutAJobThatCannotBeChecked(t *testing.T) {
 func TestFindJobsLeavesOutAnOldJob(t *testing.T) {
 	c := commandsWithJob(t)
 	old := exampleJob
-	old.PostedOn = time.Now().AddDate(0, -3, 0)
+	old.PostedOn = time.Now().AddDate(0, -4, 0)
 	c.JobSites = &fakeSites{jobs: []vacancy.Job{old}}
 	later(c, staysChecked+time.Minute)
 	if ids := findJobs(t, c); len(ids) != 0 {
@@ -111,5 +111,30 @@ func TestFindJobsLeavesOutAJobWithoutDate(t *testing.T) {
 func TestFindJobsFindsAJobWithoutDateWhenAsked(t *testing.T) {
 	if ids, err := commandsWithUndatedJob(t).FindJobs(ctx, Search{Undated: true}); err != nil || len(ids) != 1 {
 		t.Errorf("got %v and %v, want one", ids, err)
+	}
+}
+
+func undatedLeft(t *testing.T, c testCommands, roleType string) int {
+	t.Helper()
+	left, err := c.UndatedLeft(ctx, roleType)
+	must(t, err)
+	return left
+}
+
+func TestUndatedLeftCountsAJobWithoutDate(t *testing.T) {
+	if got := undatedLeft(t, commandsWithUndatedJob(t), ""); got != 1 {
+		t.Errorf("got %d, want 1", got)
+	}
+}
+
+func TestUndatedLeftCountsOnlyTheType(t *testing.T) {
+	if got := undatedLeft(t, commandsWithUndatedJob(t), "data"); got != 0 {
+		t.Errorf("got %d, want 0", got)
+	}
+}
+
+func TestUndatedLeftDoesNotCountAJobWithADate(t *testing.T) {
+	if got := undatedLeft(t, commandsWithJob(t), ""); got != 0 {
+		t.Errorf("got %d, want 0", got)
 	}
 }

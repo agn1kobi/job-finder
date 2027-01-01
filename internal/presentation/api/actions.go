@@ -10,14 +10,20 @@ import (
 )
 
 type foundJobs struct {
-	Added int `json:"added"`
+	Added       int `json:"added"`
+	UndatedLeft int `json:"undatedLeft"` // only when nothing was added
 }
 
 // findJobs looks for one type of role with ?type=data, and for jobs without a date with ?undated=true.
 func (api *API) findJobs(r *http.Request) (foundJobs, error) {
 	values := r.URL.Query()
-	ids, err := api.commands.FindJobs(r.Context(), command.Search{RoleType: values.Get("type"), Undated: values.Get("undated") == "true"})
-	return foundJobs{len(ids)}, err
+	search := command.Search{RoleType: values.Get("type"), Undated: values.Get("undated") == "true"}
+	ids, err := api.commands.FindJobs(r.Context(), search)
+	if err != nil || len(ids) > 0 {
+		return foundJobs{Added: len(ids)}, err
+	}
+	left, err := api.commands.UndatedLeft(r.Context(), search.RoleType)
+	return foundJobs{UndatedLeft: left}, err
 }
 
 func (api *API) backup(w http.ResponseWriter, r *http.Request) {

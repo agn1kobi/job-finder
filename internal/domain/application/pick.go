@@ -48,22 +48,31 @@ func withoutSeen(jobs []vacancy.Job, log []Entry) (unseen []vacancy.Job) {
 	return unseen
 }
 
-const maxAge = 30 * 24 * time.Hour
+const (
+	recentAge = 30 * 24 * time.Hour
+	oldestAge = 90 * 24 * time.Hour
+)
 
+// PickNew gives the older jobs only when no recent ones are left.
 func PickNew(jobs []vacancy.Job, log []Entry, limit int, now time.Time) []vacancy.Job {
-	var recent []vacancy.Job
-
-	for _, job := range PickJobs(jobs, log, len(jobs)) {
-		if !job.PostedOn.IsZero() && now.Sub(job.PostedOn) <= maxAge {
-			recent = append(recent, job)
-		}
+	unseen := PickJobs(jobs, log, len(jobs))
+	picked := postedWithin(recentAge, unseen, now)
+	if len(picked) == 0 {
+		picked = postedWithin(oldestAge, unseen, now)
 	}
-
-	slices.SortStableFunc(recent, func(a, b vacancy.Job) int {
+	slices.SortStableFunc(picked, func(a, b vacancy.Job) int {
 		return b.PostedOn.Compare(a.PostedOn)
 	})
+	return picked[:min(limit, len(picked))]
+}
 
-	return recent[:min(limit, len(recent))]
+func postedWithin(age time.Duration, jobs []vacancy.Job, now time.Time) (found []vacancy.Job) {
+	for _, job := range jobs {
+		if !job.PostedOn.IsZero() && now.Sub(job.PostedOn) <= age {
+			found = append(found, job)
+		}
+	}
+	return found
 }
 
 func PickUndated(jobs []vacancy.Job, log []Entry, limit int) []vacancy.Job {

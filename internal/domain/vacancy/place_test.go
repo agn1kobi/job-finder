@@ -17,3 +17,20 @@ func TestFitting(t *testing.T) {
 		t.Errorf("got %v", got)
 	}
 }
+
+func TestInNetherlands(t *testing.T) {
+	for location, want := range map[string]bool{
+		"Rijswijk; Hybrid":     true,
+		"'s-Hertogenbosch":     true,
+		"Noord-Brabant":        true,
+		"Medewerker in Berlin": false,
+		"The best office":      false,
+		"Hybrid":               false,
+	} {
+		t.Run(location, func(t *testing.T) {
+			if got := InNetherlands(Job{Location: location}); got != want {
+				t.Errorf("got %v, want %v", got, want)
+			}
+		})
+	}
+}

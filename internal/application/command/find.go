@@ -122,3 +122,17 @@ func (c *Commands) readAgain(ctx context.Context, boards []company.Board) ([]vac
 	}
 	return c.Jobs.OpenAt(ctx, ids...)
 }
+
+// UndatedLeft counts the jobs without a date that are not in the list yet.
+func (c *Commands) UndatedLeft(ctx context.Context, roleType string) (int, error) {
+	saved, err := c.Jobs.Open(ctx)
+	if err != nil {
+		return 0, err
+	}
+	log, err := c.Applications.Load(ctx)
+	if err != nil {
+		return 0, err
+	}
+	jobs := vacancy.OfType(vacancy.Fitting(saved), roleType)
+	return len(application.PickUndated(jobs, log.Entries(), len(jobs))), nil
+}

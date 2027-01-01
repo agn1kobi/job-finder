@@ -87,18 +87,18 @@ describe('ActionButtons', () => {
   })
 })
 
+const find = async (added: number, ...work: Work[]) => {
+  vi.spyOn(api, 'findJobs').mockResolvedValue({ added, undatedLeft: 0 })
+  const buttons = await open(...work)
+  await click(buttons, 2)
+  return buttons
+}
+
 describe('Find new jobs', () => {
   beforeEach(() => push.mockClear())
 
-  const find = async (added: number, ...work: Work[]) => {
-    vi.spyOn(api, 'findJobs').mockResolvedValue(added)
-    const buttons = await open(...work)
-    await click(buttons, 2)
-    return buttons
-  }
-
   it.each(['', 'data'] as const)('looks for type "%s"', async (type) => {
-    const ask = vi.spyOn(api, 'findJobs').mockResolvedValue(1)
+    const ask = vi.spyOn(api, 'findJobs').mockResolvedValue({ added: 1, undatedLeft: 0 })
     const buttons = await open()
     await buttons.get('select').setValue(type)
     await click(buttons, 2)
@@ -106,7 +106,7 @@ describe('Find new jobs', () => {
   })
 
   it('looks for jobs without a date when I choose that', async () => {
-    const ask = vi.spyOn(api, 'findJobs').mockResolvedValue(1)
+    const ask = vi.spyOn(api, 'findJobs').mockResolvedValue({ added: 1, undatedLeft: 0 })
     const buttons = await open()
     await buttons.get('[aria-label="Date of the job"]').setValue('undated')
     await click(buttons, 2)
@@ -119,11 +119,6 @@ describe('Find new jobs', () => {
   ])('opens the %i jobs to apply to', async (added, message) => {
     expect(messages(await find(added))).toEqual([message])
     expect(push).toHaveBeenCalledWith({ path: '/', query: { show: 'to apply' } })
-  })
-
-  it('advises a refresh when nothing is left', async () => {
-    expect(messages(await find(0))[0]).toContain('Click "Refresh jobs"')
-    expect(push).not.toHaveBeenCalled()
   })
 
   it('loads the list again', async () => {
@@ -142,5 +137,33 @@ describe('Find new jobs', () => {
     const buttons = await open()
     await click(buttons, 2)
     expect(buttons.get('[role=alert]').text()).toBe('down')
+  })
+})
+
+describe('Find new jobs when nothing is left', () => {
+  beforeEach(() => push.mockClear())
+
+  it('advises a refresh when nothing is left', async () => {
+    expect(messages(await find(0))[0]).toContain('Click "Refresh jobs"')
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('says how many jobs without a date are left', async () => {
+    vi.spyOn(api, 'findJobs').mockResolvedValue({ added: 0, undatedLeft: 4 })
+    const buttons = await open()
+    await click(buttons, 2)
+    expect(messages(buttons)[0]).toContain('Without a date: 4 left')
+  })
+
+  it('does not advise jobs without a date when there are none', async () => {
+    expect(messages(await find(0))[0]).not.toContain('Without a date')
+  })
+
+  it('says so when no jobs without a date could be added', async () => {
+    vi.spyOn(api, 'findJobs').mockResolvedValue({ added: 0, undatedLeft: 4 })
+    const buttons = await open()
+    await buttons.get('[aria-label="Date of the job"]').setValue('undated')
+    await click(buttons, 2)
+    expect(messages(buttons)[0]).toContain('without a date could be added')
   })
 })

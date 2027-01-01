@@ -20,10 +20,19 @@ const dates = ref<'latest' | 'undated'>('latest')
 const { all, justEnded, problem: workProblem } = work
 const shown = computed(() => all.value.filter((item) => item.running || justEnded.value.includes(item.kind)))
 
+const nothingFound = (undatedLeft: number) => {
+  const refresh = 'Click "Refresh jobs" to look for more.'
+  if (dates.value === 'undated') return `No jobs of this type without a date could be added. ${refresh}`
+  const left = undatedLeft
+    ? `Without a date: ${String(undatedLeft)} left, choose "without a date" to see them. `
+    : ''
+  return `No jobs of this type from the last 90 days are left. ${left}${refresh}`
+}
+
 const find = () =>
   run('find', async () => {
-    const added = await findJobs(roleType.value, dates.value === 'undated')
-    if (!added) return 'No new jobs of this type are saved. Click "Refresh jobs" to look for more.'
+    const { added, undatedLeft } = await findJobs(roleType.value, dates.value === 'undated')
+    if (!added) return nothingFound(undatedLeft)
     changed()
     // The list of all jobs starts with the ones that I just applied to, so the new ones are easy to miss there.
     await router.push({ path: '/', query: { show: 'to apply' } })

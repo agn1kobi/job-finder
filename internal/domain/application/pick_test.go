@@ -112,10 +112,35 @@ func TestPickJobsKnowsAnApplicationAtTheCompanyBehindTheAddress(t *testing.T) {
 	}
 }
 
-func TestPickNewLeavesOutOldJobs(t *testing.T) {
+func TestPickNewLeavesOutOlderJobsWhenThereIsARecentOne(t *testing.T) {
 	older, newer := job("A", "Developer", 1), job("B", "Data Engineer", 2)
-	now := older.PostedOn.Add(maxAge + time.Hour)
+	now := older.PostedOn.Add(recentAge + time.Hour)
 	if got := PickNew([]vacancy.Job{older, newer}, nil, 15, now); !slices.Equal(got, []vacancy.Job{newer}) {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestPickNewGivesOlderJobsWhenNoRecentOnesAreLeft(t *testing.T) {
+	older := job("A", "Developer", 1)
+	now := older.PostedOn.Add(oldestAge)
+	if got := PickNew([]vacancy.Job{older}, nil, 15, now); !slices.Equal(got, []vacancy.Job{older}) {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestPickNewGivesOlderJobsWhenTheRecentOnesAreSeen(t *testing.T) {
+	older, recent := job("A", "Developer", 1), job("B", "Developer", 2)
+	now := older.PostedOn.Add(recentAge + time.Hour)
+	got := PickNew([]vacancy.Job{older, recent}, []Entry{{Company: "B", Role: "Developer"}}, 15, now)
+	if !slices.Equal(got, []vacancy.Job{older}) {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestPickNewLeavesOutVeryOldJobs(t *testing.T) {
+	old := job("A", "Developer", 1)
+	now := old.PostedOn.Add(oldestAge + time.Hour)
+	if got := PickNew([]vacancy.Job{old}, nil, 15, now); len(got) != 0 {
 		t.Errorf("got %v", got)
 	}
 }

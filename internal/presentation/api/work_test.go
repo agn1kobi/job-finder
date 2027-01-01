@@ -83,6 +83,17 @@ func TestFindingJobsWithoutDateAnswersWithHowManyWereAdded(t *testing.T) {
 	}
 }
 
+func TestFindingNothingAnswersWithHowManyHaveNoDate(t *testing.T) {
+	api := newAPI(t)
+	addCompany(t, api)
+	api.outside.jobs = []vacancy.Job{{Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/2"}}
+	api.ask(http.MethodPost, "/api/jobs/refresh", "")
+	api.ask(http.MethodPost, api.outside.asked[0], "")
+	if got := decode[foundJobs](t, api.ask(http.MethodPost, "/api/jobs/find", "")); got != (foundJobs{UndatedLeft: 1}) {
+		t.Errorf("got %+v", got)
+	}
+}
+
 func TestFindingAnUnknownTypeOfRoleIsRefused(t *testing.T) {
 	wantProblem(t, newAPI(t).ask(http.MethodPost, "/api/jobs/find?type=cook", ""), http.StatusConflict, "not a type of role")
 }
