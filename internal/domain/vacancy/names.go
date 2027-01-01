@@ -74,5 +74,12 @@ func IsAddressOf(address, company string) bool {
 }
 
 func SameRole(a, b string) bool {
-	return Words(a) == Words(b)
+	return RoleKey(a) == RoleKey(b)
+}
+
+// RoleKey is the same for titles with the same words in another order, such as "Developer, Backend".
+func RoleKey(title string) string {
+	words := strings.Fields(Words(title))
+	slices.Sort(words)
+	return strings.Join(slices.Compact(words), " ")
 }

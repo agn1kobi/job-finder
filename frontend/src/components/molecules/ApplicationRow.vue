@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 
 import type { Application, Stage } from '@/api/applications'
+import { countStages } from '@/applications/countStages'
 import { momentApplied } from '@/applications/momentApplied'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 import OutsideLink from '@/components/atoms/OutsideLink.vue'
@@ -21,6 +22,7 @@ const applied = computed(() => momentApplied(row))
         Found by name: check that <OutsideLink :to="row.guessedWebsite">this website</OutsideLink> is the
         company on the register
       </small>
+      <small v-if="row.stagesThere">I already have there: {{ countStages(row.stagesThere) }}</small>
     </td>
     <td>
       <OutsideLink v-if="row.link" :to="row.link">{{ row.role }}</OutsideLink>
@@ -28,6 +30,11 @@ const applied = computed(() => momentApplied(row))
         {{ row.role || '(no role)' }}
         <small v-if="row.note">{{ row.note }}</small>
       </template>
+      <small v-if="row.similarId">
+        Looks like
+        <RouterLink :to="`/applications/${row.similarId}`">{{ row.similarRole }}</RouterLink>
+        ({{ row.similarStage }})
+      </small>
       <small v-if="row.emails">
         <RouterLink :to="`/applications/${row.id}`"
           >{{ row.emails }} {{ row.emails === 1 ? 'email' : 'emails' }}</RouterLink

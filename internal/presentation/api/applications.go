@@ -22,6 +22,10 @@ type applicationJSON struct {
 	WaitsLong      bool     `json:"waitsLong"`
 	Emails         int      `json:"emails"`
 	Duplicates     int      `json:"duplicates"`
+	StagesThere    []string `json:"stagesThere"`
+	SimilarID      string   `json:"similarId"`
+	SimilarRole    string   `json:"similarRole"`
+	SimilarStage   string   `json:"similarStage"`
 }
 
 type applicationList struct {

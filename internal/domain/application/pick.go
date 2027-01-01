@@ -32,11 +32,11 @@ func bestFirst(jobs []vacancy.Job) []vacancy.Job {
 func withoutSeen(jobs []vacancy.Job, log []Entry) (unseen []vacancy.Job) {
 	seen := map[string][]Entry{} // by role, because comparing every job with every other is slow
 	for _, entry := range log {
-		role := vacancy.Words(entry.Role)
+		role := vacancy.RoleKey(entry.Role)
 		seen[role] = append(seen[role], entry)
 	}
 	for _, job := range jobs {
-		role := vacancy.Words(job.Role)
+		role := vacancy.RoleKey(job.Role)
 		if IsSeen(job, seen[role]) {
 			continue
 		}

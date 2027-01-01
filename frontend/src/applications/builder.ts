@@ -17,6 +17,10 @@ export function anApplication(part: Partial<Application> = {}): Application {
     waitsLong: false,
     emails: 0,
     duplicates: 0,
+    stagesThere: null,
+    similarId: '',
+    similarRole: '',
+    similarStage: '',
     ...part,
   }
 }

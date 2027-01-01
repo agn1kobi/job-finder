@@ -47,6 +47,15 @@ describe('ApplicationRow', () => {
       global: { stubs: { RouterLink: RouterLinkStub } },
     })
 
+  it('says what I already have at that company', () => {
+    expect(show({ stagesThere: ['rejected'] }).text()).toContain('I already have there: 1 rejected')
+  })
+
+  it('links to an application that looks the same', () => {
+    const row = show({ similarId: '5', similarRole: 'Backend Engineer', similarStage: 'applied' })
+    expect(row.text()).toMatch(/Looks like\s*Backend Engineer\s*\(applied\)/)
+  })
+
   it('has a button for each stage that fits', () => {
     const buttons = show().findAll('button')
     expect(buttons.map((button) => button.text())).toEqual([
