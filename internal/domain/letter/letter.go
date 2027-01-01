@@ -50,7 +50,8 @@ Rules:
 - Use only facts about me from my files. Where my files disagree, the newest correction counts. Never claim work that my files say someone else did, or that was only proposed.
 - A job with an end date is over. Write everything about it in the past tense, also what its systems did.
 - Do not make up feelings or preferences. Do not write that something is what I like most, always wanted or do best, unless my files say so.
-- Keep my part as big as it was. When my files say "contributed to" or "worked on", use those words, and do not write that I did it alone.
+- Sell my work with confidence. Lead with my strongest results and numbers, use strong verbs, and say plainly what my work made possible. Do not make it smaller with words such as "helped a bit", "some" or "only", and do not apologise for anything.
+- Bold is fine, false is not. I must be able to explain every sentence in an interview. So no new facts, numbers, tools or results, and when my files say "contributed to", do not write that I did it alone.
 - Do not add to what my files say, and do not mix up facts about two different systems. When they say that I worked on something briefly, do not say more than that I worked on it.
 - Only tell about work that is finished. Leave out ideas that I proposed, and do not tell them how they should build their product.
 - Do not write that I already solved their problem, or that I know it. Say what I did, and let them see the likeness.
