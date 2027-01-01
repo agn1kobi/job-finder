@@ -79,13 +79,24 @@ func TestFindJobsDownloadsOnlyWhenTheJobsAreOld(t *testing.T) {
 			c, sites := newCommands(t), &fakeSites{}
 			c.JobSites = sites
 			addCompany(t, c)
-			must(t, c.Runs.Record(ctx, health.Fetch, func() (health.Result, error) { return health.Result{Found: 1}, nil }))
+			must(t, c.downloadJobs(ctx))
+			sites.downloads = 0
 			c.Now = func() time.Time { return time.Now().Add(tt.age) }
 			findJobs(t, c)
 			if sites.downloads != tt.want {
 				t.Errorf("downloaded %d times, want %d", sites.downloads, tt.want)
 			}
 		})
+	}
+}
+
+func TestFindJobsReadsANewPageEvenWhenTheJobsAreFresh(t *testing.T) {
+	c := newCommands(t)
+	must(t, c.Runs.Record(ctx, health.Fetch, func() (health.Result, error) { return health.Result{Found: 1}, nil }))
+	addCompany(t, c)
+	c.JobSites = &fakeSites{jobs: []vacancy.Job{{Role: "Backend Engineer", Location: "Utrecht", URL: "https://example.com/1"}}}
+	if ids := findJobs(t, c); len(ids) != 1 {
+		t.Errorf("got %v", ids)
 	}
 }
 

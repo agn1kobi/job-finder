@@ -20,6 +20,7 @@ func NewJobs(pool *pgxpool.Pool) *Jobs {
 	return &Jobs{pool: pool}
 }
 
+// Save leaves the jobs of other companies alone, unless they have no jobs page anymore.
 func (s *Jobs) Save(ctx context.Context, results []company.Fetched) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := addJobs(ctx, tx, results); err != nil {
@@ -33,8 +34,9 @@ func (s *Jobs) Save(ctx context.Context, results []company.Fetched) error {
 }
 
 func closeJobs(ctx context.Context, tx pgx.Tx, results []company.Fetched) error {
-	unsure := []string{}
+	unsure, read := []string{}, []string{}
 	for _, result := range results {
+		read = append(read, result.Board.Sponsor.ID)
 		if result.MayMissJobs() {
 			unsure = append(unsure, result.Board.Sponsor.ID)
 		}
@@ -42,7 +44,8 @@ func closeJobs(ctx context.Context, tx pgx.Tx, results []company.Fetched) error 
 	// now() is the start of this transaction, so what addJobs just saw has exactly that time.
 	_, err := tx.Exec(ctx, `
 		UPDATE jobs SET open = false
-		WHERE open AND last_seen < now() AND (last_seen < now() - $2::interval OR company_id <> ALL($1::uuid[]))`, unsure, company.KeepUnseen)
+		WHERE open AND last_seen < now() AND (last_seen < now() - $2::interval OR company_id <> ALL($1::uuid[]))
+			AND (company_id = ANY($3::uuid[]) OR company_id IN (SELECT id FROM companies WHERE board = ''))`, unsure, company.KeepUnseen, read)
 	return err
 }
 

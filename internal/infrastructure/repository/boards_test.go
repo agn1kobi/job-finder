@@ -58,12 +58,13 @@ func describe(t *testing.T, jobs *Jobs) string {
 }
 
 func TestBrokenBoardsWithTheMostJobsFirst(t *testing.T) {
-	store, _ := newJobs(t)
+	store, pool := newJobs(t)
 	saveJobs(t, store, read(alpha, "Developer"), read(beta, "Engineer", "Tester"))
 	saveJobs(t, store, read(alpha), read(beta))
 	if got, want := describe(t, store), "Beta: 2 before, empty at https://beta.example/jobs; Alpha: 1 before, empty at https://alpha.example/jobs"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
+	loseJobsPage(t, pool, alpha)
 	saveJobs(t, store, read(beta))
 	if got, want := describe(t, store), "Beta: 2 before, empty at https://beta.example/jobs"; got != want {
 		t.Errorf("got %q, want %q", got, want)

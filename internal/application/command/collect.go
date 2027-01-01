@@ -54,6 +54,16 @@ func (c *Commands) downloadJobs(ctx context.Context) error {
 	})
 }
 
+// readNewPages is for the pages that a search found after the last download. It is no download of
+// all jobs, so it does not count as one.
+func (c *Commands) readNewPages(ctx context.Context) error {
+	boards, err := c.Companies.NewBoards(ctx)
+	if err != nil || len(boards) == 0 {
+		return err
+	}
+	return c.Jobs.Save(ctx, c.JobSites.FetchAll(boards))
+}
+
 func countJobs(fetched []company.Fetched) (counts health.Result) {
 	for _, one := range fetched {
 		counts.Found += len(one.Jobs)
