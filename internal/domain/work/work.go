@@ -28,7 +28,8 @@ type Task struct {
 	StartedAt  time.Time
 	TouchedAt  time.Time
 	FinishedAt *time.Time
-	Waiting    bool // in the queue, before its first part
+	Waiting    bool   // in the queue, before its first part
+	RoleType   string // only for Jobs
 }
 
 const (
@@ -74,7 +75,7 @@ func (t *Task) Fail(problem error, now time.Time) {
 
 type Repository interface {
 	// Start gives the running task of this kind, and a new one only when there is none.
-	Start(ctx context.Context, kind Kind) (task Task, isNew bool, err error)
+	Start(ctx context.Context, kind Kind, roleType string) (task Task, isNew bool, err error)
 	Find(ctx context.Context, id string) (Task, error)
 	Save(ctx context.Context, task Task) error
 	Latest(ctx context.Context) ([]Task, error)

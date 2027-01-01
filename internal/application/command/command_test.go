@@ -45,9 +45,15 @@ func loadLog(t *testing.T, c testCommands) *application.Log {
 
 func findJobs(t *testing.T, c testCommands) []string {
 	t.Helper()
-	ids, _, err := c.FindJobs(ctx, time.Hour, ignore)
+	ids, _, err := c.FindJobs(ctx, "", time.Hour, ignore)
 	must(t, err)
 	return ids
+}
+
+func TestFindJobsOfAnotherTypeAddsNothing(t *testing.T) {
+	if ids, _, err := commandsWithJob(t).FindJobs(ctx, "data", time.Hour, ignore); err != nil || len(ids) != 0 {
+		t.Errorf("got %v and %v", ids, err)
+	}
 }
 
 func TestFindJobsReturnsTheNewApplications(t *testing.T) {
@@ -103,7 +109,7 @@ func TestASecondClickWhileTheFirstOneWorks(t *testing.T) {
 	c := newCommands(t)
 	for name, work := range map[string]func() error{
 		"email":    func() error { _, err := c.CheckEmail(ctx, nil); return err },
-		"jobs":     func() error { _, _, err := c.FindJobs(ctx, time.Hour, ignore); return err },
+		"jobs":     func() error { _, _, err := c.FindJobs(ctx, "", time.Hour, ignore); return err },
 		"register": func() error { _, err := c.DownloadRegister(ctx); return err },
 		"websites": func() error { _, _, err := c.FindWebsites(ctx, time.Hour, ignore); return err },
 		"backup":   func() error { return c.Backup(ctx, io.Discard) },

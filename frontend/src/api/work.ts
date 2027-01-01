@@ -14,11 +14,21 @@ export interface Work {
   silent: boolean
 }
 
-const paths: Record<Kind, string> = {
-  email: '/email/check',
-  jobs: '/jobs/find',
-  websites: '/websites/find',
-}
+const paths = { email: '/email/check', websites: '/websites/find' }
 
 export const getWork = () => get<Work[]>('/work')
-export const startWork = (kind: Kind) => post<Work[]>(paths[kind])
+export const startWork = (kind: keyof typeof paths) => post<Work[]>(paths[kind])
+
+export const roleTypes = {
+  '': 'all types',
+  software: 'software',
+  related: 'AI, product and test',
+  automation: 'automation and PLC',
+  data: 'data',
+  platform: 'frontend and DevOps',
+  embedded: 'embedded',
+} as const
+export type RoleType = keyof typeof roleTypes
+
+export const findJobs = (type: RoleType) =>
+  post<Work[]>(`/jobs/find?${new URLSearchParams({ type }).toString()}`)

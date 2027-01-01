@@ -65,18 +65,18 @@ func (c *Commands) CheckEmail(ctx context.Context, progress Progress) (added int
 
 // FindJobs downloads the jobs that are old, and then picks new ones for the list. It starts nothing new
 // after the limit, and then more is true: call it again to go on.
-func (c *Commands) FindJobs(ctx context.Context, limit time.Duration, progress Progress) (ids []string, more bool, err error) {
+func (c *Commands) FindJobs(ctx context.Context, roleType string, limit time.Duration, progress Progress) (ids []string, more bool, err error) {
 	err = c.one("jobs", func() (err error) {
 		if more, err = c.downloadJobs(ctx, c.Now().Add(limit), progress); err != nil || more {
 			return err
 		}
-		ids, err = c.addJobs(ctx)
+		ids, err = c.addJobs(ctx, roleType)
 		return err
 	})
 	return ids, more, err
 }
 
-func (c *Commands) addJobs(ctx context.Context) (ids []string, err error) {
+func (c *Commands) addJobs(ctx context.Context, roleType string) (ids []string, err error) {
 	jobs, err := c.Jobs.Open(ctx)
 	if err != nil {
 		return nil, err
@@ -84,7 +84,7 @@ func (c *Commands) addJobs(ctx context.Context) (ids []string, err error) {
 	var added []*application.Application
 	err = c.Applications.Update(ctx, func(log *application.Log) error {
 		before := len(log.Applications)
-		log.AddShown(application.PickMixed(vacancy.Fitting(jobs), log.Entries(), newJobs), c.Now())
+		log.AddShown(application.PickMixed(vacancy.OfType(vacancy.Fitting(jobs), roleType), log.Entries(), newJobs), c.Now())
 		added = log.Applications[before:]
 		return nil
 	})
