@@ -68,6 +68,10 @@ func (s *Companies) SaveFound(ctx context.Context, found []company.Found) error 
 		for _, f := range found {
 			// What is known about reading the old page says nothing about the new one.
 			batch.Queue("DELETE FROM boards USING companies WHERE company_id = id AND id = $1 AND (board, slug) <> ($2, $3)", f.Sponsor.ID, f.Kind, f.Slug)
+			// The jobs of the old page can be of another company. Those on the new page open again when it is read.
+			batch.Queue(`
+				UPDATE jobs SET open = false FROM companies
+				WHERE company_id = companies.id AND companies.id = $1 AND open AND (board, slug) <> ($2, $3)`, f.Sponsor.ID, f.Kind, f.Slug)
 			batch.Queue(`
 				UPDATE companies SET board = $2, slug = $3, website = $4, proof = $5, checked_on = current_date
 				WHERE id = $1`,

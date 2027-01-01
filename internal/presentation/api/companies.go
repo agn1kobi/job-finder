@@ -101,6 +101,21 @@ func (api *API) companies(r *http.Request) (companyList, error) {
 	return list, err
 }
 
+type websiteRequest struct {
+	Website string `json:"website"`
+}
+
+func (api *API) correctWebsite(r *http.Request) (companyPage, error) {
+	request, err := read[websiteRequest](r)
+	if err != nil {
+		return companyPage{}, err
+	}
+	if err := api.commands.CorrectWebsite(r.Context(), r.PathValue("id"), request.Website); err != nil {
+		return companyPage{}, err
+	}
+	return api.company(r)
+}
+
 func (api *API) lookAtCompany(r *http.Request) (companyPage, error) { return api.setLook(r, true) }
 
 func (api *API) forgetLook(r *http.Request) (companyPage, error) { return api.setLook(r, false) }

@@ -34,6 +34,10 @@ func (w *fakeWebsites) Search(sponsors []vacancy.Sponsor) (found []company.Found
 	return found
 }
 
+func (w *fakeWebsites) JobsPageAt(vacancy.Sponsor, string) (company.Board, error) {
+	return company.Board{}, nil
+}
+
 func commandsWithRegister(t *testing.T, size int) testCommands {
 	t.Helper()
 	c, websites := newCommands(t), &fakeWebsites{now: time.Now()}

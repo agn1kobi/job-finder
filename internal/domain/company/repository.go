@@ -30,6 +30,7 @@ type Register interface {
 
 type Websites interface {
 	Search(sponsors []vacancy.Sponsor) []Found // in the same order
+	JobsPageAt(sponsor vacancy.Sponsor, website string) (Board, error)
 }
 
 type JobRepository interface {
