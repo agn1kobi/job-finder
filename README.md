@@ -7,7 +7,7 @@ applications, from the list of sponsors to the final answer.
 | --- | --- | --- |
 | 1. Sponsors | Goes through the IND register of recognised sponsors and looks for their jobs pages | "Download the register" and "Find websites", on the Companies page |
 | 2. Jobs | Downloads the jobs of all companies and saves them | "Refresh jobs" |
-| 3. New ones | Picks the latest jobs with a role I want, or the ones without a date when I choose that, checks that they are still open, and adds them to my list | "Find new jobs" |
+| 3. New ones | Picks the latest jobs with a role I want, older ones when no recent ones are left, or the ones without a date when I choose that, checks that they are still open, and adds them to my list | "Find new jobs" |
 | 4. Apply | "review" reads the job and makes a question for an AI chat such as Claude, which picks a CV and writes the cover letter. I apply on the company's site and click Applied, so I never apply twice | the page |
 | 5. Follow up | Reads my email and changes the list to what the companies say. An email that can be about more than one application waits for my review. An application without an answer for 30 days goes to rejected, and a later email brings it back | "Check email" |
 
