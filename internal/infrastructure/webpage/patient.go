@@ -18,13 +18,19 @@ const (
 )
 
 // Many companies share one of these, and they refuse a program that asks too much.
-var jobSites = []string{"recruitee.com", "teamtailor.com", "greenhouse.io", "ashbyhq.com", "lever.co", "smartrecruiters.com", "personio.de", "hibob.com", "bamboohr.com"}
+var jobSites = []string{"recruitee.com", "teamtailor.com", "greenhouse.io", "ashbyhq.com", "lever.co", "smartrecruiters.com", "personio.de", "personio.com", "hibob.com", "bamboohr.com", "homerun.co"}
+
+// Homerun blocked a computer that asked too fast, also for the people behind it.
+var slowSites = map[string]time.Duration{"homerun.co": time.Second}
 
 type patient struct {
 	next  http.RoundTripper
 	limit time.Duration // for one answer, until its last byte
 	pause time.Duration
 	turns map[string]chan struct{}
+	// realName gives the name of the server behind an address, because many companies have their
+	// own address for a page on a job site.
+	realName func(ctx context.Context, host string) (string, error)
 }
 
 // NewPatientClient sends each job site only a few requests at once, and asks again later when a
@@ -40,22 +46,43 @@ func newPatient(next http.RoundTripper, atOnce int, limit, pause time.Duration) 
 	for _, site := range jobSites {
 		turns[site] = make(chan struct{}, atOnce)
 	}
-	return patient{next, limit, pause, turns}
+	for site := range slowSites {
+		turns[site] = make(chan struct{}, 1)
+	}
+	return patient{next, limit, pause, turns, net.DefaultResolver.LookupCNAME}
 }
 
 func (p patient) RoundTrip(request *http.Request) (*http.Response, error) {
-	parts := strings.Split(request.URL.Hostname(), ".")
-	turn, isJobSite := p.turns[strings.Join(parts[max(0, len(parts)-2):], ".")]
-	if !isJobSite {
+	site := p.jobSiteOf(request)
+	if site == "" {
 		return p.ask(request)
 	}
+	turn := p.turns[site]
 	select {
 	case turn <- struct{}{}:
-		defer func() { <-turn }()
+		defer time.AfterFunc(slowSites[site], func() { <-turn })
 		return p.ask(request)
 	case <-request.Context().Done():
 		return nil, request.Context().Err()
 	}
+}
+
+// jobSiteOf is empty for a website that is not on a job site.
+func (p patient) jobSiteOf(request *http.Request) string {
+	host := request.URL.Hostname()
+	if site := lastTwo(host); p.turns[site] != nil {
+		return site
+	}
+	name, err := p.realName(request.Context(), host)
+	if site := lastTwo(strings.TrimSuffix(name, ".")); err == nil && p.turns[site] != nil {
+		return site
+	}
+	return ""
+}
+
+func lastTwo(host string) string {
+	parts := strings.Split(host, ".")
+	return strings.Join(parts[max(0, len(parts)-2):], ".")
 }
 
 // ask keeps its turn while it waits, so the others do not go on asking a job site that is too busy.

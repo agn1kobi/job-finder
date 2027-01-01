@@ -54,32 +54,36 @@ func TestAskingAgain(t *testing.T) {
 	}
 }
 
-func askWhileRecruiteeIsBusy(t *testing.T, address string) error {
-	t.Helper()
+// busyClient has all turns of two job sites taken, and knows one company with its own address there.
+func busyClient() *http.Client {
 	busy := newPatient(fakeweb.Func(func(http.ResponseWriter, *http.Request) {}), 1, time.Second, 0)
 	busy.turns["recruitee.com"] <- struct{}{}
-	stopped, stop := context.WithTimeout(t.Context(), 20*time.Millisecond)
-	defer stop()
-	request, err := http.NewRequestWithContext(stopped, http.MethodGet, address, http.NoBody)
-	if err != nil {
-		t.Fatal(err)
+	busy.turns["homerun.co"] <- struct{}{}
+	busy.realName = func(_ context.Context, host string) (string, error) {
+		if host == "jobs.voorbeeld.nl" {
+			return "proxy.homerun.co.", nil
+		}
+		return host + ".", nil
 	}
-	response, err := (&http.Client{Transport: busy}).Do(request)
-	if err == nil {
-		response.Body.Close()
-	}
-	return err
+	return &http.Client{Transport: busy, Timeout: 20 * time.Millisecond}
 }
 
-func TestAJobSiteGetsNoMoreRequestsThanAllowed(t *testing.T) {
-	if err := askWhileRecruiteeIsBusy(t, "https://voorbeeld.recruitee.com"); !errors.Is(err, context.DeadlineExceeded) {
-		t.Errorf("got %v", err)
-	}
-}
-
-func TestAnotherWebsiteDoesNotWait(t *testing.T) {
-	if err := askWhileRecruiteeIsBusy(t, "https://voorbeeld.nl"); err != nil {
-		t.Errorf("got %v", err)
+func TestOnlyABusyJobSiteLetsARequestWait(t *testing.T) {
+	for address, wait := range map[string]bool{
+		"https://voorbeeld.recruitee.com": true,
+		"https://jobs.voorbeeld.nl":       true,
+		"https://voorbeeld.nl":            false,
+		"https://voorbeeld.ashbyhq.com":   false,
+	} {
+		t.Run(address, func(t *testing.T) {
+			response, err := busyClient().Get(address)
+			if err == nil {
+				response.Body.Close()
+			}
+			if waited := err != nil; waited != wait {
+				t.Errorf("got %v", err)
+			}
+		})
 	}
 }
 
