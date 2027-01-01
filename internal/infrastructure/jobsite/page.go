@@ -32,7 +32,7 @@ func JobsOnPage(page *webpage.Page, sponsor vacancy.Sponsor) []vacancy.Job {
 	for _, link := range page.Links {
 		title, around := titleOf(link)
 		address := link.URL.String()
-		if seen[address] || seen[title] || len(title) > 100 || !jobTitle.MatchString(title) || !vacancy.IsWanted(title) || closedJob.MatchString(around) {
+		if seen[address] || seen[title] || !isJob(title) || closedJob.MatchString(around) {
 			continue
 		}
 		seen[address], seen[title] = true, true
