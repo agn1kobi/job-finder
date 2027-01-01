@@ -2,6 +2,7 @@ package company
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 )
@@ -36,3 +37,9 @@ type Fetched struct {
 	Jobs  []vacancy.Job
 	Err   error
 }
+
+// KeepUnseen is how long a job stays open while its page cannot be read. On a page that
+// can be read, a job that is gone is closed at once.
+const KeepUnseen = 7 * 24 * time.Hour
+
+func (f Fetched) MayMissJobs() bool { return f.Err != nil }

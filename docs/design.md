@@ -17,6 +17,9 @@ The domain knows no other layer. Application and infrastructure only know the do
 application, which takes and gives plain values. Only `main.go` knows all of them, and connects them. The rules in `.golangci.yml` check this for every
 package in a layer.
 
+They cannot see a business rule inside an SQL query, so look for that yourself: SQL loads, saves, and filters on what
+the domain decided.
+
 ## Frontend
 
 Atomic design, in `frontend/src`. Each layer only uses the ones above it in this list, and ESLint checks that:

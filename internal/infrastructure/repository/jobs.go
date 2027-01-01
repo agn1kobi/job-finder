@@ -28,18 +28,22 @@ func (s *Jobs) Save(ctx context.Context, results []company.Fetched) error {
 		if err := saveBoards(ctx, tx, results); err != nil {
 			return err
 		}
-		var failed []string
-		for _, result := range results {
-			if result.Err != nil {
-				failed = append(failed, result.Board.Sponsor.ID)
-			}
-		}
-		// now() is the start of this transaction, so what addJobs just saw has exactly that time.
-		_, err := tx.Exec(ctx, `
-			UPDATE jobs SET open = false
-			WHERE open AND last_seen < now() AND (last_seen < now() - interval '7 days' OR company_id <> ALL(coalesce($1::uuid[], '{}')))`, failed)
-		return err
+		return closeJobs(ctx, tx, results)
 	})
+}
+
+func closeJobs(ctx context.Context, tx pgx.Tx, results []company.Fetched) error {
+	unsure := []string{}
+	for _, result := range results {
+		if result.MayMissJobs() {
+			unsure = append(unsure, result.Board.Sponsor.ID)
+		}
+	}
+	// now() is the start of this transaction, so what addJobs just saw has exactly that time.
+	_, err := tx.Exec(ctx, `
+		UPDATE jobs SET open = false
+		WHERE open AND last_seen < now() AND (last_seen < now() - $2::interval OR company_id <> ALL($1::uuid[]))`, unsure, company.KeepUnseen)
+	return err
 }
 
 func addJobs(ctx context.Context, tx pgx.Tx, results []company.Fetched) error {
