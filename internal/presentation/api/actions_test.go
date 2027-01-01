@@ -55,6 +55,8 @@ func (o *fakeOutside) JobsPageAt(sponsor vacancy.Sponsor, website string) (compa
 	return company.Board{Sponsor: sponsor, Kind: "page", Slug: website + "/jobs"}, o.err
 }
 
+func (o *fakeOutside) JobText(address string) (string, error) { return "The job at " + address, o.err }
+
 func (o *fakeOutside) Make(context.Context) (io.ReadCloser, int, error) {
 	return io.NopCloser(strings.NewReader("all rows")), 0, o.err
 }
