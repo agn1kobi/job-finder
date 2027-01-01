@@ -1,5 +1,5 @@
 #!/bin/sh
-# GitHub runs this after every merge, when all checks passed.
+# GitHub runs this after every merge that changes the app. The checks passed before the merge.
 set -eu
 project=job-finder-519412
 region=europe-west3

@@ -2,17 +2,12 @@ name: Check
 
 on:
   pull_request:
-  workflow_call: # deploy.yml runs the same checks after a merge
-    outputs:
-      online:
-        description: Whether the app that is online would change
-        value: ${{ jobs.changed.outputs.online }}
 
 permissions:
   contents: read
 
 concurrency: # a new push to a pull request stops the checks of the push before it
-  group: check-${{ github.event_name == 'push' && github.sha || github.ref }}
+  group: check-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -25,18 +20,14 @@ jobs:
       frontend: ${{ steps.changed.outputs.frontend }}
       readers: ${{ steps.changed.outputs.readers }}
       container: ${{ steps.changed.outputs.container }}
-      online: ${{ steps.changed.outputs.online }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # a stack is merged as many commits at once
+          fetch-depth: 2 # also the branch it goes to
       - name: Run changed.sh
         id: changed
-        env:
-          # After a merge: main before it. On a pull request: the branch it goes to.
-          BEFORE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
         run: |
-          ./scripts/changed.sh "$BEFORE" > changed.txt
+          ./scripts/changed.sh HEAD^1 > changed.txt
           cat changed.txt
           cat changed.txt >> "$GITHUB_OUTPUT"
 
