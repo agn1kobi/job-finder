@@ -7,24 +7,38 @@ import { useRequest } from '@/api/useRequest'
 
 export const keyOf = (proposal: Proposal) => proposal.emails.map((email) => email.id).join()
 
+const isRejection = ({ before, after }: Proposal) =>
+  before !== null && before.stage !== 'rejected' && after.stage === 'rejected'
+
+// sort keeps one rejection at its application, like any other change. More of them go together.
+function sort(proposals: Proposal[]) {
+  const all = proposals.filter(isRejection)
+  const rejections = all.length > 1 ? all : []
+  const changes = proposals.filter((proposal) => proposal.before && !rejections.includes(proposal))
+  return {
+    added: proposals.filter((proposal) => !proposal.before),
+    rejections,
+    changeOf: new Map(changes.map((proposal) => [proposal.applicationId, proposal])),
+  }
+}
+
 export function useEmailNews() {
   const { data: news, problem: loadProblem } = useRequest(getEmailNews)
   const { running, message, problem: actionProblem, run } = useAction()
 
   const proposals = computed(() => news.value?.proposals ?? [])
-  const added = computed(() => proposals.value.filter((proposal) => !proposal.before))
-  const changeOf = computed(
-    () =>
-      new Map(
-        proposals.value.filter(({ before }) => before).map((proposal) => [proposal.applicationId, proposal]),
-      ),
-  )
+  const sorted = computed(() => sort(proposals.value))
+  const rejections = computed(() => sorted.value.rejections)
+
+  function takeAway(proposal: Proposal) {
+    if (news.value)
+      news.value = { ...news.value, proposals: proposals.value.filter((other) => other !== proposal) }
+  }
 
   const decide = (proposal: Proposal, work: () => Promise<string>) =>
     run(keyOf(proposal), async () => {
       const done = await work()
-      if (news.value)
-        news.value = { ...news.value, proposals: proposals.value.filter((other) => other !== proposal) }
+      takeAway(proposal)
       changed()
       return done
     })
@@ -41,14 +55,30 @@ export function useEmailNews() {
       return 'Rejected. These emails will not propose this again.'
     })
 
+  const acceptRejections = () =>
+    run('rejections', async () => {
+      const all = rejections.value
+      try {
+        for (const rejection of all) {
+          await accept(rejection)
+          takeAway(rejection)
+        }
+      } finally {
+        changed()
+      }
+      return `Saved: ${String(all.length)} applications are now "rejected".`
+    })
+
   return {
-    added,
-    changeOf,
+    added: computed(() => sorted.value.added),
+    rejections,
+    changeOf: computed(() => sorted.value.changeOf),
     unmatched: computed(() => news.value?.unmatched ?? []),
     deciding: computed(() => running.value !== ''),
     message,
     problem: computed(() => actionProblem.value ?? loadProblem.value),
     acceptIt,
     rejectIt,
+    acceptRejections,
   }
 }
