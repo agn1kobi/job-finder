@@ -20,8 +20,8 @@ func (api *API) findJobs(r *http.Request) (foundJobs, error) {
 	return foundJobs{Added: append([]string{}, ids...)}, err
 }
 
-// Google Cloud ends a request after five minutes, so stop before that.
-const emailTime = 4 * time.Minute
+// A limit, not a wait: Google Cloud ends a request after five minutes, so stop before that.
+const stopCheckingEmailAfter = 4 * time.Minute
 
 // progressLine is for work that takes minutes. The last line has the result or the problem.
 type progressLine struct {
@@ -35,7 +35,7 @@ type emailResult struct {
 }
 
 func (api *API) checkEmail(w http.ResponseWriter, r *http.Request) {
-	ctx, stop := context.WithTimeout(r.Context(), emailTime)
+	ctx, stop := context.WithTimeout(r.Context(), stopCheckingEmailAfter)
 	defer stop()
 	w.Header().Set("Content-Type", "application/x-ndjson")
 	added, err := api.commands.CheckEmail(ctx, func(done, total int) { sendLine(w, progressLine{done, total}) })
