@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	searchers = 100
+	searchers = 40 // each one holds a few whole pages in memory
 	maxPages  = 8
 )
 
