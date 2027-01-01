@@ -32,12 +32,12 @@ func careersSites(client *http.Client, home *webpage.Page, sponsor vacancy.Spons
 	var sites []*webpage.Page
 	for _, page := range readCareersSites(client, home, append(fill(inFront, domain), fill(workingAt, names...)...)) {
 		// The address can lead to another website, such as a general one with jobs.
-		if strings.Contains(page.URL.Hostname(), label) || mentions(page, sponsor) {
+		if strings.Contains(page.URL.Hostname(), label) || isAbout(page, domain, sponsor) {
 			sites = append(sites, page)
 		}
 	}
 	for _, page := range readCareersSites(client, home, fill(oftenSomeone, names...)) {
-		if mentions(page, sponsor) {
+		if isAbout(page, domain, sponsor) {
 			sites = append(sites, page)
 		}
 	}
@@ -64,11 +64,17 @@ func readCareersSites(client *http.Client, home *webpage.Page, hosts []string) [
 	return sites
 }
 
-// mentions wants whole words: a page about Exampleton is not about Example.
-func mentions(page *webpage.Page, sponsor vacancy.Sponsor) bool {
+// isAbout accepts a link to the website of the company, or any name that it goes by: the one on the
+// register, or the one in the address of its website. Only whole words count, because a page about
+// Exampleton is not about Example.
+func isAbout(page *webpage.Page, domain string, sponsor vacancy.Sponsor) bool {
+	label, _, _ := strings.Cut(domain, ".")
 	text := " " + vacancy.Words(page.Doc.Text()) + " "
-	return slices.ContainsFunc(spokenNames(sponsor.Name), func(name string) bool {
+	isNamed := slices.ContainsFunc(append(spokenNames(sponsor.Name), vacancy.Words(label)), func(name string) bool {
 		return name != "" && strings.Contains(text, " "+name+" ")
+	})
+	return isNamed || slices.ContainsFunc(page.Links(), func(link webpage.Link) bool {
+		return strings.HasSuffix("."+link.URL.Hostname(), "."+domain)
 	})
 }
 
