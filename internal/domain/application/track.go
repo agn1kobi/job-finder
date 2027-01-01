@@ -39,7 +39,7 @@ func (row *Application) apply(update mail.Update) {
 }
 
 func (row *Application) keepWaiting(stage Stage, sent time.Time) {
-	if stage == Applied && row.Stage == Applied {
+	if row.isWaiting() && (stage == Applied || stage == row.Stage) {
 		row.StageAt = max(row.StageAt, exactly(sent))
 	}
 }
@@ -74,6 +74,8 @@ func earliestApplied(row *Application) string {
 func isNews(row *Application, stage Stage, sent time.Time) bool {
 	switch {
 	case stage == row.Stage || exactly(sent) < row.StageAt:
+		return false
+	case row.Stage == Rejected && exactly(sent) == row.StageAt:
 		return false
 	case stage != Applied:
 		return sent.Format(time.DateOnly) >= earliestApplied(row)

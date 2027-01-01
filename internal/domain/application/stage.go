@@ -1,7 +1,6 @@
 package application
 
 import (
-	"cmp"
 	"fmt"
 	"slices"
 	"time"
@@ -80,17 +79,19 @@ func DaysWaiting(row *Application, today time.Time) int {
 }
 
 func waitingSince(row *Application) string {
-	switch row.Stage {
-	case Applied:
-		return dayOf(row.lastNews())
-	case InProgress:
-		return cmp.Or(dayOf(row.StageAt), row.DateApplied)
+	if !row.isWaiting() {
+		return ""
 	}
-	return ""
+	return dayOf(row.lastNews())
 }
+
+func (row *Application) isWaiting() bool { return row.Stage == Applied || row.Stage == InProgress }
 
 // lastNews is from when you applied, or later when the company wrote or you changed the stage.
 func (row *Application) lastNews() string {
+	if row.Stage == InProgress && row.StageAt != "" {
+		return row.StageAt
+	}
 	news := max(row.StageAt, row.AppliedAt)
 	if dayOf(news) < row.DateApplied {
 		return row.DateApplied + "T00:00:00Z"
@@ -101,7 +102,7 @@ func (row *Application) lastNews() string {
 const longWait = 30
 
 func (row *Application) WaitsLong(today time.Time) bool {
-	return row.Stage == Applied && DaysWaiting(row, today) >= longWait
+	return DaysWaiting(row, today) >= longWait
 }
 
 // RejectSilent keeps the moment of the last news. An email that you place later can then still bring the
