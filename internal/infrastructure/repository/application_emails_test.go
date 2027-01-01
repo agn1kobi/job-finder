@@ -36,7 +36,7 @@ func emailIDs(t *testing.T, store *Applications, application string) []string {
 	return ids
 }
 
-func TestLinkEmails(t *testing.T) {
+func TestReadEmailsLinksThem(t *testing.T) {
 	ctx := context.Background()
 	store := storeWith(t,
 		&application.Application{Company: "Example", Role: "Backend Developer", Stage: application.Applied},
@@ -55,7 +55,7 @@ func TestLinkEmails(t *testing.T) {
 	apps := loadAll(t, store)
 	backend, data := apps[0].ID, apps[1].ID
 	for range 2 {
-		if err := store.LinkEmails(ctx, updates); err != nil {
+		if err := store.ReadEmails(ctx, updates); err != nil {
 			t.Fatal(err)
 		}
 		if got, want := emailIDs(t, store, backend), []string{"says nothing", "no role in a known talk", "backend again", "backend"}; !slices.Equal(got, want) {

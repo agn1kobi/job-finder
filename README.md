@@ -8,7 +8,7 @@ applications, from the list of sponsors to the final answer.
 | 1. Sponsors | Goes through the IND register of recognised sponsors and looks for their jobs pages | "Download the register" and "Find websites", on the Companies page |
 | 2. Jobs | Downloads the jobs, keeps those with a role I want, and adds the best new ones to my list | "Find new jobs" |
 | 3. Apply | I apply on the company's site and click Applied, so I never apply twice | the page |
-| 4. Follow up | Reads my email and shows what changed in the list. Nothing changes until I accept it | "Check email" |
+| 4. Follow up | Reads my email and changes the list to what the companies say. An email that can be about more than one application waits for my review | "Check email" |
 
 ## Use it
 
@@ -77,7 +77,7 @@ When something surprises you:
 | A job that should not be there, or is missing | `roles.go` and `place.go` in `domain/vacancy`, `domain/application/pick.go` |
 | Two companies taken for one | `domain/vacancy/names.go` |
 | An email at the wrong application | `domain/application/match.go`, `infrastructure/repository/application_emails.go` |
-| A strange proposal | `domain/mail/mail.go`, `domain/application/track.go` |
+| An email that is not understood | `domain/mail/mail.go`, `domain/application/track.go` |
 | Work that does not go on | `application/command/work.go`, `infrastructure/queue` |
 | A company without jobs | `search/search.go` and `jobsite/page.go` in `infrastructure` |
 

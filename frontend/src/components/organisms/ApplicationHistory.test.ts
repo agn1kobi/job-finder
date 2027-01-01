@@ -5,7 +5,7 @@ import * as api from '@/api/applications'
 import { ApiError } from '@/api/client'
 import { anApplication } from '@/applications/builder'
 import ApplicationHistory from '@/components/organisms/ApplicationHistory.vue'
-import { anEmail } from '@/proposals/builder'
+import { anEmail } from '@/emails/builder'
 
 async function open() {
   const history = mount(ApplicationHistory, { props: { id: '1' } })

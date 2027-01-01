@@ -39,6 +39,10 @@ type Update struct {
 	Result   Result
 	Email    Email
 	ChosenID string // the application that you said it is about
+
+	EarlierID        string // the application that it was put at before
+	Ignored          bool   // you said that it does not count
+	IsCompanyGuessed bool   // from a sender who can also be a person
 }
 
 // Linked is an email in the history of an application.
@@ -110,6 +114,8 @@ func ReadResult(text string) Result {
 }
 
 var roleNames = []*regexp.Regexp{
+	regexp.MustCompile(`(?i)^([^.!?:]{3,80}?) [-–—|] (?:bedankt|dank|je sollicitatie|jouw sollicitatie|thank|application|your application)`),
+	regexp.MustCompile(`(?i)^(?:bedankt voor je sollicitatie|application confirmation|your application) ?[-–—:] ([^.!?:]{3,80}?)(?: [-–—|] |$)`),
 	regexp.MustCompile(`(?i)(?:position|role|job|function|vacancy) of (?:an? )?([^.!?:]{3,80}?)(?: \(m/[vf]| at | here at | position| role| with | has | and |[.,!?]|$)`),
 	regexp.MustCompile(`(?i)(?:for|to|in) (?:the|our) ([^.!?:]{3,80}?) (?:position|role|vacancy|job opening|job)\b`),
 	regexp.MustCompile(`(?i)(?:functie|vacature|rol)(?: van| als)? ([^.!?:]{3,80}?)(?: \(m/v| bij | hebben | goed |[.,!?]|$)`),
@@ -117,11 +123,22 @@ var roleNames = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)application (?:for|as) (?:an? )?([^.!?:]{3,80}?)(?: at | with | has |[.,!?]|$)`),
 }
 
+// The patterns also take words around a title, and half of what is between brackets.
+var (
+	beforeTitle = regexp.MustCompile(`(?i)^((the|our|a|an) )?((position|role|job|vacancy|function)( of| as)? )?((the|a|an) )?`)
+	afterTitle  = regexp.MustCompile(`(?i)( (shortly|ontvangen|compleet|in goede orde.*)| *\([^)]*)$`)
+)
+
+func cleanTitle(title string) string {
+	title = afterTitle.ReplaceAllString(beforeTitle.ReplaceAllString(title, ""), "")
+	return strings.Trim(title, ` "'“”‘’-–|\`)
+}
+
 func FindRole(email Email) string {
 	for _, text := range []string{email.Subject, email.Body} {
 		for _, pattern := range roleNames {
 			for _, match := range pattern.FindAllStringSubmatch(text, -1) {
-				role := strings.Trim(match[1], ` "'“”‘’-–|`)
+				role := cleanTitle(match[1])
 				if vacancy.LooksTechnical(role) {
 					return role
 				}
@@ -134,31 +151,52 @@ func FindRole(email Email) string {
 var (
 	senderNoise = regexp.MustCompile(`(?i)\b(talent acquisition|hiring|recruiting|recruitment|recruiter|careers?|jobs|hr|talent|team|no.?reply|workday|noreply|notifications?|admin)\b`)
 
-	companyName = regexp.MustCompile(`(?:\bat|\bbij|\bjoining|interest in|applying to|application to|application with)(?: de| the)? ([A-Z0-9][\w&.'’-]*(?: (?:[A-Z0-9][\w&.'’-]*|&|van|de|of))*)`)
+	companyName = regexp.MustCompile(`(?:\bat|\bbij|\bjoining|interest in|applying to|application to|application with)(?: de| the)? ([\p{Lu}0-9][\p{L}\p{N}_&.'’-]*(?: (?:[\p{Lu}0-9][\p{L}\p{N}_&.'’-]*|&|van|de|of))*)`)
 
-	mailServices = regexp.MustCompile(`(?i)greenhouse|recruitee|ashbyhq|lever\.co|workday|workable|personio|pinpoint|bamboohr|hibob|breezy|carerix|successfactors|talent-soft|broadbean|onecruiter|idibu|starred|\bjoin\.com|yello\.co|smartrecruiters|teamtailor|jobvite|homerun|hroffice|jobylon|linkedin|indeed|gmail`)
+	mailServices = regexp.MustCompile(`(?i)greenhouse|recruitee|ashbyhq|lever\.co|workday|workable|personio|pinpoint|bamboohr|hibob|breezy|carerix|successfactors|icims|talent-soft|broadbean|onecruiter|idibu|starred|\bjoin\.com|yello\.co|smartrecruiters|teamtailor|jobvite|homerun|hroffice|jobylon|linkedin|indeed|gmail`)
 )
 
-func FindCompany(email Email) string {
+func FindCompany(email Email) (company string, guessed bool) {
+	inText := companyInText(email)
 	_, domain, _ := strings.Cut(email.FromAddress, "@")
 	if domain != "" && !mailServices.MatchString(domain) {
-		return domainName(domain)
+		name := domainName(domain)
+		if strings.Contains(inText, " ") && vacancy.NameOf(inText).Equal(vacancy.NameOf(name)) {
+			return inText, false // the same name, but with its spaces
+		}
+		return name, false
 	}
+	if inText != "" {
+		return inText, false
+	}
+	return companyInSender(email.FromName)
+}
+
+func companyInText(email Email) string {
 	for _, text := range []string{email.Subject, email.Body} {
 		if match := companyName.FindStringSubmatch(text); match != nil {
 			name, _, _ := strings.Cut(match[1], ". ")
 			name = strings.TrimRight(name, ".'’ ")
-			if !vacancy.LooksTechnical(name) {
+			if len(name) > 1 && !vacancy.LooksTechnical(name) {
 				return name
 			}
 		}
 	}
-	name, _, _ := strings.Cut(email.FromName, "/")
+	return ""
+}
+
+// "Anna - Example" and "Example Recruitment" name a company. Only "Anna Smith" can be a person.
+func companyInSender(sender string) (company string, guessed bool) {
+	name, _, _ := strings.Cut(sender, "/")
 	if _, company, found := strings.Cut(name, " - "); found {
 		name = company
 	}
 	name = senderNoise.ReplaceAllString(name, " ")
-	return strings.Trim(strings.Join(strings.Fields(name), " "), " -|/@")
+	name = strings.Trim(strings.Join(strings.Fields(name), " "), " -|/@")
+	if vacancy.LooksTechnical(name) {
+		return "", true
+	}
+	return name, name == sender
 }
 
 func domainName(domain string) string {
@@ -191,7 +229,8 @@ func ReadUpdates(emails []Email) []Update {
 		if result == NoResult {
 			continue
 		}
-		updates = append(updates, Update{Company: FindCompany(email), Role: FindRole(email), Result: result, Email: email})
+		company, guessed := FindCompany(email)
+		updates = append(updates, Update{Company: company, IsCompanyGuessed: guessed, Role: FindRole(email), Result: result, Email: email})
 	}
 	return updates
 }

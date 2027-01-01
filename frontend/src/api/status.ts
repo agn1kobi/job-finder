@@ -7,7 +7,7 @@ export interface Freshness {
 
 export interface Status {
   data: Freshness[]
-  proposals: number
+  unclear: number
   canUseGmail: boolean
   gmailConnected: string | null
 }

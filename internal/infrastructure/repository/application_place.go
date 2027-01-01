@@ -2,7 +2,7 @@ package repository
 
 import (
 	"context"
-	"slices"
+	"errors"
 
 	"github.com/jackc/pgx/v5"
 
@@ -12,16 +12,19 @@ import (
 
 func (s *Applications) Place(ctx context.Context, email string, place func(*application.Log, mail.Update) (*application.Application, error)) (placed *application.Application, err error) {
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		updates, err := readUpdates(ctx, tx)
+		rows, err := tx.Query(ctx, selectUpdates+" WHERE result <> '' AND emails.id = $1", email)
 		if err != nil {
 			return err
 		}
-		i := slices.IndexFunc(updates, func(u mail.Update) bool { return u.Email.ID == email })
-		if i < 0 {
+		read, err := pgx.CollectExactlyOneRow(rows, toUpdate)
+		if errors.Is(err, pgx.ErrNoRows) {
 			return application.ErrNothingToChange
 		}
+		if err != nil {
+			return err
+		}
 		err = update(ctx, tx, func(log *application.Log) (err error) {
-			placed, err = place(log, updates[i])
+			placed, err = place(log, read)
 			return err
 		})
 		if err != nil {
@@ -36,18 +39,4 @@ func (s *Applications) Place(ctx context.Context, email string, place func(*appl
 		return err
 	})
 	return placed, err
-}
-
-func chosenEmails(ctx context.Context, db querier) (map[string]string, error) {
-	rows, err := db.Query(ctx, "SELECT email_id, application_id FROM chosen_emails")
-	if err != nil {
-		return nil, err
-	}
-	chosen := map[string]string{}
-	var email, id string
-	_, err = pgx.ForEachRow(rows, []any{&email, &id}, func() error {
-		chosen[email] = id
-		return nil
-	})
-	return chosen, err
 }

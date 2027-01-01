@@ -98,14 +98,14 @@ func TestEmailIsRecorded(t *testing.T) {
 	}
 }
 
-func TestEmailIsLinkedToItsApplication(t *testing.T) {
+func TestEmailAddsTheApplicationThatItConfirms(t *testing.T) {
 	c := newCommands(t)
 	if _, err := c.CheckEmail(context.Background(), ignore); err != nil {
 		t.Fatal(err)
 	}
-	updates, err := repository.NewApplications(c.pool).Updates(context.Background())
-	if err != nil || len(updates) != 1 || updates[0].Role != "Data Engineer" {
-		t.Errorf("got %+v and %v", updates, err)
+	log, err := repository.NewApplications(c.pool).Load(context.Background())
+	if err != nil || len(log.Applications) != 1 || log.Applications[0].Role != "Data Engineer" {
+		t.Errorf("got %+v and %v", log, err)
 	}
 }
 

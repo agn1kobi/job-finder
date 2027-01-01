@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import * as api from '@/api/applications'
-import * as proposals from '@/api/proposals'
+import * as emails from '@/api/emails'
+import { ApiError } from '@/api/client'
 import { anApplication } from '@/applications/builder'
 import ApplicationList from '@/components/organisms/ApplicationList.vue'
+import { anUnclearEmail } from '@/emails/builder'
 
 async function open(address = '/') {
   const router = createRouter({
@@ -24,7 +26,7 @@ function serverHas(...rows: api.Application[]) {
 
 describe('ApplicationList', () => {
   beforeEach(() => {
-    vi.spyOn(proposals, 'getEmailNews').mockResolvedValue({ proposals: [], unmatched: [] })
+    vi.spyOn(emails, 'getUnclearEmails').mockResolvedValue([])
     serverHas(
       anApplication({ id: '1', company: 'Old', dateApplied: '2026-11-01' }),
       anApplication({ id: '2', company: 'New', dateApplied: '2026-12-01' }),
@@ -92,7 +94,7 @@ describe('a duplicate in ApplicationList', () => {
   }
 
   beforeEach(() => {
-    vi.spyOn(proposals, 'getEmailNews').mockResolvedValue({ proposals: [], unmatched: [] })
+    vi.spyOn(emails, 'getUnclearEmails').mockResolvedValue([])
     vi.spyOn(api, 'markDuplicate').mockResolvedValue(anApplication({ id: '2', role: 'Tester' }))
     serverHas(
       anApplication({ id: '1', companyId: '7', dateApplied: '2026-12-03' }),
@@ -130,5 +132,23 @@ describe('a duplicate in ApplicationList', () => {
     await click(list, 'duplicate')
     await click(list, name)
     expect(list.find('select').exists()).toBe(false)
+  })
+})
+
+describe('emails to review in ApplicationList', () => {
+  beforeEach(() => {
+    serverHas(anApplication())
+  })
+
+  it('are above the list', async () => {
+    vi.spyOn(emails, 'getUnclearEmails').mockResolvedValue([anUnclearEmail()])
+    expect((await open()).list.get('summary').text()).toContain('1 email to review')
+  })
+
+  it('leave the list there when they cannot be loaded', async () => {
+    vi.spyOn(emails, 'getUnclearEmails').mockRejectedValue(new ApiError(500, 'down'))
+    const { list } = await open()
+    expect(list.get('[role=alert]').text()).toBe('down')
+    expect(list.findAll('tbody tr')).toHaveLength(1)
   })
 })

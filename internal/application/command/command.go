@@ -124,15 +124,6 @@ func (c *Commands) JoinCompany(ctx context.Context, id, into string) error {
 	return c.Companies.Join(ctx, id, into)
 }
 
-// AcceptEmails gives the id of the application that it changed.
-func (c *Commands) AcceptEmails(ctx context.Context, ids []string) (string, error) {
-	changed, err := c.Applications.Accept(ctx, ids)
-	if err != nil {
-		return "", err
-	}
-	return changed.ID, nil
-}
-
-func (c *Commands) RejectEmails(ctx context.Context, ids []string) error {
-	return c.Applications.Reject(ctx, ids)
+func (c *Commands) IgnoreEmail(ctx context.Context, id string) error {
+	return c.Applications.Ignore(ctx, id)
 }

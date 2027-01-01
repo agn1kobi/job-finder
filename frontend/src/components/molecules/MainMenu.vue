@@ -1,12 +1,11 @@
 <script setup lang="ts">
-defineProps<{ proposals: number }>()
+defineProps<{ unclear: number }>()
 </script>
 
 <template>
   <nav aria-label="Pages">
     <RouterLink to="/"
-      >Applications
-      <strong v-if="proposals" title="Changes from your email">{{ proposals }}</strong></RouterLink
+      >Applications <strong v-if="unclear" title="Emails to review">{{ unclear }}</strong></RouterLink
     >
     <RouterLink to="/companies">Companies</RouterLink>
   </nav>

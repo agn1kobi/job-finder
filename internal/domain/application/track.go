@@ -1,64 +1,11 @@
 package application
 
 import (
-	"errors"
-	"slices"
 	"strings"
 	"time"
 
 	"github.com/agn1kobi/job-finder/internal/domain/mail"
 )
-
-type Change struct {
-	Before  Application
-	After   *Application
-	Updates []mail.Update
-}
-
-func (c *Change) IsNew() bool { return c.Before == Application{} }
-
-func (log *Log) Apply(updates []mail.Update) (changes []*Change, unclear []mail.Update) {
-	updates = slices.Clone(updates)
-	slices.SortStableFunc(updates, func(a, b mail.Update) int { return a.Email.Date.Compare(b.Email.Date) })
-
-	changeOf := map[*Application]*Change{}
-	for _, update := range updates {
-		row, unsure := log.ApplicationOf(update)
-		if unsure {
-			unclear = append(unclear, update)
-			continue
-		}
-		var before Application
-		if row == nil {
-			row = log.add(update)
-		} else {
-			before = *row
-		}
-		row.apply(update)
-		if *row == before {
-			continue
-		}
-		change := changeOf[row]
-		if change == nil {
-			change = &Change{Before: before, After: row}
-			changeOf[row] = change
-			changes = append(changes, change)
-		}
-		change.Updates = append(change.Updates, update)
-	}
-	return changes, unclear
-}
-
-var ErrNothingToChange = errors.New("these emails change nothing anymore")
-
-// Accept is for the emails of one proposal, so they must change exactly one application.
-func (log *Log) Accept(updates []mail.Update) (*Application, error) {
-	changes, _ := log.Apply(updates)
-	if len(changes) != 1 {
-		return nil, ErrNothingToChange
-	}
-	return changes[0].After, nil
-}
 
 func (log *Log) add(update mail.Update) *Application {
 	row := &Application{Company: update.Company, Role: update.Role, Note: "from Gmail"}

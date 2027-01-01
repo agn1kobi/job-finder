@@ -28,17 +28,17 @@ func (c *Commands) downloadEmails(ctx context.Context, progress Progress) (added
 		}); err != nil {
 			return health.Result{Found: added}, err
 		}
-		return health.Result{Found: added}, c.linkEmails(ctx)
+		return health.Result{Found: added}, c.readEmails(ctx)
 	})
 	return added, err
 }
 
-func (c *Commands) linkEmails(ctx context.Context) error {
+func (c *Commands) readEmails(ctx context.Context) error {
 	emails, err := c.Emails.All(ctx)
 	if err != nil {
 		return err
 	}
-	return c.Applications.LinkEmails(ctx, mail.ReadUpdates(emails))
+	return c.Applications.ReadEmails(ctx, mail.ReadUpdates(emails))
 }
 
 // Each part is saved before the next one starts, so that not all jobs are in memory together.

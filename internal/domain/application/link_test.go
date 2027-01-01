@@ -13,12 +13,15 @@ func linksIn(conversations map[string]string) map[string]string {
 		{ID: "2", Company: "Example", Role: "Data Engineer", Stage: Applied},
 	}}
 	found := map[string]string{}
-	for _, link := range log.Link([]mail.Update{
+	for _, link := range log.Read([]mail.Update{
 		{Company: "Example", Role: "Backend Developer", Result: mail.Waiting, Email: mail.Email{ID: "backend"}},
 		{Company: "Example", Role: "Data Engineer", Result: mail.Waiting, Email: mail.Email{ID: "data"}},
 		{Company: "Example", Result: mail.Rejected, Email: mail.Email{ID: "unclear"}},
 	}, conversations) {
-		found[link.Update.Email.ID] = link.ApplicationID
+		found[link.Update.Email.ID] = ""
+		if link.Application != nil {
+			found[link.Update.Email.ID] = link.Application.ID
+		}
 	}
 	return found
 }

@@ -2,12 +2,12 @@
 import { ref } from 'vue'
 
 import type { Application } from '@/api/applications'
-import type { UnmatchedEmail } from '@/api/proposals'
+import type { UnclearEmail } from '@/api/emails'
 import ApplicationSelect from '@/components/atoms/ApplicationSelect.vue'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 
 const { email } = defineProps<{
-  email: UnmatchedEmail
+  email: UnclearEmail
   applications: Application[]
   saving: boolean
 }>()
