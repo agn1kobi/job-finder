@@ -28,6 +28,7 @@ type Task struct {
 	StartedAt  time.Time
 	TouchedAt  time.Time
 	FinishedAt *time.Time
+	Waiting    bool // in the queue, before its first part
 }
 
 const (

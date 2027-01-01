@@ -8,6 +8,7 @@ import * as api from '@/api/work'
 const email = (running: boolean): api.Work => ({
   kind: 'email',
   running,
+  waiting: false,
   done: 0,
   total: 0,
   found: 1,

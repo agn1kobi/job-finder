@@ -6,6 +6,7 @@ import "context"
 type Work struct {
 	Kind    string
 	Running bool
+	Waiting bool // for its turn in the queue
 	Done    int
 	Total   int
 	Found   int
@@ -21,7 +22,7 @@ func (q *Queries) Work(ctx context.Context) ([]Work, error) {
 	var all []Work
 	for _, task := range tasks {
 		all = append(all, Work{
-			Kind: string(task.Kind), Running: task.IsRunning(), Done: task.Done, Total: task.Total,
+			Kind: string(task.Kind), Running: task.IsRunning(), Waiting: task.Waiting, Done: task.Done, Total: task.Total,
 			Found: task.Found, Problem: task.Problem, Silent: task.IsLost(q.Now()),
 		})
 	}

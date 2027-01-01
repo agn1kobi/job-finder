@@ -1,6 +1,6 @@
 import type { Kind, Work } from '@/api/work'
 
-const going: Record<Kind, [waiting: string, things: string]> = {
+const going: Record<Kind, [start: string, things: string]> = {
   email: ['Looking for new emails…', 'new emails stored'],
   jobs: ['Downloading the jobs of all companies…', 'companies done'],
   websites: ['Looking for websites and jobs pages…', 'companies checked'],
@@ -19,8 +19,9 @@ export function workText(work: Work): string {
   if (!work.running)
     return work.problem ? `"${names[work.kind]}" stopped: ${work.problem}` : done[work.kind](work.found)
   if (work.silent) return `"${names[work.kind]}" went quiet. Click it again to go on.`
-  const [waiting, things] = going[work.kind]
-  const progress = work.total ? `${String(work.done)} of ${String(work.total)} ${things}.` : waiting
+  if (work.waiting) return `"${names[work.kind]}" waits until other work is done. You can close this page.`
+  const [start, things] = going[work.kind]
+  const progress = work.total ? `${String(work.done)} of ${String(work.total)} ${things}.` : start
   return work.problem
     ? `${progress} It tries again after a problem: ${work.problem}`
     : `${progress} You can close this page.`

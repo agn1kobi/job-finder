@@ -18,7 +18,7 @@ func NewTasks(pool *pgxpool.Pool) *Tasks {
 	return &Tasks{pool: pool}
 }
 
-const taskColumns = "id, kind, part, tries, done, total, found, problem, started_at, touched_at, finished_at"
+const taskColumns = "id, kind, part, tries, done, total, found, problem, started_at, touched_at, finished_at, waiting"
 
 func (s *Tasks) Start(ctx context.Context, kind work.Kind) (task work.Task, isNew bool, err error) {
 	task, err = s.one(ctx, "INSERT INTO tasks (kind) VALUES ($1) ON CONFLICT DO NOTHING RETURNING "+taskColumns, kind)
@@ -48,8 +48,8 @@ func (s *Tasks) one(ctx context.Context, query string, value any) (work.Task, er
 // Save also works when the time for the request is up, because then the problem must still be stored.
 func (s *Tasks) Save(ctx context.Context, t work.Task) error {
 	_, err := s.pool.Exec(context.WithoutCancel(ctx), `
-		UPDATE tasks SET part = $2, tries = $3, done = $4, total = $5, found = $6, problem = $7, finished_at = $8, touched_at = now()
-		WHERE id = $1`, t.ID, t.Part, t.Tries, t.Done, t.Total, t.Found, t.Problem, t.FinishedAt)
+		UPDATE tasks SET part = $2, tries = $3, done = $4, total = $5, found = $6, problem = $7, finished_at = $8, waiting = $9, touched_at = now()
+		WHERE id = $1`, t.ID, t.Part, t.Tries, t.Done, t.Total, t.Found, t.Problem, t.FinishedAt, t.Waiting)
 	return err
 }
 

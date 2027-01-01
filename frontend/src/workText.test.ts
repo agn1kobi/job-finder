@@ -6,6 +6,7 @@ import { workText } from '@/workText'
 const work = (values: Partial<Work>): Work => ({
   kind: 'email',
   running: false,
+  waiting: false,
   done: 0,
   total: 0,
   found: 0,
@@ -22,6 +23,10 @@ it.each<[string, Partial<Work>]>([
     { running: true, done: 5, total: 9, problem: 'down' },
   ],
   ['"Check email" went quiet. Click it again to go on.', { running: true, silent: true }],
+  [
+    '"Check email" waits until other work is done. You can close this page.',
+    { running: true, waiting: true },
+  ],
   ['"Check email" stopped: down', { problem: 'down' }],
   ['Done: 1 new email.', { found: 1 }],
   ['Done: 2 new emails.', { found: 2 }],

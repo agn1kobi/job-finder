@@ -98,7 +98,7 @@ gcloud run services update-traffic job-finder --region europe-west3 --to-revisio
 `GOOGLE_CLIENT_SECRET`, `WORK_QUEUE`, the full name of a queue in Cloud Tasks, and `SESSION_KEY`, a random text of 32 characters or more. A new `SESSION_KEY` signs
 every browser out, and you connect Gmail again.
 
-For another Google project: enable the Cloud Tasks API, make a queue that does one thing at a time, and give the
+For another Google project: enable the Cloud Tasks API, make a queue that does two things at once, and give the
 account of the app the role Cloud Tasks Enqueuer on it. Then enable the Gmail API, set up the consent screen as External and publish it, and
 make an OAuth client of type "Web application" with `<PUBLIC_URL>/login/callback` as redirect URI.
 

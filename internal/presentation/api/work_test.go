@@ -10,9 +10,9 @@ import (
 
 func TestAClickAnswersBeforeTheWorkIsDone(t *testing.T) {
 	for path, want := range map[string]string{
-		"/api/jobs/find":     `[{"kind":"jobs","running":true,"done":0,"total":0,"found":0,"problem":"","silent":false}]`,
-		"/api/email/check":   `[{"kind":"email","running":true,"done":0,"total":0,"found":0,"problem":"","silent":false}]`,
-		"/api/websites/find": `[{"kind":"websites","running":true,"done":0,"total":0,"found":0,"problem":"","silent":false}]`,
+		"/api/jobs/find":     `[{"kind":"jobs","running":true,"waiting":true,"done":0,"total":0,"found":0,"problem":"","silent":false}]`,
+		"/api/email/check":   `[{"kind":"email","running":true,"waiting":true,"done":0,"total":0,"found":0,"problem":"","silent":false}]`,
+		"/api/websites/find": `[{"kind":"websites","running":true,"waiting":true,"done":0,"total":0,"found":0,"problem":"","silent":false}]`,
 	} {
 		t.Run(path, func(t *testing.T) {
 			if got := newAPI(t).ask(http.MethodPost, path, "").Body.String(); got != want {
