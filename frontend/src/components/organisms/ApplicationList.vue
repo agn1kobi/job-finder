@@ -8,6 +8,7 @@ import { keyOf, useEmailNews } from '@/proposals/useEmailNews'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 import MessageText from '@/components/atoms/MessageText.vue'
 import ApplicationRow from '@/components/molecules/ApplicationRow.vue'
+import DuplicateChoice from '@/components/molecules/DuplicateChoice.vue'
 import ProblemMessage from '@/components/molecules/ProblemMessage.vue'
 import ProposalCard from '@/components/molecules/ProposalCard.vue'
 import SortHeader from '@/components/molecules/SortHeader.vue'
@@ -16,12 +17,13 @@ import UnmatchedEmails from '@/components/organisms/UnmatchedEmails.vue'
 
 const firstRows = 50
 
-const { rows, problem, message, saving, move } = useApplications()
+const { rows, problem, message, saving, move, mark } = useApplications()
 const news = useEmailNews()
 const { added, changeOf, unmatched, deciding } = news
 const route = useRoute()
 const router = useRouter()
 const showAll = ref(false)
+const choosing = ref('')
 
 const group = computed(() => String(route.query.show ?? 'all'))
 const order = computed(() => String(route.query.sort ?? '-applied'))
@@ -74,8 +76,24 @@ function look(part: { show?: string; sort?: string }) {
         </thead>
         <tbody>
           <template v-for="row in shown" :key="row.id">
-            <ApplicationRow :row="row" :saving="saving === row.id" @move="move(row, $event)" />
-            <tr v-if="changeOf.get(row.id)" class="news">
+            <ApplicationRow
+              :row="row"
+              :saving="saving === row.id"
+              @move="move(row, $event)"
+              @duplicate="choosing = choosing === row.id ? '' : row.id"
+            />
+            <tr v-if="choosing === row.id" class="below">
+              <td :colspan="columns.length + 1">
+                <DuplicateChoice
+                  :row="row"
+                  :applications="rows"
+                  :saving="saving === row.id"
+                  @choose="mark(row, $event)"
+                  @cancel="choosing = ''"
+                />
+              </td>
+            </tr>
+            <tr v-if="changeOf.get(row.id)" class="below">
               <td :colspan="columns.length + 1">
                 <ProposalCard
                   :proposal="changeOf.get(row.id)!"
@@ -101,7 +119,7 @@ function look(part: { show?: string; sort?: string }) {
   overflow-x: auto;
   margin-bottom: 1rem;
 }
-.news td {
+.below td {
   padding: 0 0.5rem;
 }
 table {

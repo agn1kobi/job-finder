@@ -36,6 +36,7 @@ func (q *Queries) health(ctx context.Context) ([]health.Status, error) {
 	return health.Report(histories, q.Now()), err
 }
 
+// AllApplications leaves out the duplicates: those are in the history of their original.
 func (q *Queries) AllApplications(ctx context.Context) ([]Application, error) {
 	log, err := q.Applications.Load(ctx)
 	if err != nil {
@@ -55,8 +56,11 @@ func (q *Queries) answerAll(ctx context.Context, log *application.Log) ([]Applic
 	}
 	var items []Application
 	for _, row := range log.Applications {
+		if row.IsDuplicate() {
+			continue
+		}
 		item := answerApplication(row, q.Now())
-		item.GuessedWebsite, item.Emails = guessed[row.CompanyID], emails[row.ID]
+		item.GuessedWebsite, item.Emails, item.Duplicates = guessed[row.CompanyID], emails[row.ID], len(log.DuplicatesOf(row.ID))
 		items = append(items, item)
 	}
 	return items, nil
@@ -144,6 +148,13 @@ func (q *Queries) EmailNews(ctx context.Context) (news EmailNews, err error) {
 func (q *Queries) History(ctx context.Context, id string) (history History, err error) {
 	if history.Application, err = q.Application(ctx, id); err != nil {
 		return history, err
+	}
+	log, err := q.Applications.Load(ctx)
+	if err != nil {
+		return history, err
+	}
+	for _, duplicate := range log.DuplicatesOf(id) {
+		history.Duplicates = append(history.Duplicates, answerApplication(duplicate, q.Now()))
 	}
 	emails, err := q.Applications.Emails(ctx, id)
 	for _, email := range emails {

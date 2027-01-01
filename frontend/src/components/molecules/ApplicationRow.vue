@@ -8,7 +8,7 @@ import OutsideLink from '@/components/atoms/OutsideLink.vue'
 import StageLabel from '@/components/molecules/StageLabel.vue'
 
 const { row } = defineProps<{ row: Application; saving: boolean }>()
-defineEmits<{ move: [stage: Stage] }>()
+defineEmits<{ move: [stage: Stage]; duplicate: [] }>()
 
 const applied = computed(() => momentApplied(row))
 </script>
@@ -33,6 +33,11 @@ const applied = computed(() => momentApplied(row))
           >{{ row.emails }} {{ row.emails === 1 ? 'email' : 'emails' }}</RouterLink
         >
       </small>
+      <small v-if="row.duplicates">
+        <RouterLink :to="`/applications/${row.id}`"
+          >{{ row.duplicates }} {{ row.duplicates === 1 ? 'duplicate' : 'duplicates' }}</RouterLink
+        >
+      </small>
     </td>
     <td><StageLabel :stage="row.stage" /></td>
     <td class="number">
@@ -50,6 +55,7 @@ const applied = computed(() => momentApplied(row))
         >
           {{ stage }}
         </BaseButton>
+        <BaseButton :disabled="saving" @click="$emit('duplicate')">duplicate</BaseButton>
       </div>
     </td>
   </tr>

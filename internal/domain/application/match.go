@@ -22,11 +22,12 @@ func (log *Log) findFor(update mail.Update) (row *Application, unsure bool) {
 	}
 	atCompany, elsewhere := log.rolesAt(vacancy.NameOf(update.Company))
 	if update.Role == "" {
-		return only(atCompany), len(atCompany) != 1
+		row := log.only(atCompany)
+		return row, row == nil
 	}
 	sameRole := func(row *Application) bool { return vacancy.SameRole(row.Role, update.Role) }
 	if i := slices.IndexFunc(atCompany, sameRole); i >= 0 {
-		return atCompany[i], false
+		return log.originalOf(atCompany[i]), false
 	}
 	sameTitle := func(row *Application) bool { return containsTitle(row.Role, update.Role) }
 	var fits []*Application
@@ -35,13 +36,13 @@ func (log *Log) findFor(update mail.Update) (row *Application, unsure bool) {
 			fits = append(fits, row)
 		}
 	}
-	if row := only(fits); row != nil {
+	if row := log.only(fits); row != nil {
 		return row, false
 	}
-	if !appliedAgain(atCompany, update) && couldBeAnother(atCompany, elsewhere, update) {
+	if !log.appliedAgain(atCompany, update) && couldBeAnother(atCompany, elsewhere, update) {
 		return nil, true
 	}
-	return only(withoutRole(atCompany)), false
+	return log.only(withoutRole(atCompany)), false
 }
 
 func couldBeAnother(atCompany, elsewhere []*Application, update mail.Update) bool {
@@ -50,13 +51,13 @@ func couldBeAnother(atCompany, elsewhere []*Application, update mail.Update) boo
 }
 
 // A confirmation after a rejection is about another application, when all with such a title are over.
-func appliedAgain(atCompany []*Application, update mail.Update) bool {
+func (log *Log) appliedAgain(atCompany []*Application, update mail.Update) bool {
 	found := false
 	for _, row := range atCompany {
 		if !resembles(row.Role, update.Role) {
 			continue
 		}
-		if !row.isOverBefore(update) {
+		if !log.originalOf(row).isOverBefore(update) {
 			return false
 		}
 		found = true
@@ -74,23 +75,28 @@ func (row *Application) isOverBefore(update mail.Update) bool {
 func withoutRole(rows []*Application) (found []*Application) {
 	for _, row := range rows {
 		givenUp := row.Stage == Rejected && row.DateApplied == "" && row.StageAt == ""
-		if row.Role == "" && (row.Stage == Applied || row.Stage == InProgress || givenUp) {
+		if !row.IsDuplicate() && row.Role == "" && (row.Stage == Applied || row.Stage == InProgress || givenUp) {
 			found = append(found, row)
 		}
 	}
 	return found
 }
 
-func only(rows []*Application) *Application {
-	if len(rows) != 1 {
-		return nil
+// only counts duplicates and their original as one.
+func (log *Log) only(rows []*Application) (found *Application) {
+	for _, row := range rows {
+		original := log.originalOf(row)
+		if found != nil && found != original {
+			return nil
+		}
+		found = original
 	}
-	return rows[0]
+	return found
 }
 
 func (log *Log) rolesAt(company vacancy.CompanyName) (atCompany, elsewhere []*Application) {
 	for _, row := range log.Applications {
-		if row.Stage == Skipped {
+		if log.originalOf(row).Stage == Skipped {
 			continue
 		}
 		if log.isAt(row, company) {

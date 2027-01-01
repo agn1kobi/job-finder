@@ -15,8 +15,11 @@ func (log *Log) chosen(update mail.Update) *Application {
 	if update.ChosenID == "" {
 		return nil
 	}
-	row, _ := log.Find(update.ChosenID)
-	return row
+	row, err := log.Find(update.ChosenID)
+	if err != nil {
+		return nil
+	}
+	return log.originalOf(row)
 }
 
 // Place puts an email at the application that you chose. What the email says then counts at once.
@@ -25,6 +28,7 @@ func (log *Log) Place(update mail.Update, id string) (*Application, error) {
 	if err != nil {
 		return nil, err
 	}
+	row = log.originalOf(row)
 	row.apply(update)
 	return row, nil
 }
@@ -41,5 +45,5 @@ func (log *Log) AddFrom(update mail.Update, company, role string) (*Application,
 
 func (log *Log) AtCompany(name string) []*Application {
 	rows, _ := log.rolesAt(vacancy.NameOf(name))
-	return slices.DeleteFunc(rows, func(row *Application) bool { return row.ID == "" })
+	return slices.DeleteFunc(rows, func(row *Application) bool { return row.ID == "" || row.IsDuplicate() })
 }

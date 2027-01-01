@@ -81,3 +81,54 @@ describe('ApplicationList', () => {
     expect(companies(list)).toHaveLength(51)
   })
 })
+
+describe('a duplicate in ApplicationList', () => {
+  const click = async (list: Awaited<ReturnType<typeof open>>['list'], name: string) => {
+    await list
+      .findAll('tbody button')
+      .find((button) => button.text() === name)
+      ?.trigger('click')
+    await flushPromises()
+  }
+
+  beforeEach(() => {
+    vi.spyOn(proposals, 'getEmailNews').mockResolvedValue({ proposals: [], unmatched: [] })
+    vi.spyOn(api, 'markDuplicate').mockResolvedValue(anApplication({ id: '2', role: 'Tester' }))
+    serverHas(
+      anApplication({ id: '1', companyId: '7', dateApplied: '2026-12-03' }),
+      anApplication({ id: '2', companyId: '7', role: 'Tester' }),
+      anApplication({ id: '3', companyId: '8', company: 'Another' }),
+    )
+  })
+
+  it('offers the others at the same company first, and not the job itself', async () => {
+    const { list } = await open()
+    await click(list, 'duplicate')
+    const options = list.findAll('optgroup option').map((option) => option.attributes('value'))
+    expect(options).toEqual(['2', '3'])
+  })
+
+  it('marks it as a duplicate of the one that I choose', async () => {
+    const { list } = await open()
+    await click(list, 'duplicate')
+    await list.get('select').setValue('2')
+    await click(list, 'It is the same job')
+    expect(api.markDuplicate).toHaveBeenCalledWith('1', '2')
+    expect(list.get('[role=status]').text()).toBe('Example: Developer is now a duplicate of Example: Tester.')
+  })
+
+  it('loads the list again, because its emails moved too', async () => {
+    const { list } = await open()
+    await click(list, 'duplicate')
+    await list.get('select').setValue('2')
+    await click(list, 'It is the same job')
+    expect(api.getApplications).toHaveBeenCalledTimes(2)
+  })
+
+  it.each(['Cancel', 'duplicate'])('closes the choice with "%s"', async (name) => {
+    const { list } = await open()
+    await click(list, 'duplicate')
+    await click(list, name)
+    expect(list.find('select').exists()).toBe(false)
+  })
+})

@@ -25,6 +25,7 @@ type Application struct {
 	DaysWaiting                  *int   // nil when it does not wait for an answer
 	WaitsLong                    bool
 	Emails                       int
+	Duplicates                   int
 }
 
 const longWait = 30
@@ -59,6 +60,7 @@ func answerEmail(update mail.Update) Email {
 
 type History struct {
 	Application Application
+	Duplicates  []Application
 	Emails      []Email
 }
 
