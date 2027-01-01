@@ -7,11 +7,14 @@ import (
 )
 
 func TestTechFirst(t *testing.T) {
-	sponsors := []vacancy.Sponsor{{Name: "Example Bakery"}, {Name: "Example Software"}, {Name: "Example Flowers"}}
-	TechFirst(sponsors)
+	var companies []Searched
+	for _, name := range []string{"Example Bakery", "Example Software", "Example Flowers"} {
+		companies = append(companies, Searched{Found: Found{Board: Board{Sponsor: vacancy.Sponsor{Name: name}}}})
+	}
+	TechFirst(companies)
 	for i, want := range []string{"Example Software", "Example Bakery", "Example Flowers"} {
-		if sponsors[i].Name != want {
-			t.Errorf("got %q in place %d, want %q", sponsors[i].Name, i, want)
+		if got := companies[i].Sponsor.Name; got != want {
+			t.Errorf("got %q in place %d, want %q", got, i, want)
 		}
 	}
 }

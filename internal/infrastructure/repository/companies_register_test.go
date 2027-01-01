@@ -22,11 +22,11 @@ func storeWithLabsFound(t *testing.T) (*Companies, company.Board) {
 	t.Helper()
 	store := NewCompanies(testdb.New(t))
 	saveRegister(t, store, bakery, labs, bakery, gone)
-	todo, err := store.Unchecked(context.Background())
+	todo, err := store.Searched(context.Background())
 	if err != nil || len(todo) != 3 {
 		t.Fatalf("got %v and %v, want every company once", todo, err)
 	}
-	page := company.Board{Sponsor: todo[1], Kind: "page", Slug: "https://labs.example/jobs"}
+	page := company.Board{Sponsor: todo[1].Sponsor, Kind: "page", Slug: "https://labs.example/jobs"}
 	if err := store.SaveFound(context.Background(), []company.Found{{Board: page, Website: "https://labs.example", Proof: "name"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -51,8 +51,8 @@ func TestANewRegisterKeepsTheJobsPages(t *testing.T) {
 func TestACompanyThatLeftTheRegisterIsNotSearched(t *testing.T) {
 	store, _ := storeWithLabsFound(t)
 	saveRegister(t, store, bakery, labs)
-	if todo, err := store.Unchecked(context.Background()); err != nil || len(todo) != 1 || todo[0].Name != bakery.Name {
-		t.Errorf("unchecked = %v and %v, want only the bakery", todo, err)
+	if todo, err := store.Searched(context.Background()); err != nil || len(todo) != 2 {
+		t.Errorf("got %v and %v, want the bakery and the labs", todo, err)
 	}
 }
 
@@ -73,5 +73,21 @@ func TestGuessedWebsitesAreOnlyThoseOfJobsToApplyTo(t *testing.T) {
 	}
 	if guessed, err := store.GuessedWebsites(ctx); err != nil || !maps.Equal(guessed, map[string]string{testdb.ID(1): "https://guess.example"}) {
 		t.Errorf("got %v and %v", guessed, err)
+	}
+}
+
+func TestSearchedTellsWhatIsKnown(t *testing.T) {
+	store, page := storeWithLabsFound(t)
+	_, err := store.pool.Exec(context.Background(), "INSERT INTO jobs (company_id, role, url, location) VALUES ($1, 'Chef', 'https://labs.example/1', '')", page.Sponsor.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, err := store.Searched(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := all[1]
+	if got.Board != page || got.Website != "https://labs.example" || got.Proof != "name" || got.On == nil || !got.HadJobs {
+		t.Errorf("got %+v", got)
 	}
 }

@@ -16,7 +16,7 @@ type Repository interface {
 	GuessedWebsites(ctx context.Context) (map[string]string, error)
 
 	SaveRegister(ctx context.Context, sponsors []vacancy.Sponsor) error
-	Unchecked(ctx context.Context) ([]vacancy.Sponsor, error)
+	Searched(ctx context.Context) ([]Searched, error)
 	SaveFound(ctx context.Context, found []Found) error
 }
 
@@ -25,7 +25,7 @@ type Register interface {
 }
 
 type Websites interface {
-	Search(sponsors []vacancy.Sponsor) []Found
+	Search(sponsors []vacancy.Sponsor) []Found // in the same order
 }
 
 type JobRepository interface {

@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	searchers = 50
+	searchers = 100
 	maxPages  = 8
 )
 
@@ -169,18 +169,19 @@ func careersLinks(page *webpage.Page, sponsor vacancy.Sponsor, seen map[string]b
 
 var boardLinks = []struct {
 	kind    string
+	site    string // patterns are slow, so they are only for pages that mention the site
 	pattern *regexp.Regexp
 }{
-	{"greenhouse", regexp.MustCompile(`(?:job-)?boards(?:\.eu)?\.greenhouse\.io/(?:embed/job_board(?:/js)?\?for=)?([\w-]+)`)},
-	{"greenhouse", regexp.MustCompile(`boards-api\.greenhouse\.io/v1/boards/([\w-]+)`)},
-	{"recruitee", regexp.MustCompile(`([\w-]+)\.recruitee\.com`)},
-	{"ashby", regexp.MustCompile(`jobs\.ashbyhq\.com/([\w.%-]+)`)},
-	{"lever", regexp.MustCompile(`jobs\.lever\.co/([\w-]+)`)},
-	{"smartrecruiters", regexp.MustCompile(`(?:careers|jobs)\.smartrecruiters\.com/([\w-]+)`)},
-	{"personio", regexp.MustCompile(`([\w-]+)\.jobs\.personio\.(?:de|com)`)},
-	{"teamtailor", regexp.MustCompile(`([\w-]+\.teamtailor\.com)`)},
-	{"hibob", regexp.MustCompile(`([\w-]+)\.careers\.hibob\.com`)},
-	{"bamboohr", regexp.MustCompile(`([\w-]+)\.bamboohr\.com`)},
+	{"greenhouse", "greenhouse.io", regexp.MustCompile(`(?:job-)?boards(?:\.eu)?\.greenhouse\.io/(?:embed/job_board(?:/js)?\?for=)?([\w-]+)`)},
+	{"greenhouse", "greenhouse.io", regexp.MustCompile(`boards-api\.greenhouse\.io/v1/boards/([\w-]+)`)},
+	{"recruitee", "recruitee.com", regexp.MustCompile(`([\w-]+)\.recruitee\.com`)},
+	{"ashby", "ashbyhq.com", regexp.MustCompile(`jobs\.ashbyhq\.com/([\w.%-]+)`)},
+	{"lever", "lever.co", regexp.MustCompile(`jobs\.lever\.co/([\w-]+)`)},
+	{"smartrecruiters", "smartrecruiters.com", regexp.MustCompile(`(?:careers|jobs)\.smartrecruiters\.com/([\w-]+)`)},
+	{"personio", "personio.", regexp.MustCompile(`([\w-]+)\.jobs\.personio\.(?:de|com)`)},
+	{"teamtailor", "teamtailor.com", regexp.MustCompile(`([\w-]+\.teamtailor\.com)`)},
+	{"hibob", "hibob.com", regexp.MustCompile(`([\w-]+)\.careers\.hibob\.com`)},
+	{"bamboohr", "bamboohr.com", regexp.MustCompile(`([\w-]+)\.bamboohr\.com`)},
 }
 
 var notSlug = regexp.MustCompile(`(?i)^(www|api|app|embed|static|assets|cdn|careers?|jobs|support|help|docs|resources|images)(\.|$)`)
@@ -194,6 +195,9 @@ func boardsOn(page *webpage.Page, sponsor vacancy.Sponsor) []company.Board {
 		}
 	}
 	for _, link := range boardLinks {
+		if !strings.Contains(page.HTML, link.site) {
+			continue
+		}
 		for _, match := range link.pattern.FindAllStringSubmatch(page.HTML, -1) {
 			add(link.kind, match[1])
 		}

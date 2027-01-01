@@ -66,7 +66,7 @@ func TestARegisterThatFailsChangesNothing(t *testing.T) {
 	if _, err := c.DownloadRegister(ctx); err == nil {
 		t.Fatal("got no problem")
 	}
-	if todo, err := c.Companies.Unchecked(ctx); err != nil || len(todo) != 3 {
+	if todo, err := c.Companies.Searched(ctx); err != nil || len(todo) != 3 {
 		t.Errorf("got %d companies and %v, want 3", len(todo), err)
 	}
 }
@@ -74,7 +74,7 @@ func TestARegisterThatFailsChangesNothing(t *testing.T) {
 func TestFindWebsitesTellsItsProgress(t *testing.T) {
 	var got []int
 	_, _, err := commandsWithRegister(t, searchTogether+1).FindWebsites(ctx, time.Hour, func(done, total int) { got = append(got, done, total) })
-	if err != nil || fmt.Sprint(got) != "[50 51 51 51]" {
+	if err != nil || fmt.Sprint(got) != "[100 101 101 101]" {
 		t.Errorf("got %v and %v", got, err)
 	}
 }
@@ -89,5 +89,21 @@ func TestFindWebsitesGoesOnWhereItStopped(t *testing.T) {
 		if err != nil || checked != want.checked || more != want.more {
 			t.Errorf("got %d, %v and %v, want %+v", checked, more, err, want)
 		}
+	}
+}
+
+func TestFindWebsitesKeepsWhatWasKnown(t *testing.T) {
+	c := commandsWithRegister(t, 1)
+	all, err := c.Companies.Searched(ctx)
+	must(t, err)
+	page := company.Board{Sponsor: all[0].Sponsor, Kind: "page", Slug: "https://example.com/jobs"}
+	must(t, c.Companies.SaveFound(ctx, []company.Found{{Board: page, Website: "https://example.com"}}))
+	_, err = c.pool.Exec(ctx, "UPDATE companies SET checked_on = '2026-12-01'")
+	must(t, err)
+	if checked, _, err := c.FindWebsites(ctx, time.Hour, ignore); err != nil || checked != 1 {
+		t.Fatalf("checked %d and %v", checked, err)
+	}
+	if boards, err := c.Companies.Boards(ctx); err != nil || len(boards) != 1 || boards[0] != page {
+		t.Errorf("got %v and %v", boards, err)
 	}
 }

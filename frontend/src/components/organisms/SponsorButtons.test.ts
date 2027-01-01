@@ -27,7 +27,7 @@ describe('SponsorButtons', () => {
   })
 
   it('shows how far the search is', async () => {
-    vi.spyOn(api, 'findWebsites').mockImplementation((onProgress) => {
+    vi.spyOn(api, 'findAllWebsites').mockImplementation((onProgress) => {
       onProgress(50, 90)
       return new Promise(() => undefined)
     })
@@ -36,11 +36,10 @@ describe('SponsorButtons', () => {
   })
 
   it.each([
-    [0, false, 'Every company was already checked.'],
-    [7, false, 'Done: 7 companies checked.'],
-    [50, true, '50 companies checked, and there are more. Click "Find websites" again to go on.'],
-  ])('after %i companies, more: %s', async (checked, more, want) => {
-    vi.spyOn(api, 'findWebsites').mockResolvedValue({ checked, more })
+    [0, 'Every company was already checked.'],
+    [7, 'Done: 7 companies checked.'],
+  ])('after %i companies', async (checked, want) => {
+    vi.spyOn(api, 'findAllWebsites').mockResolvedValue(checked)
     await click(buttons, 1)
     expect(messageOf(buttons)).toBe(want)
   })
