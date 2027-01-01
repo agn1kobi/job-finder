@@ -100,6 +100,32 @@ describe('the order of ApplicationList', () => {
   })
 })
 
+describe('the days column of ApplicationList', () => {
+  const headers = (list: Awaited<ReturnType<typeof open>>['list']) =>
+    list.findAll('th').map((header) => header.text())
+
+  beforeEach(() => {
+    vi.spyOn(emails, 'getUnclearEmails').mockResolvedValue([])
+    serverHas(
+      anApplication({ id: '1', stage: 'applied', daysWaiting: 28 }),
+      anApplication({ id: '2', stage: 'rejected', daysWaiting: null }),
+    )
+  })
+
+  it.each(['all', 'applied'])('is there when something waits in the tab %s', async (tab) => {
+    expect(headers((await open(`/?show=${tab}`)).list)).toContain('days')
+  })
+
+  it('is gone when nothing waits in the tab', async () => {
+    expect(headers((await open('/?show=rejected')).list)).not.toContain('days')
+  })
+
+  it('leaves as many cells as headers when it is gone', async () => {
+    const { list } = await open('/?show=rejected')
+    expect(list.findAll('tbody td')).toHaveLength(headers(list).length)
+  })
+})
+
 describe('a duplicate in ApplicationList', () => {
   const click = async (list: Awaited<ReturnType<typeof open>>['list'], name: string) => {
     await list

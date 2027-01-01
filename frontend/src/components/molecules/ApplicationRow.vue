@@ -8,7 +8,7 @@ import BaseButton from '@/components/atoms/BaseButton.vue'
 import OutsideLink from '@/components/atoms/OutsideLink.vue'
 import StageLabel from '@/components/molecules/StageLabel.vue'
 
-const { row } = defineProps<{ row: Application; saving: boolean }>()
+const { row } = defineProps<{ row: Application; saving: boolean; showDays: boolean }>()
 defineEmits<{ move: [stage: Stage]; duplicate: [] }>()
 
 const applied = computed(() => momentApplied(row))
@@ -52,7 +52,7 @@ const applied = computed(() => momentApplied(row))
       {{ applied.day }}
       <small v-if="applied.time">{{ applied.time }}</small>
     </td>
-    <td class="number" :class="{ late: row.waitsLong }">{{ row.daysWaiting }}</td>
+    <td v-if="showDays" class="number" :class="{ late: row.waitsLong }">{{ row.daysWaiting }}</td>
     <td>
       <div class="buttons">
         <BaseButton

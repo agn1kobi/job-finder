@@ -50,7 +50,7 @@ describe('TabList', () => {
 
 const show = (part = {}, saving = false) =>
   mount(ApplicationRow, {
-    props: { row: anApplication(part), saving },
+    props: { row: anApplication(part), saving, showDays: true },
     global: { stubs: { RouterLink: RouterLinkStub } },
   })
 
