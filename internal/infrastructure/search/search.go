@@ -56,8 +56,27 @@ func checkSponsor(client *http.Client, sponsor vacancy.Sponsor) company.Found {
 	if slices.ContainsFunc(append(pages, site.home), func(page *webpage.Page) bool { return showsKvK(page, sponsor) }) {
 		found.Proof = "kvk"
 	}
-	found.Board = bestBoard(client, sponsor, pages)
+	board, jobs := bestBoard(client, sponsor, pages)
+	if jobs == 0 {
+		board = boardOnCareersSite(client, site.home, board)
+	}
+	found.Board = board
 	return found
+}
+
+// boardOnCareersSite gives back the board it got, unless a separate careers website has something better.
+func boardOnCareersSite(client *http.Client, home *webpage.Page, board company.Board) company.Board {
+	for _, site := range careersSites(client, home, board.Sponsor) {
+		pages := append([]*webpage.Page{site}, careersPages(client, site, board.Sponsor)...)
+		other, jobs := bestBoard(client, board.Sponsor, pages)
+		if jobs > 0 {
+			return other
+		}
+		if board.Kind == "" {
+			board = other
+		}
+	}
+	return board
 }
 
 func firstPage(client *http.Client, addresses ...string) *webpage.Page {
@@ -78,11 +97,15 @@ func nameWords(company string) string {
 	return vacancy.Words(vacancy.WithoutLegalForm(brackets.ReplaceAllString(company, " ")))
 }
 
-func siteNames(company string) []string {
+// spokenNames are the full name, and the name without words such as "holding".
+func spokenNames(company string) []string {
 	full := nameWords(company)
-	short := vacancy.Words(extraWord.ReplaceAllString(full, " "))
+	return []string{full, vacancy.Words(extraWord.ReplaceAllString(full, " "))}
+}
+
+func siteNames(company string) []string {
 	var names []string
-	for _, name := range []string{full, short} {
+	for _, name := range spokenNames(company) {
 		for _, between := range []string{"", "-"} {
 			guess := strings.ReplaceAll(name, " ", between)
 			if len(guess) > 2 && !slices.Contains(names, guess) {
@@ -93,7 +116,7 @@ func siteNames(company string) []string {
 	return names
 }
 
-var forSale = regexp.MustCompile(`(?i)domain (name )?(is |may be )?for sale|buy this domain|domein(naam)? (is )?te koop|parked (free|domain)`)
+var forSale = regexp.MustCompile(`(?i)domain (name )?(is |may be )?for sale|buy this domain|domein(naam)? (is )?te koop|parked (free|domain)|expireddomains\.com`)
 
 func isUsable(page *webpage.Page, sponsor vacancy.Sponsor) bool {
 	return !isOfSomebodyElse(page.URL, sponsor) && !forSale.MatchString(page.HTML)
@@ -115,11 +138,6 @@ func careersPages(client *http.Client, home *webpage.Page, sponsor vacancy.Spons
 	var pages []*webpage.Page
 	seen := map[string]bool{home.URL.String(): true}
 	queue := careersLinks(home, sponsor, seen)
-	if len(queue) == 0 {
-		for _, name := range siteNames(sponsor.Name) {
-			queue = append(queue, "https://werkenbij"+name+".nl", "https://www.werkenbij"+name+".nl")
-		}
-	}
 	for tried := 0; len(queue) > 0 && tried < maxPages; tried++ {
 		address := queue[0]
 		queue = queue[1:]
@@ -182,19 +200,27 @@ func boardsOn(page *webpage.Page, sponsor vacancy.Sponsor) []company.Board {
 	return boards
 }
 
-func bestBoard(client *http.Client, sponsor vacancy.Sponsor, pages []*webpage.Page) company.Board {
-	for _, page := range pages {
-		for _, b := range boardsOn(page, sponsor) {
-			if jobs, err := jobsite.Fetch(client, b); err == nil && len(jobs) > 0 {
-				return b
-			}
-		}
+// bestBoard also gives how many jobs are there.
+func bestBoard(client *http.Client, sponsor vacancy.Sponsor, pages []*webpage.Page) (company.Board, int) {
+	if board, jobs := jobSiteBoard(client, sponsor, pages); jobs > 0 {
+		return board, jobs
 	}
-	best, most := company.Board{Sponsor: sponsor}, -1
+	best, most := company.Board{Sponsor: sponsor}, 0
 	for _, page := range pages {
-		if count := len(jobsite.JobsOnPage(page, sponsor)); count > most {
+		if count := len(jobsite.JobsOnPage(page, sponsor)); best.Kind == "" || count > most {
 			best, most = company.Board{Sponsor: sponsor, Kind: "page", Slug: page.URL.String()}, count
 		}
 	}
-	return best
+	return best, most
+}
+
+func jobSiteBoard(client *http.Client, sponsor vacancy.Sponsor, pages []*webpage.Page) (company.Board, int) {
+	for _, page := range pages {
+		for _, b := range boardsOn(page, sponsor) {
+			if jobs, err := jobsite.Fetch(client, b); err == nil && len(jobs) > 0 {
+				return b, len(jobs)
+			}
+		}
+	}
+	return company.Board{}, 0
 }
