@@ -29,9 +29,9 @@ func (c *Commands) StartWork(ctx context.Context, kind string) error {
 	return c.Tasks.Save(ctx, task)
 }
 
-// DoPart does one part. The queue asks for it again when this gives an error.
+// DoPart does one part, next to the parts of other work. The queue asks for it again when this gives an error.
 func (c *Commands) DoPart(ctx context.Context, id string, part int) error {
-	return c.one("work", func() error {
+	return c.one(id, func() error {
 		task, err := c.Tasks.Find(ctx, id)
 		if err != nil {
 			return err
@@ -39,21 +39,29 @@ func (c *Commands) DoPart(ctx context.Context, id string, part int) error {
 		if todo, err := task.Accept(part); !todo {
 			return err
 		}
-		more, problem := c.workOn(ctx, &task)
-		if problem != nil {
-			return c.failed(ctx, task, problem)
-		}
-		if !more {
-			task.Finish(c.Now())
-			return c.Tasks.Save(ctx, task)
-		}
-		// Before it is saved: when this fails, the same part is asked for again.
-		if err := c.Queue.Add(ctx, id, part+1); err != nil {
-			return c.failed(ctx, task, err)
-		}
-		task.NextPart()
-		return c.Tasks.Save(ctx, task)
+		return c.do(ctx, task)
 	})
+}
+
+func (c *Commands) do(ctx context.Context, task work.Task) error {
+	task.Waiting = false
+	if err := c.Tasks.Save(ctx, task); err != nil {
+		return err
+	}
+	more, problem := c.workOn(ctx, &task)
+	if more && problem == nil {
+		// Before it is saved: when this fails, the same part is asked for again.
+		problem = c.Queue.Add(ctx, task.ID, task.Part+1)
+	}
+	if problem != nil {
+		return c.failed(ctx, task, problem)
+	}
+	if more {
+		task.NextPart()
+	} else {
+		task.Finish(c.Now())
+	}
+	return c.Tasks.Save(ctx, task)
 }
 
 func (c *Commands) failed(ctx context.Context, task work.Task, problem error) error {

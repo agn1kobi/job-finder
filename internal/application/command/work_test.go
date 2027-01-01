@@ -6,7 +6,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/agn1kobi/job-finder/internal/domain/company"
 	"github.com/agn1kobi/job-finder/internal/domain/mail"
+	"github.com/agn1kobi/job-finder/internal/domain/vacancy"
 	"github.com/agn1kobi/job-finder/internal/domain/work"
 )
 
@@ -101,6 +103,43 @@ func TestALongSearchGoesOnInTheNextPart(t *testing.T) {
 	must(t, c.DoPart(ctx, queue.id, 1))
 	if task := latest(t, c); task.IsRunning() || task.Done != 3*searchTogether {
 		t.Errorf("at the end: %+v", task)
+	}
+}
+
+// jobsDuringSearch does the work of another click while it searches.
+type jobsDuringSearch struct {
+	fakeWebsites
+	click func()
+}
+
+func (w *jobsDuringSearch) Search(sponsors []vacancy.Sponsor) []company.Found {
+	w.click()
+	return w.fakeWebsites.Search(sponsors)
+}
+
+func TestJobsDoNotWaitForTheSearch(t *testing.T) {
+	c, queue := withQueue(commandsWithJob(t))
+	must(t, c.StartWork(ctx, "websites"))
+	search := queue.id
+	c.Websites = &jobsDuringSearch{click: func() {
+		must(t, c.StartWork(ctx, "jobs"))
+		must(t, c.DoPart(ctx, queue.id, 0))
+	}}
+	must(t, c.DoPart(ctx, search, 0))
+	if log := loadLog(t, c); len(log.Applications) != 1 {
+		t.Errorf("got %d jobs", len(log.Applications))
+	}
+}
+
+func TestWorkWaitsUntilItsFirstPart(t *testing.T) {
+	c, queue := withQueue(newCommands(t))
+	must(t, c.StartWork(ctx, "email"))
+	if !latest(t, c).Waiting {
+		t.Error("it does not wait")
+	}
+	must(t, c.DoPart(ctx, queue.id, 0))
+	if latest(t, c).Waiting {
+		t.Error("it still waits")
 	}
 }
 

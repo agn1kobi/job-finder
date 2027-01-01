@@ -8,6 +8,7 @@ import (
 type work struct {
 	Kind    string `json:"kind"`
 	Running bool   `json:"running"`
+	Waiting bool   `json:"waiting"`
 	Done    int    `json:"done"`
 	Total   int    `json:"total"`
 	Found   int    `json:"found"`

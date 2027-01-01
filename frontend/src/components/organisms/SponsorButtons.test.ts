@@ -11,6 +11,7 @@ import SponsorButtons from '@/components/organisms/SponsorButtons.vue'
 const task = (kind: Kind, values: Partial<Work> = {}): Work => ({
   kind,
   running: false,
+  waiting: false,
   done: 0,
   total: 0,
   found: 0,

@@ -6,6 +6,7 @@ export type Kind = 'email' | 'jobs' | 'websites'
 export interface Work {
   kind: Kind
   running: boolean
+  waiting: boolean
   done: number
   total: number
   found: number
