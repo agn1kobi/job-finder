@@ -26,7 +26,9 @@ func (r Read) IsBroken() bool {
 var refusal = regexp.MustCompile(`: (401|403|406|429) `)
 
 // IsRefused is for a website that only answers people, so you have to look there yourself.
-func (r Read) IsRefused() bool { return refusal.MatchString(r.Problem) }
+func (r Read) IsRefused() bool {
+	return refusal.MatchString(r.Problem) || r.Problem == ErrOnlyPeople.Error()
+}
 
 func (r Read) Since() *time.Time {
 	if r.FailingSince != nil {

@@ -73,6 +73,9 @@ func findBoard(client *http.Client, home *webpage.Page, pages []*webpage.Page, s
 	if jobs == 0 {
 		board = boardByName(client, home, board)
 	}
+	if site := workdaySite(append(pages, home)); site != "" && jobs == 0 && (board.Kind == "page" || board.Kind == "") {
+		board.Kind, board.Slug = "workday", site
+	}
 	return board
 }
 

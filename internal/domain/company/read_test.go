@@ -47,7 +47,8 @@ func TestIsRefused(t *testing.T) {
 		"https://example.com/jobs: 403 Forbidden":         true,
 		"https://example.com/jobs: 429 Too Many Requests": true,
 		"https://example.com/403 : 404 Not Found":         false,
-		"": false,
+		"this job site only answers people":               true,
+		"":                                                false,
 	} {
 		t.Run(problem, func(t *testing.T) {
 			if got := (Read{Problem: problem}).IsRefused(); got != want {

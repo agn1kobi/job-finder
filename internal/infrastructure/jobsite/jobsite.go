@@ -115,6 +115,9 @@ func ParseLever(body io.Reader, sponsor vacancy.Sponsor) ([]vacancy.Job, error) 
 }
 
 func Fetch(client *http.Client, board company.Board) ([]vacancy.Job, error) {
+	if board.OnlyAnswersPeople() {
+		return nil, company.ErrOnlyPeople
+	}
 	if board.Kind == "page" {
 		return fetchPageJobs(client, board)
 	}
