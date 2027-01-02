@@ -166,6 +166,6 @@ func answerCompany(found company.Company) Company {
 }
 
 type CompanyList struct {
-	All, Mine, Broken, ToCheck int
-	Companies                  []Company // their jobs are only those that fit and are not in the list yet
+	All, Mine, Broken, Refused, ToCheck int
+	Companies                           []Company // their jobs are only those that fit and are not in the list yet
 }

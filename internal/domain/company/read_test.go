@@ -42,6 +42,21 @@ func TestIsBroken(t *testing.T) {
 	}
 }
 
+func TestIsRefused(t *testing.T) {
+	for problem, want := range map[string]bool{
+		"https://example.com/jobs: 403 Forbidden":         true,
+		"https://example.com/jobs: 429 Too Many Requests": true,
+		"https://example.com/403 : 404 Not Found":         false,
+		"": false,
+	} {
+		t.Run(problem, func(t *testing.T) {
+			if got := (Read{Problem: problem}).IsRefused(); got != want {
+				t.Errorf("got %v", got)
+			}
+		})
+	}
+}
+
 func TestSinceIsTheFirstDayThatItWentWrong(t *testing.T) {
 	for days, want := range map[string]int{"2 0 0": 1, "2 down down": 1, "2 0 down": 2, "2 down 0": 2} {
 		t.Run(days, func(t *testing.T) {

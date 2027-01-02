@@ -26,13 +26,14 @@ func (c Company) WebsiteIsGuess() bool { return c.Proof == "name" }
 type Group string
 
 const (
-	All    Group = "all"
-	Mine   Group = "mine"
-	Broken Group = "broken" // those with a jobs page that does not work anymore
-	Check  Group = "toCheck"
+	All     Group = "all"
+	Mine    Group = "mine"
+	Broken  Group = "broken" // those with a jobs page that does not work anymore
+	Check   Group = "toCheck"
+	Refused Group = "refused" // those with a website that only answers people
 )
 
-type Counts struct{ All, Mine, Broken int }
+type Counts struct{ All, Mine, Broken, Refused int }
 
 var ErrNotFound = errors.New("this company does not exist")
 

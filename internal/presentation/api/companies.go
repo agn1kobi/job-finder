@@ -82,6 +82,7 @@ type companyList struct {
 	All       int           `json:"all"`
 	Mine      int           `json:"mine"`
 	Broken    int           `json:"broken"`
+	Refused   int           `json:"refused"`
 	ToCheck   int           `json:"toCheck"`
 	PageSize  int           `json:"pageSize"`
 	Companies []companyPage `json:"companies"`
@@ -94,7 +95,7 @@ func (api *API) companies(r *http.Request) (companyList, error) {
 		return companyList{}, errUnreadable
 	}
 	found, err := api.queries.Companies(r.Context(), cmp.Or(asked.Get("show"), "all"), asked.Get("search"), page)
-	list := companyList{All: found.All, Mine: found.Mine, Broken: found.Broken, ToCheck: found.ToCheck, PageSize: query.CompaniesOnAPage, Companies: []companyPage{}}
+	list := companyList{All: found.All, Mine: found.Mine, Broken: found.Broken, Refused: found.Refused, ToCheck: found.ToCheck, PageSize: query.CompaniesOnAPage, Companies: []companyPage{}}
 	for _, one := range found.Companies {
 		list.Companies = append(list.Companies, toCompany(one))
 	}

@@ -12,6 +12,8 @@ var (
 	tuesday = monday.AddDate(0, 0, 1)
 )
 
+var refusedOnce = Read{Problem: "https://example.com: 403 Forbidden", Failures: 1, FailingSince: &monday}
+
 // techCompany has a website without a jobs page.
 func techCompany(change func(*Company)) Company {
 	c := Company{OnRegister: true, WasSearched: true, Website: "https://example.com"}
@@ -40,6 +42,8 @@ func TestNeedsCheck(t *testing.T) {
 		{"an empty page", withPage(&Read{EmptySince: &monday}), true},
 		{"a page that failed once", withPage(&Read{Failures: 1, FailingSince: &monday}), false},
 		{"a page that keeps failing", withPage(&Read{Failures: 3, FailingSince: &monday}), true},
+		{"a page that refuses programs", withPage(&refusedOnce), true},
+		{"a page that refuses, without a technical name", func(c *Company) { withPage(&refusedOnce)(c); c.Sponsor.Name = "Example Flowers" }, true},
 		{"looked at", func(c *Company) { c.LookedAt = &monday }, false},
 	}
 	for _, tt := range tests {

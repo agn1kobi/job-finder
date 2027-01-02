@@ -14,6 +14,7 @@ import TabList from '@/components/molecules/TabList.vue'
 
 const names: Record<Group, string> = {
   all: 'all',
+  refused: 'blocks the app',
   mine: 'my companies',
   toCheck: 'to check by hand',
   broken: 'jobs page broken',
@@ -55,6 +56,10 @@ const choose = (tab: string) => {
     <p v-if="group === 'toCheck'">
       These companies probably have jobs for you, but the app could not read them. The most likely ones come
       first.
+    </p>
+    <p v-if="group === 'refused'">
+      These websites only answer people, so the app cannot read their jobs. Look there yourself and press “I
+      looked”: then the company goes to the end of this list.
     </p>
     <ProblemMessage v-if="refused" :problem="refused" />
     <DataTable :columns="['Company', 'Website', 'Jobs page', 'My jobs there']">

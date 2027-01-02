@@ -3,6 +3,7 @@ package repository
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/agn1kobi/job-finder/internal/domain/company"
 	"github.com/agn1kobi/job-finder/internal/testdb"
@@ -60,6 +61,38 @@ func TestListCompanies(t *testing.T) {
 				t.Errorf("got %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func storeWithRefusal(t *testing.T) *Companies {
+	t.Helper()
+	store := storeWithThree(t)
+	if _, err := store.pool.Exec(ctx, "UPDATE boards SET refused = true"); err != nil {
+		t.Fatal(err)
+	}
+	return store
+}
+
+func TestACompanyThatRefusesComesFirst(t *testing.T) {
+	if got := namesOf(t, storeWithRefusal(t), company.All, "", 0, 9); !slices.Equal(got, []string{"Gamma", "Beta", "Alpha 100%"}) {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestACompanyThatRefusesIsNotFirstAfterALook(t *testing.T) {
+	store := storeWithRefusal(t)
+	now := time.Now()
+	if err := store.SaveLookedAt(ctx, testdb.ID(3), &now); err != nil {
+		t.Fatal(err)
+	}
+	if got := namesOf(t, store, company.All, "", 0, 9); !slices.Equal(got, []string{"Beta", "Alpha 100%", "Gamma"}) {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestCountCompaniesThatRefuse(t *testing.T) {
+	if got, err := storeWithRefusal(t).Count(ctx, ""); err != nil || got.Refused != 1 {
+		t.Errorf("got %+v and %v", got, err)
 	}
 }
 

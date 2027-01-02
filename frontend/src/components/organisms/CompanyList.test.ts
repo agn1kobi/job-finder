@@ -31,6 +31,7 @@ describe('CompanyList', () => {
       all: 120,
       mine: 1,
       broken: 0,
+      refused: 0,
       toCheck: 0,
       pageSize: 50,
       companies: [aCompany({ name: 'Example B.V.' })],
@@ -79,6 +80,7 @@ describe('CompanyList', () => {
       all: 0,
       mine: 0,
       broken: 0,
+      refused: 0,
       toCheck: 0,
       pageSize: 50,
       companies: [],
@@ -92,9 +94,27 @@ describe('CompanyList', () => {
   })
 })
 
+describe('CompanyList, blocks the app', () => {
+  it('has its own tab', async () => {
+    vi.spyOn(api, 'getCompanies').mockResolvedValue({
+      all: 1,
+      mine: 0,
+      broken: 0,
+      refused: 1,
+      toCheck: 1,
+      pageSize: 50,
+      companies: [aCompany({ needsCheck: true })],
+    })
+    const { list, router } = await open()
+    await button(list, 'blocks the app')?.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ show: 'refused' })
+  })
+})
+
 describe('CompanyList, to check by hand', () => {
   it('takes a company that I looked at out of the list', async () => {
-    const counts = { all: 1, mine: 0, broken: 0, pageSize: 50 }
+    const counts = { all: 1, mine: 0, broken: 0, refused: 0, pageSize: 50 }
     vi.spyOn(api, 'getCompanies')
       .mockResolvedValueOnce({ ...counts, toCheck: 1, companies: [aCompany({ needsCheck: true })] })
       .mockResolvedValueOnce({ ...counts, toCheck: 0, companies: [] })

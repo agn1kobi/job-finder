@@ -26,7 +26,7 @@ export interface Company {
   similar: { id: string; name: string; kvk: string }[]
 }
 
-export const groups = ['all', 'mine', 'toCheck', 'broken'] as const
+export const groups = ['all', 'refused', 'mine', 'toCheck', 'broken'] as const
 export type Group = (typeof groups)[number]
 
 export type CompanyList = Record<Group, number> & { pageSize: number; companies: Company[] }

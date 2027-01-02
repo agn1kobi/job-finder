@@ -7,7 +7,8 @@ import (
 
 // NeedsCheck is for a company that likely has a job for you, while its jobs could not be read.
 func (c Company) NeedsCheck() bool {
-	return c.OnRegister && c.WasSearched && techName.MatchString(c.Sponsor.Name) && c.trouble() != none && !c.isLookedAt()
+	isLikely := techName.MatchString(c.Sponsor.Name) || c.Read != nil && c.Read.IsRefused()
+	return c.OnRegister && c.WasSearched && isLikely && c.trouble() != none && !c.isLookedAt()
 }
 
 // A jobs page that stops working after you looked has to be looked at again.
@@ -40,7 +41,7 @@ func (c Company) trouble() trouble {
 		return none // it is read the next time
 	case c.Read.IsBroken() && c.Read.Jobs > 0:
 		return lostItsJobs
-	case c.Read.IsBroken():
+	case c.Read.IsBroken() || c.Read.IsRefused():
 		return unreadable
 	case c.Read.EmptySince != nil && c.Read.Failures == 0:
 		return empty
