@@ -1,6 +1,9 @@
 package company
 
-import "time"
+import (
+	"regexp"
+	"time"
+)
 
 // Read is how reading its jobs page went, the last time and before.
 type Read struct {
@@ -19,6 +22,11 @@ func (r Read) IsBroken() bool {
 	lostItsJobs := r.Failures == 0 && r.EmptySince != nil && r.Jobs > 0
 	return r.Failures >= tooManyFailures || lostItsJobs
 }
+
+var refusal = regexp.MustCompile(`: (401|403|406|429) `)
+
+// IsRefused is for a website that only answers people, so you have to look there yourself.
+func (r Read) IsRefused() bool { return refusal.MatchString(r.Problem) }
 
 func (r Read) Since() *time.Time {
 	if r.FailingSince != nil {

@@ -21,7 +21,7 @@ func (q *Queries) Companies(ctx context.Context, group, search string, page int)
 		return list, err
 	}
 	toCheck, from := company.ToCheck(all), (page-1)*CompaniesOnAPage
-	list = CompanyList{All: counts.All, Mine: counts.Mine, Broken: counts.Broken, ToCheck: len(toCheck)}
+	list = CompanyList{All: counts.All, Mine: counts.Mine, Broken: counts.Broken, Refused: counts.Refused, ToCheck: len(toCheck)}
 	found := toCheck[min(from, len(toCheck)):min(from+CompaniesOnAPage, len(toCheck))]
 	if company.Group(group) != company.Check {
 		if found, err = q.CompanyStore.List(ctx, company.Group(group), search, from, CompaniesOnAPage); err != nil {

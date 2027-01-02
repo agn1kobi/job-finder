@@ -3,7 +3,9 @@ package repository
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -38,6 +40,16 @@ func TestBrokenBoards(t *testing.T) {
 				t.Errorf("got %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestABoardThatRefusesIsRemembered(t *testing.T) {
+	store, _ := newJobs(t)
+	refused := failed(alpha)
+	refused.Err = errors.New("https://alpha.example/jobs: 403 Forbidden")
+	saveJobs(t, store, refused)
+	if got := namesOf(t, NewCompanies(store.pool), company.Refused, "", 0, 9); !slices.Equal(got, []string{"Alpha"}) {
+		t.Errorf("got %q", got)
 	}
 }
 

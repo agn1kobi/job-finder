@@ -21,11 +21,11 @@ func saveBoards(ctx context.Context, tx pgx.Tx, results []company.Fetched) error
 		id := result.Board.Sponsor.ID
 		read := before[id].Next(result, now)
 		batch.Queue(`
-			INSERT INTO boards (company_id, read_at, last_jobs, problem, failures, failing_since, empty_since, broken)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			INSERT INTO boards (company_id, read_at, last_jobs, problem, failures, failing_since, empty_since, broken, refused)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 			ON CONFLICT (company_id) DO UPDATE SET read_at = excluded.read_at, last_jobs = excluded.last_jobs, problem = excluded.problem,
-				failures = excluded.failures, failing_since = excluded.failing_since, empty_since = excluded.empty_since, broken = excluded.broken`,
-			id, read.At, read.Jobs, database.CleanText(read.Problem), read.Failures, read.FailingSince, read.EmptySince, read.IsBroken())
+				failures = excluded.failures, failing_since = excluded.failing_since, empty_since = excluded.empty_since, broken = excluded.broken, refused = excluded.refused`,
+			id, read.At, read.Jobs, database.CleanText(read.Problem), read.Failures, read.FailingSince, read.EmptySince, read.IsBroken(), read.IsRefused())
 	}
 	batch.Queue("DELETE FROM boards USING companies WHERE company_id = id AND board = ''")
 	return tx.SendBatch(ctx, batch).Close()
