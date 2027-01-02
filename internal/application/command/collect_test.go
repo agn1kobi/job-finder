@@ -64,11 +64,11 @@ type fakeSites struct {
 	jobs      []vacancy.Job
 	downloads int
 	postedOn  time.Time // on the page of each job
-	datesRead int
+	pagesRead int
 }
 
-func (s *fakeSites) ReadDates(jobs []vacancy.Job) []vacancy.Job {
-	s.datesRead += len(jobs)
+func (s *fakeSites) ReadDetails(jobs []vacancy.Job) []vacancy.Job {
+	s.pagesRead += len(jobs)
 	for i := range jobs {
 		jobs[i].PostedOn = s.postedOn
 	}
@@ -236,8 +236,8 @@ func TestARefreshReadsTheDateOnThePageOfTheJob(t *testing.T) {
 }
 
 func TestARefreshReadsNoDateOfAJobThatDoesNotFit(t *testing.T) {
-	if _, sites := commandsWithUndated(t, "Office Assistant"); sites.datesRead != 0 {
-		t.Errorf("read %d pages", sites.datesRead)
+	if _, sites := commandsWithUndated(t, "Office Assistant"); sites.pagesRead != 0 {
+		t.Errorf("read %d pages", sites.pagesRead)
 	}
 }
 
@@ -245,7 +245,7 @@ func TestTheNextRefreshDoesNotReadTheDateAgain(t *testing.T) {
 	c, sites := commandsWithUndated(t, "Backend Engineer")
 	later(c, jobsStayFresh+time.Hour)
 	must(t, download(c))
-	if sites.downloads != 2 || sites.datesRead != 1 {
-		t.Errorf("read %d dates in %d downloads", sites.datesRead, sites.downloads)
+	if sites.downloads != 2 || sites.pagesRead != 1 {
+		t.Errorf("read %d dates in %d downloads", sites.pagesRead, sites.downloads)
 	}
 }

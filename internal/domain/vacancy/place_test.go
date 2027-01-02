@@ -34,3 +34,21 @@ func TestInNetherlands(t *testing.T) {
 		})
 	}
 }
+
+func TestCouldFit(t *testing.T) {
+	for name, tt := range map[string]struct {
+		job  Job
+		want bool
+	}{
+		"in the Netherlands": {Job{Role: "Backend Engineer", Location: "Delft"}, true},
+		"no place":           {Job{Role: "Backend Engineer"}, true},
+		"abroad":             {Job{Role: "Backend Engineer", Location: "Berlin"}, false},
+		"another role":       {Job{Role: "Office Assistant"}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := CouldFit([]Job{tt.job}); (len(got) == 1) != tt.want {
+				t.Errorf("got %v", got)
+			}
+		})
+	}
+}

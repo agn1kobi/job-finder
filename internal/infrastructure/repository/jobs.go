@@ -81,14 +81,14 @@ func addJobs(ctx context.Context, tx pgx.Tx, results []company.Fetched) error {
 	return err
 }
 
-func (s *Jobs) DatesToRead(ctx context.Context, companyIDs []string) ([]vacancy.Job, error) {
+func (s *Jobs) DetailsToRead(ctx context.Context, companyIDs []string) ([]vacancy.Job, error) {
 	return s.read(ctx, openJobs+" AND posted_on IS NULL AND date_read_at IS NULL AND url <> '' AND company_id = ANY($1::uuid[]) ORDER BY jobs.id", companyIDs)
 }
 
-func (s *Jobs) SaveDates(ctx context.Context, read []vacancy.Job) error {
+func (s *Jobs) SaveDetails(ctx context.Context, read []vacancy.Job) error {
 	batch := &pgx.Batch{}
 	for _, job := range read {
-		batch.Queue("UPDATE jobs SET posted_on = $2, date_read_at = now() WHERE id = $1", job.ID, dateOrNull(job.PostedOn))
+		batch.Queue("UPDATE jobs SET posted_on = $2, place = $3, date_read_at = now() WHERE id = $1", job.ID, dateOrNull(job.PostedOn), database.CleanText(job.Location))
 	}
 	return s.pool.SendBatch(ctx, batch).Close()
 }
@@ -101,7 +101,7 @@ func dateOrNull(day time.Time) *time.Time {
 }
 
 const openJobs = `
-	SELECT jobs.id, company_id, name, kvk, role, url, location, posted_on, first_seen
+	SELECT jobs.id, company_id, name, kvk, role, url, coalesce(nullif(location, ''), place), posted_on, first_seen
 	FROM jobs JOIN companies ON companies.id = company_id
 	WHERE open`
 

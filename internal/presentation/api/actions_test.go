@@ -35,7 +35,7 @@ func (o *fakeOutside) Download(_ context.Context, _ func(context.Context, []stri
 	return o.err
 }
 
-func (o *fakeOutside) ReadDates(jobs []vacancy.Job) []vacancy.Job { return jobs }
+func (o *fakeOutside) ReadDetails(jobs []vacancy.Job) []vacancy.Job { return jobs }
 
 func (o *fakeOutside) FetchAll(boards []company.Board) (fetched []company.Fetched) {
 	for _, board := range boards {

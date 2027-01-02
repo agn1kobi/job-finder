@@ -84,20 +84,20 @@ func (c *Commands) downloadPart(ctx context.Context, boards []company.Board) err
 	if err := c.Jobs.Save(ctx, fetched); err != nil {
 		return err
 	}
-	return c.readDates(ctx, boards)
+	return c.readDetails(ctx, boards)
 }
 
-// readDates opens only the pages of jobs that can be picked, because reading all of them takes too long.
-func (c *Commands) readDates(ctx context.Context, boards []company.Board) error {
+// readDetails opens only the pages of jobs that could be picked, because reading all of them takes too long.
+func (c *Commands) readDetails(ctx context.Context, boards []company.Board) error {
 	var ids []string
 	for _, board := range boards {
 		ids = append(ids, board.Sponsor.ID)
 	}
-	undated, err := c.Jobs.DatesToRead(ctx, ids)
+	undated, err := c.Jobs.DetailsToRead(ctx, ids)
 	if err != nil {
 		return err
 	}
-	return c.Jobs.SaveDates(ctx, c.JobSites.ReadDates(vacancy.Fitting(undated)))
+	return c.Jobs.SaveDetails(ctx, c.JobSites.ReadDetails(vacancy.CouldFit(undated)))
 }
 
 func (c *Commands) fetch(boards []company.Board) (fetched []company.Fetched, failed int) {

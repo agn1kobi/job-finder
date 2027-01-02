@@ -209,9 +209,9 @@ func TestSaveKeepsEveryDetail(t *testing.T) {
 	}
 }
 
-func datesToRead(t *testing.T, store *Jobs) []vacancy.Job {
+func detailsToRead(t *testing.T, store *Jobs) []vacancy.Job {
 	t.Helper()
-	jobs, err := store.DatesToRead(context.Background(), []string{alpha.Sponsor.ID})
+	jobs, err := store.DetailsToRead(context.Background(), []string{alpha.Sponsor.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,30 +224,30 @@ func undatedAtAlpha() company.Fetched {
 
 func saveDate(t *testing.T, store *Jobs, posted time.Time) {
 	t.Helper()
-	jobs := datesToRead(t, store)
+	jobs := detailsToRead(t, store)
 	if len(jobs) != 1 {
 		t.Fatalf("got %v, want one job", jobs)
 	}
 	jobs[0].PostedOn = posted
-	if err := store.SaveDates(context.Background(), jobs); err != nil {
+	if err := store.SaveDetails(context.Background(), jobs); err != nil {
 		t.Fatal(err)
 	}
 }
 
-func TestDatesToReadLeavesOutAJobWithADate(t *testing.T) {
+func TestDetailsToReadLeavesOutAJobWithADate(t *testing.T) {
 	store, _ := newJobs(t)
 	dated := undatedAtAlpha()
 	dated.Jobs[0].PostedOn = time.Now()
 	saveJobs(t, store, dated)
-	if got := datesToRead(t, store); len(got) != 0 {
+	if got := detailsToRead(t, store); len(got) != 0 {
 		t.Errorf("got %v", got)
 	}
 }
 
-func TestDatesToReadLeavesOutAnotherCompany(t *testing.T) {
+func TestDetailsToReadLeavesOutAnotherCompany(t *testing.T) {
 	store, _ := newJobs(t)
 	saveJobs(t, store, company.Fetched{Board: beta, Jobs: undatedAtAlpha().Jobs})
-	if got := datesToRead(t, store); len(got) != 0 {
+	if got := detailsToRead(t, store); len(got) != 0 {
 		t.Errorf("got %v", got)
 	}
 }
@@ -256,7 +256,7 @@ func TestAPageWithoutDateIsReadOnce(t *testing.T) {
 	store, _ := newJobs(t)
 	saveJobs(t, store, undatedAtAlpha())
 	saveDate(t, store, time.Time{})
-	if got := datesToRead(t, store); len(got) != 0 {
+	if got := detailsToRead(t, store); len(got) != 0 {
 		t.Errorf("got %v", got)
 	}
 }
@@ -269,6 +269,20 @@ func TestTheDateOfAJobStaysAfterTheNextRefresh(t *testing.T) {
 	saveJobs(t, store, undatedAtAlpha())
 	jobs, err := store.Open(context.Background())
 	if err != nil || len(jobs) != 1 || !jobs[0].PostedOn.Equal(posted) {
+		t.Errorf("got %v and %v", jobs, err)
+	}
+}
+
+func TestThePlaceOfAJobStaysAfterTheNextRefresh(t *testing.T) {
+	store, _ := newJobs(t)
+	saveJobs(t, store, undatedAtAlpha())
+	jobs := detailsToRead(t, store)
+	jobs[0].Location = "Delft"
+	if err := store.SaveDetails(context.Background(), jobs); err != nil {
+		t.Fatal(err)
+	}
+	saveJobs(t, store, undatedAtAlpha())
+	if jobs, err := store.Open(context.Background()); err != nil || len(jobs) != 1 || jobs[0].Location != "Delft" {
 		t.Errorf("got %v and %v", jobs, err)
 	}
 }
