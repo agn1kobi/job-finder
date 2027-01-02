@@ -1,6 +1,7 @@
 package company
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
@@ -24,7 +25,13 @@ var addresses = map[string]string{
 	"teamtailor":      "https://%s/jobs.rss",
 	"hibob":           "https://%s.careers.hibob.com/api/job-ad",
 	"bamboohr":        "https://%s.bamboohr.com/careers/list",
+	"workday":         "https://%s",
 }
+
+// ErrOnlyPeople is for Workday, which checks with every request that it is not a program that asks.
+var ErrOnlyPeople = errors.New("this job site only answers people")
+
+func (b Board) OnlyAnswersPeople() bool { return b.Kind == "workday" }
 
 func (b Board) Address() string {
 	if b.Kind == "page" {

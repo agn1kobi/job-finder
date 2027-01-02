@@ -1,6 +1,7 @@
 package jobsite
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -27,6 +28,14 @@ func TestAshbyAndLever(t *testing.T) {
 		"categories": {"location": "Amsterdam"}, "createdAt": 1796725434000}]`), sponsor)
 	if err != nil || len(got) != 1 || got[0] != want {
 		t.Errorf("Lever: got %v and %v, want %v", got, err, want)
+	}
+}
+
+func TestWorkdayIsNotAsked(t *testing.T) {
+	web := fakeweb.Func(func(http.ResponseWriter, *http.Request) { t.Error("asked Workday") })
+	board := company.Board{Kind: "workday", Slug: "example.wd3.myworkdayjobs.com/Careers"}
+	if _, err := Fetch(&http.Client{Transport: web}, board); !errors.Is(err, company.ErrOnlyPeople) {
+		t.Errorf("got %v", err)
 	}
 }
 
