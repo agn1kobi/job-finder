@@ -18,6 +18,17 @@ func DutchPlace(text string) string {
 	return netherlands.FindString(text)
 }
 
+// CouldFit also has the wanted jobs of which the place is not known yet.
+func CouldFit(jobs []Job) []Job {
+	var could []Job
+	for _, job := range jobs {
+		if IsWanted(job.Role) && (job.Location == "" || InNetherlands(job)) {
+			could = append(could, job)
+		}
+	}
+	return could
+}
+
 func Fitting(jobs []Job) []Job {
 	var fits []Job
 	for _, job := range jobs {

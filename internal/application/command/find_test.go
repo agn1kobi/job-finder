@@ -64,7 +64,7 @@ func TestFindJobsLeavesOutAJobThatIsGone(t *testing.T) {
 
 type brokenSites struct{}
 
-func (brokenSites) ReadDates([]vacancy.Job) []vacancy.Job { return nil }
+func (brokenSites) ReadDetails([]vacancy.Job) []vacancy.Job { return nil }
 
 func (brokenSites) FetchAll(boards []company.Board) (fetched []company.Fetched) {
 	for _, board := range boards {

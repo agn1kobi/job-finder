@@ -37,12 +37,12 @@ type JobRepository interface {
 	Open(ctx context.Context) ([]vacancy.Job, error)
 	OpenAt(ctx context.Context, companyIDs ...string) ([]vacancy.Job, error)
 	Save(ctx context.Context, fetched []Fetched) error
-	DatesToRead(ctx context.Context, companyIDs []string) ([]vacancy.Job, error) // open, without a date, and not read before
-	SaveDates(ctx context.Context, read []vacancy.Job) error
+	DetailsToRead(ctx context.Context, companyIDs []string) ([]vacancy.Job, error) // open, without a date, and not read before
+	SaveDetails(ctx context.Context, read []vacancy.Job) error
 	Count(ctx context.Context) (health.Result, error) // the open jobs, and the jobs pages that could not be read
 }
 
 type JobSites interface {
 	FetchAll(boards []Board) []Fetched
-	ReadDates(jobs []vacancy.Job) []vacancy.Job
+	ReadDetails(jobs []vacancy.Job) []vacancy.Job
 }
